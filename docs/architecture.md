@@ -3,23 +3,9 @@
 One computer captures sound, sorts it into channels and streams it. Every phone
 plays its channel against the same clock, and that keeps the headphones together.
 
-```mermaid
-flowchart LR
-    subgraph host["Your computer"]
-        mac["Mac<br>Swift helper"] --> server
-        linux["Linux<br>PipeWire"] --> server
-        windows["Windows<br>app window"] --> server
-        server["<b>Audio server</b><br>mix, timestamp, encode"] --> tunnel["Encrypted<br>tunnel"]
-    end
-    server ---> browser["<b>Phone browser</b><br>on the same Wi-Fi"]
-    tunnel --> app["<b>Phone app</b><br>from anywhere"]
-
-    classDef computer fill:#101c22,stroke:#00e3fd,color:#e6f2f4
-    classDef phone fill:#2a1230,stroke:#ff7cf5,color:#ffeafd
-    class mac,linux,windows,server,tunnel computer
-    class browser,app phone
-    style host fill:transparent,stroke:#6b858d
-```
+<p align="center">
+  <img src="images/architecture.svg" width="720" alt="On your computer, the Mac Swift helper, Linux PipeWire or the Windows app window records sound. The audio server mixes, timestamps and encodes it. Phone browsers on the same Wi-Fi get it directly. The phone app gets it from anywhere, through an encrypted tunnel.">
+</p>
 
 ## Follow a sound
 

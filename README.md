@@ -57,20 +57,9 @@ desktop app.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    subgraph host["Your computer"]
-        sound["Any sound"] --> channels["Channels"] --> server["Audio server"]
-    end
-    server --> browser["<b>Phone browser</b><br>on the same Wi-Fi"]
-    server --> app["<b>iPhone or Android app</b><br>from anywhere, encrypted"]
-
-    classDef computer fill:#101c22,stroke:#00e3fd,color:#e6f2f4
-    classDef phone fill:#2a1230,stroke:#ff7cf5,color:#ffeafd
-    class sound,channels,server computer
-    class browser,app phone
-    style host fill:transparent,stroke:#6b858d
-```
+<p align="center">
+  <img src="docs/images/how-it-works.svg" width="720" alt="On your computer, any sound goes into channels and then to the audio server. The server sends it to phone browsers on the same Wi-Fi, and to the iPhone or Android app anywhere, encrypted.">
+</p>
 
 Every phone plays 1.5 seconds behind your computer, against the same clock. That
 is what keeps a room full of headphones together. Load tests on one computer

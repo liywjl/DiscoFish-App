@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 442" role="img" aria-labelledby="title">
+	<title id="title">Any sound on your computer goes into channels, then to the audio server, then to phones</title>
+	<style>
+		text { font-family: Helvetica, Arial, "Liberation Sans", sans-serif; text-anchor: middle; }
+		.label { font-size: 34px; font-weight: 700; fill: #f2fbfd; }
+		.detail { font-size: 30px; fill: #c3d5da; }
+		.place { font-size: 28px; fill: #9db4bc; }
+		.computer { fill: #0f2128; stroke: #00e3fd; stroke-width: 3; }
+		.phone { fill: #2a1230; stroke: #ff7cf5; stroke-width: 3; }
+		.arrow { fill: none; stroke: #9db4bc; stroke-width: 4; marker-end: url(#tip); }
+	</style>
+	<defs>
+		<marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+			<path d="M0 0L10 5L0 10z" fill="#9db4bc" />
+		</marker>
+	</defs>
+	<rect width="960" height="442" rx="24" fill="#0a1216" />
+
+	<rect x="24" y="24" width="912" height="188" rx="18" fill="none" stroke="#3b5660" stroke-width="2" />
+	<text class="place" x="480" y="64">Your computer</text>
+	<rect class="computer" x="48" y="88" width="256" height="96" rx="14" />
+	<text class="label" x="176" y="148">Any sound</text>
+	<rect class="computer" x="352" y="88" width="256" height="96" rx="14" />
+	<text class="label" x="480" y="148">Channels</text>
+	<rect class="computer" x="656" y="88" width="256" height="96" rx="14" />
+	<text class="label" x="784" y="148">Audio server</text>
+	<path class="arrow" d="M306 136H350" />
+	<path class="arrow" d="M610 136H654" />
+
+	<path class="arrow" d="M784 186V250H246V290" />
+	<path class="arrow" d="M784 186V290" />
+	<rect class="phone" x="24" y="292" width="444" height="126" rx="14" />
+	<text class="label" x="246" y="346">Phone browser</text>
+	<text class="detail" x="246" y="390">on the same Wi-Fi</text>
+	<rect class="phone" x="492" y="292" width="444" height="126" rx="14" />
+	<text class="label" x="714" y="346">iPhone or Android app</text>
+	<text class="detail" x="714" y="390">from anywhere, encrypted</text>
+</svg>
