@@ -1,0 +1,8 @@
+packages:
+  - electron-app
+  - mobile-app
+  - transport/iroh
+  - packages/protocol
+onlyBuiltDependencies:
+  - electron
+  - esbuild

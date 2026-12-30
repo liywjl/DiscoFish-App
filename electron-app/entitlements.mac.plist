@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+  <!--
+    V8 needs both of these to JIT under the hardened runtime; they are the
+    minimum an Electron app can ship with.
+
+    com.apple.security.cs.disable-library-validation used to be here and has
+    been removed. It lets the process load libraries signed by ANY team, which
+    against an app holding a Screen Recording grant is a ready-made injection
+    target. Everything actually loaded here — the Swift capture helper, and
+    sodium-native underneath hyperdht — is signed with our own identity by
+    electron-forge's osxSign step, so library validation passes without it.
+
+    If a signed+notarized build ever fails to start the capture helper or the
+    P2P tunnel with a code-signing error, this is the entitlement to restore
+    while the real signing gap gets found.
+  -->
+  <key>com.apple.security.cs.allow-jit</key>
+  <true/>
+  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+  <true/>
+</dict>
+</plist>

@@ -1,0 +1,56 @@
+{
+	"private": true,
+	"name": "discofish-mobile",
+	"description": "DiscoFish P2P listener for iOS/Android — joins a host over the Holepunch DHT",
+	"main": "expo-router/entry",
+	"scripts": {
+		"postinstall": "npm run bundle:backend && npm run link:addons",
+		"test:backend": "node --experimental-vm-modules --test backend/*.test.mjs lib/*.test.mjs",
+		"bundle:backend": "bare-pack --host ios-arm64 --host ios-arm64-simulator --host ios-x64-simulator --host android-arm64 --host android-x64 --linked --out app/app.bundle.mjs backend/backend.mjs",
+		"prestart": "npm run bundle:backend && npm run link:addons",
+		"eas-build-post-install": "node scripts/verify-ios-addons.mjs",
+		"preios": "npm run bundle:backend && npm run link:addons",
+		"preandroid": "npm run bundle:backend && npm run link:addons",
+		"start": "expo start",
+		"android": "expo run:android",
+		"ios": "expo run:ios",
+		"link:addons": "node scripts/link-addons.mjs"
+	},
+	"license": "AGPL-3.0-or-later",
+	"dependencies": {
+		"@discofish/protocol": "workspace:*",
+		"@expo/vector-icons": "^15.1.1",
+		"b4a": "^1.6.7",
+		"bare-rpc": "^1.3.8",
+		"bare-tcp": "^2.5.2",
+		"expo": "~55.0.28",
+		"expo-build-properties": "~55.0.16",
+		"expo-camera": "~55.0.21",
+		"expo-constants": "~55.0.17",
+		"expo-file-system": "~55.0.24",
+		"expo-linking": "~55.0.16",
+		"expo-router": "~55.0.17",
+		"expo-sharing": "~55.0.24",
+		"expo-system-ui": "~55.0.20",
+		"expo-updates": "~55.0.26",
+		"hyperdht": "^6.33.0",
+		"react": "19.2.0",
+		"react-dom": "19.2.0",
+		"react-native": "0.83.10",
+		"react-native-b4a": "^0.0.4",
+		"react-native-bare-kit": "^0.13.3",
+		"react-native-safe-area-context": "~5.6.0",
+		"react-native-screens": "~4.23.0",
+		"react-native-webview": "13.16.0",
+		"z32": "^1.1.0"
+	},
+	"overrides": {
+		"expo-font": "~55.0.8"
+	},
+	"devDependencies": {
+		"@types/react": "~19.2.10",
+		"bare-link": "^3.3.0",
+		"bare-pack": "^2.2.1",
+		"typescript": "^5.3.3"
+	}
+}

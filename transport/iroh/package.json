@@ -1,0 +1,18 @@
+{
+	"name": "discofish-iroh-transport",
+	"version": "0.1.0",
+	"private": true,
+	"license": "AGPL-3.0-or-later",
+	"type": "module",
+	"main": "./process.mjs",
+	"types": "./process.d.ts",
+	"exports": {
+		".": {
+			"types": "./process.d.ts",
+			"default": "./process.mjs"
+		}
+	},
+	"scripts": {
+		"test": "node --test process.test.mjs"
+	}
+}

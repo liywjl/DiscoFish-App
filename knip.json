@@ -1,0 +1,58 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"ignoreBinaries": ["pw-record", "xdotool"],
+	"workspaces": {
+		".": {
+			"entry": [
+				"scripts/capacity/{cli,host-child}.mjs",
+				"scripts/performance/*.mjs",
+				"scripts/verification/{browser-server,dashboard}.{mjs,js}",
+				"scripts/*.mjs",
+				"scripts/**/*.test.mjs"
+			],
+			"project": ["scripts/**/*.{js,mjs}"]
+		},
+		"electron-app": {
+			"entry": [
+				"src/main/main.ts",
+				"src/main/preload.ts",
+				"src/main/cli.ts",
+				"src/main/automation-cli.ts",
+				"forge.config.ts",
+				"vite.main.config.ts",
+				"vite.preload.config.ts",
+				"playwright*.config.ts",
+				"e2e/tests/*.spec.ts",
+				"e2e-lab/*.spec.ts",
+				"e2e-dashboard/*.spec.mts",
+				"scripts/*.{js,cjs,mjs}"
+			],
+			"project": [
+				"src/**/*.{ts,tsx,css}",
+				"e2e/**/*.ts",
+				"e2e-lab/**/*.ts",
+				"e2e-dashboard/**/*.mts",
+				"scripts/**/*.{js,cjs,mjs}",
+				"*.config.{js,cjs,ts}"
+			]
+		},
+		"mobile-app": {
+			"entry": [
+				"babel.config.js",
+				"plugins/*.js",
+				"backend/backend.mjs",
+				"scripts/*.mjs",
+				"{backend,lib}/*.test.mjs"
+			],
+			"project": ["**/*.{ts,tsx,js,mjs}", "!app/app.bundle.mjs"]
+		},
+		"packages/protocol": {
+			"entry": ["src/*.test.ts"],
+			"project": ["src/**/*.ts"]
+		},
+		"transport/iroh": {
+			"entry": ["capacity.mjs", "scripts/*.mjs", "**/*.test.mjs"],
+			"project": ["**/*.mjs"]
+		}
+	}
+}

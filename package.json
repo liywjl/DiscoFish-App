@@ -1,0 +1,39 @@
+{
+	"name": "discofish",
+	"version": "0.1.0",
+	"private": true,
+	"license": "AGPL-3.0-or-later",
+	"packageManager": "pnpm@10.20.0",
+	"scripts": {
+		"dev": "pnpm --filter ./electron-app run dev",
+		"build": "pnpm --filter ./electron-app run build",
+		"start": "pnpm --filter ./electron-app run start",
+		"host": "node electron-app/scripts/run-host.mjs",
+		"demo": "pnpm --filter ./electron-app run demo",
+		"test": "pnpm --recursive --if-present run test",
+		"check:style": "biome lint --only=style/noNestedTernary --only=complexity/noExcessiveCognitiveComplexity .",
+		"check:desktop": "biome check electron-app && pnpm --filter ./electron-app test",
+		"mobile:ios": "pnpm --filter ./mobile-app run ios",
+		"mobile:android": "pnpm --filter ./mobile-app run android",
+		"lint": "biome check .",
+		"lint:fix": "biome check . --write",
+		"knip": "knip",
+		"verify:local": "node scripts/verify-local.mjs",
+		"verify:analyze": "node scripts/analyze-verification.mjs",
+		"verify:view": "node scripts/view-verification.mjs",
+		"verify:import": "node scripts/import-support-reports.mjs",
+		"verify:demo": "node scripts/demo-verification.mjs",
+		"build:iroh": "node transport/iroh/scripts/build.mjs",
+		"listen:iroh": "node transport/iroh/scripts/listen.mjs"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.4.10",
+		"@discofish/protocol": "workspace:*",
+		"@types/node": "^25.9.2",
+		"hyperdht": "^6.33.0",
+		"knip": "^6.16.1",
+		"opus-decoder": "0.7.11",
+		"typescript": "^6.0.3",
+		"ws": "^8.14.2"
+	}
+}

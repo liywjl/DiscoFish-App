@@ -1,0 +1,3 @@
+- **Changed:** <!-- What is different now? -->
+- **To do:** <!-- What is left? Write "None" if it's finished. -->
+- **Test:** <!-- How can a reviewer see it working? Add screenshots for visual changes. -->

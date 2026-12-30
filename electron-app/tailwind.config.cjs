@@ -1,0 +1,105 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+	darkMode: "class",
+	content: [
+		"./index.html",
+		"./src/renderer/**/*.{ts,tsx}",
+		"./src/stories/**/*.{ts,tsx,mdx}",
+	],
+	theme: {
+		extend: {
+			fontFamily: {
+				headline: ['"Space Grotesk Variable"', "system-ui", "sans-serif"],
+				display: ['"Space Grotesk Variable"', "system-ui", "sans-serif"],
+				sans: [
+					'"Space Grotesk Variable"',
+					"Inter Variable",
+					"system-ui",
+					"sans-serif",
+				],
+				label: [
+					'"Space Grotesk Variable"',
+					"Manrope Variable",
+					"system-ui",
+					"sans-serif",
+				],
+			},
+			fontSize: {
+				"display-lg": [
+					"3.5rem",
+					{ lineHeight: "1.05", letterSpacing: "-0.02em" },
+				],
+			},
+			colors: {
+				surface: {
+					DEFAULT: "#0d0d19",
+					dim: "#0d0d19",
+					low: "#121220",
+					high: "#1e1e2f",
+					highest: "#242436",
+					variant: "#242436",
+					lowest: "#000000",
+					bright: "#2a2a3e",
+				},
+				"surface-container": {
+					DEFAULT: "#181827",
+					low: "#121220",
+					high: "#1e1e2f",
+					highest: "#242436",
+					lowest: "#000000",
+				},
+				primary: {
+					DEFAULT: "rgb(var(--color-accent) / <alpha-value>)",
+					dim: "rgb(var(--color-accent-dim) / <alpha-value>)",
+					container: "#006875",
+					fixed: "rgb(var(--color-accent) / <alpha-value>)",
+					"fixed-dim": "rgb(var(--color-accent-dim) / <alpha-value>)",
+				},
+				secondary: {
+					DEFAULT: "rgb(var(--color-accent) / <alpha-value>)",
+					dim: "rgb(var(--color-accent-dim) / <alpha-value>)",
+					container: "#006875",
+					fixed: "rgb(var(--color-accent) / <alpha-value>)",
+					"fixed-dim": "rgb(var(--color-accent-dim) / <alpha-value>)",
+				},
+				tertiary: {
+					DEFAULT: "rgb(var(--color-accent) / <alpha-value>)",
+					dim: "rgb(var(--color-accent-dim) / <alpha-value>)",
+					container: "#006875",
+					fixed: "rgb(var(--color-accent) / <alpha-value>)",
+					"fixed-dim": "rgb(var(--color-accent-dim) / <alpha-value>)",
+				},
+				accent: {
+					pink: "#ff7cf5",
+					cyan: "#00e3fd",
+					amber: "#fcd34d",
+					green: "#8eff71",
+				},
+				error: {
+					DEFAULT: "#ff6e84",
+					dim: "#d73357",
+					container: "#a70138",
+				},
+				outline: {
+					DEFAULT: "#757484",
+					variant: "#474655",
+				},
+				"on-surface": "#e9e6f8",
+				"on-surface-variant": "#aba9ba",
+				"on-background": "#e9e6f8",
+				"on-primary": "#002b33",
+				"on-primary-container": "#e8fbff",
+				"on-primary-fixed": "#000000",
+				"on-secondary-container": "#e8fbff",
+				"on-tertiary": "#002b33",
+				"on-tertiary-container": "#e8fbff",
+				"on-error": "#490013",
+				"on-error-container": "#ffb2b9",
+				"inverse-surface": "#fcf8ff",
+				"inverse-on-surface": "#545463",
+				"inverse-primary": "#006875",
+			},
+		},
+	},
+	plugins: [],
+};

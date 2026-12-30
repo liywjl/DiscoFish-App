@@ -1,0 +1,69 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.4.10/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"ignoreUnknown": false,
+		"includes": [
+			"**",
+			"!**/*.css",
+			"!mobile-app/app/*.bundle.mjs",
+			"!mobile-app/{.expo,dist,ios,android,web-build}",
+			"!transport/iroh/{target,results}"
+		]
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"recommended": true,
+			"complexity": {
+				"noExcessiveCognitiveComplexity": {
+					"level": "error",
+					"options": { "maxAllowedComplexity": 15 }
+				}
+			},
+			"correctness": {
+				"useHookAtTopLevel": "error"
+			},
+			"style": {
+				"noNestedTernary": "error",
+				"noNamespace": "error"
+			},
+			"suspicious": {
+				"noExplicitAny": "error",
+				"noUnusedExpressions": "error",
+				"noArrayIndexKey": "off"
+			}
+		}
+	},
+	"overrides": [
+		{
+			"includes": ["electron-app/{src,e2e,e2e-lab}/**"],
+			"linter": {
+				"rules": {
+					"style": { "noCommonJs": "error" }
+				}
+			}
+		}
+	],
+	"javascript": {
+		"formatter": {
+			"quoteStyle": "double"
+		}
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	}
+}

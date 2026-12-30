@@ -1,0 +1,70 @@
+{
+	"expo": {
+		"name": "DiscoFish",
+		"slug": "discofish",
+		"version": "1.0.2",
+		"orientation": "default",
+		"scheme": "discofish",
+		"icon": "./assets/images/icon.png",
+		"userInterfaceStyle": "automatic",
+		"splash": {
+			"image": "./assets/images/splash.png",
+			"resizeMode": "contain",
+			"backgroundColor": "#020617"
+		},
+		"ios": {
+			"supportsTablet": true,
+			"bundleIdentifier": "com.thabotech.discofish",
+			"infoPlist": {
+				"NSAppTransportSecurity": {
+					"NSAllowsLocalNetworking": true
+				},
+				"UIBackgroundModes": ["audio"],
+				"ITSAppUsesNonExemptEncryption": false
+			}
+		},
+		"android": {
+			"adaptiveIcon": {
+				"foregroundImage": "./assets/images/adaptive-icon.png",
+				"backgroundColor": "#020617"
+			},
+			"package": "com.thabotech.discofish",
+			"permissions": ["android.permission.CAMERA"]
+		},
+		"plugins": [
+			["expo-router"],
+			[
+				"expo-camera",
+				{
+					"cameraPermission": "DiscoFish uses the camera to scan a host's pairing QR code.",
+					"recordAudioAndroid": false
+				}
+			],
+			[
+				"expo-build-properties",
+				{
+					"android": {
+						"minSdkVersion": 29,
+						"enableMinifyInReleaseBuilds": true,
+						"enableShrinkResourcesInReleaseBuilds": true
+					}
+				}
+			],
+			"./plugins/withLoopbackCleartext",
+			"./plugins/withAndroidReleaseOptimizations"
+		],
+		"extra": {
+			"router": {},
+			"eas": {
+				"projectId": "0b5b4efa-4ee7-440b-8a1e-fe75fa34cfc5"
+			}
+		},
+		"owner": "thabo-tech",
+		"runtimeVersion": {
+			"policy": "appVersion"
+		},
+		"updates": {
+			"url": "https://u.expo.dev/0b5b4efa-4ee7-440b-8a1e-fe75fa34cfc5"
+		}
+	}
+}
