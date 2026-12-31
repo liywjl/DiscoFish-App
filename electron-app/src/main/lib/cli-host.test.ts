@@ -89,7 +89,7 @@ class ProtocolHelper extends EventEmitter {
 				}
 				this.socket?.send(
 					JSON.stringify({
-						type: "windows_list",
+						type: "answer",
 						requestId: message.requestId,
 						windows: [
 							{
@@ -102,7 +102,7 @@ class ProtocolHelper extends EventEmitter {
 					}),
 				);
 			}
-			if (message.type === "start_window_capture") {
+			if (message.type === "start_capture") {
 				this.socket?.send(
 					JSON.stringify({
 						type: "register_stream",
@@ -111,10 +111,13 @@ class ProtocolHelper extends EventEmitter {
 						appPid: 10,
 					}),
 				);
-				if (message.requestId)
-					this.socket?.send(
-						JSON.stringify({ requestId: message.requestId, ok: true }),
-					);
+				this.socket?.send(
+					JSON.stringify({
+						type: "answer",
+						requestId: message.requestId,
+						streamId: "window_123",
+					}),
+				);
 			}
 		});
 		return true;
@@ -243,11 +246,7 @@ describe("terminal host runtime", () => {
 			});
 			await vi.waitFor(() =>
 				expect(
-					helper.commands.some(
-						(message) =>
-							message.type === "start_window_capture" &&
-							message.windowID === 123,
-					),
+					helper.commands.some((message) => message.type === "start_capture"),
 				).toBe(true),
 			);
 			expect(session.pairingCode).toBeUndefined();
@@ -283,9 +282,7 @@ describe("terminal host runtime", () => {
 		);
 		expect(listing.inputs[0].windowID).toBe(123);
 		expect(
-			helpers[0].commands.some(
-				(message) => message.type === "start_window_capture",
-			),
+			helpers[0].commands.some((message) => message.type === "start_capture"),
 		).toBe(false);
 		await listing.close();
 		await expect(
@@ -340,7 +337,7 @@ describe("terminal host runtime", () => {
 		await vi.waitFor(
 			() =>
 				expect(helper?.commands.map((command) => command.type)).toContain(
-					"start_window_capture",
+					"start_capture",
 				),
 			{ timeout: 5000 },
 		);

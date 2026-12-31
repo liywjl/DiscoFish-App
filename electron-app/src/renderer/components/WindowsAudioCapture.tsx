@@ -1,14 +1,13 @@
 import { useEffect } from "react";
 import { useSystemInfo } from "../hooks/useSystemInfo";
 import { hostSocketUrl } from "../lib/host-api";
+import { errorMessage } from "../lib/read-error";
 import {
-	CaptureCancelledError,
 	createLoopbackCapture,
-	type HelperMessage,
 	type LoopbackCapture,
-	parseHelperMessage,
-	SYSTEM_AUDIO_ID,
-	SYSTEM_AUDIO_NAME,
+	parseRecorderMessage,
+	type RecorderMessage,
+	SYSTEM_AUDIO_WINDOW,
 } from "../lib/windows-loopback-capture";
 
 const RECONNECT_DELAY_MS = 500;
@@ -18,49 +17,36 @@ function sendJson(socket: WebSocket, message: Record<string, unknown>) {
 	socket.send(JSON.stringify(message));
 }
 
-async function startAndReport(
-	socket: WebSocket,
-	capture: LoopbackCapture,
-	requestId: string | undefined,
-) {
+async function startCapture(capture: LoopbackCapture) {
 	try {
-		await capture.start();
-		sendJson(socket, { type: "capture_started", requestId });
+		return { streamId: await capture.start() };
 	} catch (error) {
-		// The host asked for this: there's nothing to tell every listener about.
-		if (error instanceof CaptureCancelledError) return;
-		sendJson(socket, {
-			type: "capture_error",
-			requestId,
+		return {
 			code: "windows_loopback_failed",
-			error:
-				error instanceof Error ? error.message : "System audio capture failed.",
-		});
+			error: errorMessage(error, "System audio capture failed."),
+		};
 	}
 }
 
-async function handleHelperMessage(
+async function handleRecorderMessage(
 	socket: WebSocket,
 	capture: LoopbackCapture,
-	message: HelperMessage,
+	{ type, requestId }: RecorderMessage,
 ) {
-	switch (message.type) {
+	switch (type) {
 		case "list_windows":
 			sendJson(socket, {
-				type: "windows_list",
-				requestId: message.requestId,
-				windows: [
-					{
-						windowID: SYSTEM_AUDIO_ID,
-						title: "Everything playing on this computer",
-						ownerPID: SYSTEM_AUDIO_ID,
-						ownerAppName: SYSTEM_AUDIO_NAME,
-					},
-				],
+				type: "answer",
+				requestId,
+				windows: [SYSTEM_AUDIO_WINDOW],
 			});
 			return;
-		case "start_window_capture":
-			await startAndReport(socket, capture, message.requestId);
+		case "start_capture":
+			sendJson(socket, {
+				type: "answer",
+				requestId,
+				...(await startCapture(capture)),
+			});
 			return;
 		case "stop_capture":
 			await capture.stop();
@@ -91,12 +77,12 @@ export function WindowsAudioCapture() {
 			current.binaryType = "arraybuffer";
 			current.onmessage = (event) => {
 				if (typeof event.data !== "string") return;
-				const message = parseHelperMessage(event.data);
+				const message = parseRecorderMessage(event.data);
 				if (!message) {
 					console.warn("[WindowsAudioCapture] Ignoring malformed message");
 					return;
 				}
-				void handleHelperMessage(current, capture, message);
+				void handleRecorderMessage(current, capture, message);
 			};
 			current.onclose = () => {
 				void capture.stop();

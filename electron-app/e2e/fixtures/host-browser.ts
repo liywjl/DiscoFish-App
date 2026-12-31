@@ -16,7 +16,7 @@ export const test = base.extend<{ hostFixture: undefined }>({
 				let json: unknown = channels.handle(path, route.request()) ?? {};
 				switch (path) {
 					case "/api/host/windows":
-						json = { windows, helperConnected: true };
+						json = { windows };
 						break;
 					case "/api/host/permissions":
 						json = { supported: false, recording: "granted" };

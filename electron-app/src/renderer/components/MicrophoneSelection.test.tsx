@@ -19,7 +19,7 @@ const selected = {
 	pid: 0,
 	sourceId: "microphone:usb:1",
 	streamId: "microphone_7_1",
-	microphone: { deviceUID: "usb", channel: 1 },
+	source: { kind: "microphone" as const, deviceUID: "usb", channel: 1 },
 };
 
 beforeEach(() => {

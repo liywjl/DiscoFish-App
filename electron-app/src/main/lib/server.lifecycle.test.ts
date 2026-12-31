@@ -123,34 +123,47 @@ function audioFrame(streamNumber = 1) {
 	return frame;
 }
 
-describe("legacy helper window and app lists", () => {
-	it("answers with the helper's next reply instead of the previous list", async () => {
+describe("window list", () => {
+	it("answers with the helper's reply to this request", async () => {
 		await startServer();
-		const replies = [
-			{ windows: [{ windowID: 1, title: "Old" }], delayMs: 0 },
-			{ windows: [{ windowID: 2, title: "New" }], delayMs: 150 },
-			{ windows: [], delayMs: 0 },
-		];
+		const player = {
+			windowID: 2,
+			title: "Mix",
+			ownerPID: 7,
+			ownerAppName: "Player",
+		};
 		await connectHelper((command, helper) => {
 			if (command.type !== "list_windows") return;
-			const reply = replies.shift();
-			setTimeout(
-				() =>
-					helper.send(
-						JSON.stringify({ type: "windows_list", windows: reply?.windows }),
-					),
-				reply?.delayMs,
+			helper.send(
+				JSON.stringify({
+					type: "answer",
+					requestId: command.requestId,
+					windows: [player],
+				}),
 			);
 		});
-		const titles = async () => {
-			const body = await (await api("windows")).json();
-			return body.windows.map((window: { title: string }) => window.title);
-		};
-		expect(await titles()).toEqual(["Old"]);
-		expect(await titles()).toEqual(["New"]);
-		const started = Date.now();
-		expect(await titles()).toEqual([]);
-		expect(Date.now() - started).toBeLessThan(1000);
+
+		const response = await api("windows");
+
+		expect(await response.json()).toEqual({ windows: [player] });
+	});
+
+	it("reports an answer it can't read", async () => {
+		await startServer();
+		await connectHelper((command, helper) =>
+			helper.send(
+				JSON.stringify({
+					type: "answer",
+					requestId: command.requestId,
+					windows: [{ title: "No id" }],
+				}),
+			),
+		);
+
+		const response = await api("windows");
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toMatchObject({ code: "invalid_answer" });
 	});
 });
 
@@ -248,7 +261,7 @@ describe("helper lifecycle", () => {
 		await startServer();
 		const helper = await connectHelper();
 		helper.send(
-			` ${JSON.stringify({ type: "register_stream", streamId: "window_7", appPid: 7 })}`,
+			` ${JSON.stringify({ type: "register_stream", streamId: "window_7", appName: "Player", appPid: 7 })}`,
 		);
 		await vi.waitFor(() =>
 			expect(server?.state.streams.has("window_7")).toBe(true),
@@ -273,16 +286,22 @@ describe("capture start", () => {
 		await startServer();
 		const commands: string[] = [];
 		await connectHelper((command) => commands.push(String(command.type)));
-		const response = await api("start-window", {
-			windowID: 42,
+		const response = await api("start-capture", {
 			channelId: "missing",
+			source: {
+				kind: "window",
+				windowID: 42,
+				title: "Mix",
+				ownerPID: 7,
+				ownerAppName: "Player",
+			},
 		});
 		expect(response.status).toBe(409);
 		expect(await response.json()).toMatchObject({
 			code: "CHANNEL_UNAVAILABLE",
 		});
 		await delay(30);
-		expect(commands).not.toContain("start_window_capture");
+		expect(commands).not.toContain("start_capture");
 	});
 });
 

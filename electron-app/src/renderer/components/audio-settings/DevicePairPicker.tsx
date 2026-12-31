@@ -1,4 +1,4 @@
-import type { AudioInputDevice } from "../../../shared/channel-input";
+import type { AudioInputDevice } from "../../../shared/recorder-messages";
 import { StereoPairGrid } from "./StereoPairGrid";
 
 interface DevicePairPickerProps {

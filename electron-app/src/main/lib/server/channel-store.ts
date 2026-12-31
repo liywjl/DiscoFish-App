@@ -4,6 +4,7 @@ import {
 } from "../../../shared/channel-colours";
 import type { ChannelInput } from "../../../shared/channel-input";
 import { getChannelTheme } from "../../../shared/channel-themes";
+import { captureSourceSchema } from "../../../shared/recorder-messages";
 import { ChannelMap } from "./channel-map";
 import { isJsonRecord, type JsonRecord } from "./json-record";
 import type { ChannelState } from "./state-types";
@@ -57,32 +58,11 @@ function readStringList(value: unknown): string[] {
 	return Array.isArray(value) ? value.map(String) : [];
 }
 
-function readMicrophone(value: unknown): ChannelInput["microphone"] {
-	if (!isJsonRecord(value)) return undefined;
-	if (typeof value.deviceUID !== "string" || !Number.isInteger(value.channel))
-		return undefined;
-	return { deviceUID: value.deviceUID, channel: Number(value.channel) };
-}
-
-function readDeviceCapture(value: unknown): ChannelInput["deviceCapture"] {
-	if (!isJsonRecord(value)) return undefined;
-	if (
-		typeof value.deviceUID !== "string" ||
-		!Number.isInteger(value.firstChannel)
-	)
-		return undefined;
-	return {
-		deviceUID: value.deviceUID,
-		firstChannel: Number(value.firstChannel),
-	};
-}
-
 function readInputDetail(input: JsonRecord): ChannelInput {
 	return {
 		streamId: String(input.streamId),
-		microphone: readMicrophone(input.microphone),
 		sourceId: typeof input.sourceId === "string" ? input.sourceId : undefined,
-		deviceCapture: readDeviceCapture(input.deviceCapture),
+		source: captureSourceSchema.safeParse(input.source).data,
 		name: String(input.name ?? UNKNOWN_INPUT_NAME),
 		pid: Number(input.pid) || 0,
 		icon: typeof input.icon === "string" ? input.icon : undefined,

@@ -1,8 +1,11 @@
 import {
-	type AudioInputDevice,
 	type ChannelInput,
 	microphoneSourceId,
 } from "../../shared/channel-input";
+import type {
+	AudioInputDevice,
+	MicrophoneSource,
+} from "../../shared/recorder-messages";
 import { MAX_DEVICE_INPUT_CHANNELS } from "./device-capture";
 
 export type MicrophoneOption = {
@@ -13,9 +16,7 @@ export type MicrophoneOption = {
 	selected?: ChannelInput;
 };
 
-type MicrophoneInput = ChannelInput & {
-	microphone: NonNullable<ChannelInput["microphone"]>;
-};
+type MicrophoneInput = ChannelInput & { source: MicrophoneSource };
 
 export type MicrophoneActivity = {
 	pendingId: string | null;
@@ -23,7 +24,7 @@ export type MicrophoneActivity = {
 };
 
 function isMicrophoneInput(input: ChannelInput): input is MicrophoneInput {
-	return Boolean(input.microphone);
+	return input.source?.kind === "microphone";
 }
 
 function deviceOptions(
@@ -51,9 +52,9 @@ function disconnectedOption(input: MicrophoneInput): MicrophoneOption {
 	return {
 		id:
 			input.sourceId ??
-			microphoneSourceId(input.microphone.deviceUID, input.microphone.channel),
+			microphoneSourceId(input.source.deviceUID, input.source.channel),
 		name: input.name,
-		channel: input.microphone.channel,
+		channel: input.source.channel,
 		selected: input,
 	};
 }

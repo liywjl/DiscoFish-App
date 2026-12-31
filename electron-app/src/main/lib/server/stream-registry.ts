@@ -1,6 +1,6 @@
 import type { Diagnostics } from "@discofish/protocol";
+import type { RecorderEvent } from "../../../shared/recorder-messages";
 import type { AudioRouter } from "./audio-router";
-import type { JsonRecord } from "./json-record";
 import type { ServerState } from "./state-types";
 import type { TimelineEncoders } from "./timeline-encoders";
 
@@ -12,8 +12,13 @@ type StreamRegistryDeps = {
 	broadcastChannelList(): void;
 };
 
+type StreamRegistration = Pick<
+	Extract<RecorderEvent, { type: "register_stream" }>,
+	"streamId" | "appPid" | "appName"
+>;
+
 export type StreamRegistry = {
-	register(message: JsonRecord): void;
+	register(stream: StreamRegistration): void;
 	stop(streamId: string): void;
 	endAll(): void;
 };
@@ -32,15 +37,9 @@ export function createStreamRegistry({
 	}
 
 	return {
-		register(message) {
-			const { streamId } = message;
-			if (typeof streamId !== "string" || !streamId) return;
+		register({ streamId, appPid, appName }) {
 			if (streams.has(streamId)) return;
-			streams.set(streamId, {
-				id: streamId,
-				appPid: Number(message.appPid),
-				appName: String(message.appName || "Unknown"),
-			});
+			streams.set(streamId, { id: streamId, appPid, appName });
 			diagnostics.record("capture.started", { streams: streams.size });
 			broadcastChannelList();
 		},

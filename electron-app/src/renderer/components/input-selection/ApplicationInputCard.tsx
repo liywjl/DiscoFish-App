@@ -1,4 +1,5 @@
 import type { ChannelInput } from "../../../shared/channel-input";
+import { deviceSourceOf } from "../../lib/device-capture";
 import type { InputOption } from "../../lib/types";
 import { InputAvatar } from "../InputAvatar";
 import { MaterialIcon } from "../MaterialIcon";
@@ -15,7 +16,7 @@ function describeInput(
 	selected: boolean,
 	detail?: ChannelInput,
 ) {
-	const capture = detail?.deviceCapture;
+	const capture = deviceSourceOf(detail);
 	if (selected && capture)
 		return `Channels ${capture.firstChannel}–${capture.firstChannel + 1}`;
 	if (selected) return "Application audio";

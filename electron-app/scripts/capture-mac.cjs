@@ -31,27 +31,27 @@ function packetPeak(data) {
 	return peak;
 }
 
-function answerHelper(socket, message, tonePid) {
-	if (message.type === "config")
-		socket.send(JSON.stringify({ type: "list_windows" }));
-	if (message.type !== "windows_list") return;
-	const toneWindow = message.windows.find(
-		(window) => window.ownerPID === tonePid,
-	);
+function startToneCapture(socket, windows, tonePid) {
+	const toneWindow = windows.find((window) => window.ownerPID === tonePid);
 	if (!toneWindow)
 		throw new Error(
 			"The controlled tone source is not in ScreenCaptureKit's window list",
 		);
 	console.log("Tone source found; requesting capture");
+	const { icon: _icon, ...source } = toneWindow;
 	socket.send(
 		JSON.stringify({
-			type: "start_window_capture",
-			windowID: toneWindow.windowID,
-			windowTitle: toneWindow.title,
-			ownerPID: toneWindow.ownerPID,
-			ownerAppName: toneWindow.ownerAppName,
+			type: "start_capture",
+			requestId: "start",
+			source: { kind: "window", ...source },
 		}),
 	);
+}
+
+function readAnswer(socket, message, tonePid) {
+	if (message.error) throw new Error(message.error);
+	if (message.requestId === "list")
+		startToneCapture(socket, message.windows, tonePid);
 }
 
 function spawnHelper(port) {
@@ -98,11 +98,11 @@ async function main() {
 					),
 				30_000,
 			);
-			wss.on("connection", (socket) =>
+			wss.on("connection", (socket) => {
 				socket.on("message", (data, binary) => {
 					if (!binary) {
 						try {
-							answerHelper(socket, JSON.parse(data.toString()), tonePid);
+							readAnswer(socket, JSON.parse(data.toString()), tonePid);
 						} catch (error) {
 							reject(error);
 						}
@@ -111,8 +111,11 @@ async function main() {
 					packets++;
 					peak = Math.max(peak, packetPeak(data));
 					if (packets >= 20 && peak > 0.001) resolve();
-				}),
-			);
+				});
+				socket.send(
+					JSON.stringify({ type: "list_windows", requestId: "list" }),
+				);
+			});
 			helper = spawnHelper(wss.address().port);
 			helper.on("error", reject);
 			helper.on("exit", (code) => reject(new Error(`Helper exited: ${code}`)));

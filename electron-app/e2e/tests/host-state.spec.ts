@@ -17,8 +17,7 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 		let json: unknown = channels.handle(path, route.request()) ?? {};
 		if (path === "/api/host/permissions") {
 			json = { supported: true, recording: "granted" };
-		} else if (path === "/api/host/windows")
-			json = { windows, helperConnected: true };
+		} else if (path === "/api/host/windows") json = { windows };
 		else if (path === "/api/host/info")
 			json = { ip: "192.168.123.123", devUiPort: 5173, prodUiPort: 3456 };
 		else if (path === "/api/host/p2p")
@@ -37,9 +36,9 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 					},
 				],
 			};
-		else if (path === "/api/host/start-device")
-			json = channels.startDevice(body, `device_99_${body.firstChannel}`);
-		else if (path === "/api/host/start-window") captures.push(body.windowID);
+		const isWindowStart =
+			path === "/api/host/start-capture" && body.source.kind === "window";
+		if (isWindowStart) captures.push(body.source.windowID);
 		await route.fulfill({ json });
 	});
 	await routeListenerSocket(page);
@@ -70,7 +69,7 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 	await page.getByTestId("apply-audio-settings").click();
 	await expect
 		.poll(() => channels.list()[0]?.streamIds)
-		.toContain("device_99_3");
+		.toContain("device_interface_3");
 	await page.getByTestId("done-button").click();
 	await page.reload();
 	await card.getByTestId("select-inputs-button").click();

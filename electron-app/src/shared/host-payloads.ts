@@ -1,14 +1,5 @@
 import type { ChannelInput } from "./channel-input";
 
-export type WindowInfo = {
-	windowID: number;
-	title: string;
-	ownerPID: number;
-	ownerAppName: string;
-	bundleId?: string;
-	icon?: string;
-};
-
 export type HostInfo = {
 	ip: string;
 	apiPort: number;

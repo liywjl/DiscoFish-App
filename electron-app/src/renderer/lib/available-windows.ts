@@ -1,4 +1,4 @@
-import type { WindowInfo } from "../../shared/host-payloads";
+import type { WindowInfo } from "../../shared/recorder-messages";
 import { APP_NAME, shouldExcludeApp } from "./app-filters";
 import { hostFetch } from "./host-api";
 
@@ -11,7 +11,6 @@ export type WindowsReading = {
 type WindowsResponse = {
 	error?: string;
 	windows?: WindowInfo[];
-	helperConnected?: boolean;
 };
 
 function isShareableWindow(window: WindowInfo) {
@@ -34,7 +33,7 @@ export async function readAvailableWindows(
 				helperReady: true,
 				error: data.error || "Could not load audio sources. Check again.",
 			};
-		return { windows, helperReady: data.helperConnected === true };
+		return { windows, helperReady: true };
 	} catch {
 		return { windows: [], helperReady: false };
 	}

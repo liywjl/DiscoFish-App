@@ -60,14 +60,10 @@ export function channelRoutes({
 		);
 		if (saved) return saved;
 		const stream = state.streams.get(streamId);
-		const window = state.windowsCache.find(
-			(candidate) => `window_${candidate.windowID}` === streamId,
-		);
 		return {
 			streamId,
 			name: stream?.appName ?? channel.inputs[index] ?? "Unknown input",
-			pid: stream?.appPid ?? window?.ownerPID ?? 0,
-			icon: window?.icon,
+			pid: stream?.appPid ?? 0,
 		};
 	}
 

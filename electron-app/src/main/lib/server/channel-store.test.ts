@@ -54,14 +54,18 @@ describe("normalizeChannel", () => {
 		const normalized = normalizeChannel(
 			{
 				id: "a",
-				streamIds: ["device_1_3"],
+				streamIds: ["device_1_3", "microphone_1_1"],
 				inputDetails: [
 					{
 						streamId: "device_1_3",
 						name: "Interface",
 						pid: "x",
-						deviceCapture: { deviceUID: "usb", firstChannel: 3 },
-						microphone: { deviceUID: "usb", channel: "one" },
+						source: { kind: "device", deviceUID: "usb", firstChannel: 3 },
+					},
+					{
+						streamId: "microphone_1_1",
+						name: "Mic",
+						source: { kind: "microphone", deviceUID: "usb", channel: "one" },
 					},
 					{ streamId: "window_9", name: "Gone" },
 				],
@@ -74,8 +78,15 @@ describe("normalizeChannel", () => {
 				streamId: "device_1_3",
 				name: "Interface",
 				pid: 0,
-				deviceCapture: { deviceUID: "usb", firstChannel: 3 },
-				microphone: undefined,
+				source: { kind: "device", deviceUID: "usb", firstChannel: 3 },
+				sourceId: undefined,
+				icon: undefined,
+			},
+			{
+				streamId: "microphone_1_1",
+				name: "Mic",
+				pid: 0,
+				source: undefined,
 				sourceId: undefined,
 				icon: undefined,
 			},

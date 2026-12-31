@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
+import type { StartCaptureBody } from "../../src/shared/channel-input";
 import { FakeHostChannels } from "../fixtures/fake-host-channels";
 import { routeListenerSocket } from "../fixtures/listener-socket";
+
+function isMicrophoneStart(path: string, body: StartCaptureBody | null) {
+	return path.endsWith("/start-capture") && body?.source.kind === "microphone";
+}
 
 test("microphones preserve the dense picker, request on selection, and coexist with applications", async ({
 	page,
@@ -23,7 +28,6 @@ test("microphones preserve the dense picker, request on selection, and coexist w
 			json = { supported: true, recording: "granted" };
 		else if (path.endsWith("/windows"))
 			json = {
-				helperConnected: true,
 				windows: Array.from({ length: 12 }, (_, index) => ({
 					windowID: index + 1,
 					ownerPID: index + 100,
@@ -33,7 +37,7 @@ test("microphones preserve the dense picker, request on selection, and coexist w
 			};
 		else if (path.endsWith("/microphones"))
 			json = { supported: true, permission, devices, activeStreamIds };
-		else if (path.endsWith("/start-microphone")) {
+		else if (isMicrophoneStart(path, body)) {
 			starts++;
 			if (!allow) {
 				permission = "denied";
@@ -41,9 +45,7 @@ test("microphones preserve the dense picker, request on selection, and coexist w
 				json = { error: "Allow microphone access in System Settings." };
 			} else {
 				permission = "granted";
-				const streamId = `microphone_${body.deviceUID}_1`;
-				activeStreamIds.push(streamId);
-				json = channels.startMicrophone(body, streamId);
+				activeStreamIds.push(`microphone_${body.source.deviceUID}_1`);
 			}
 		} else if (path.endsWith("/info"))
 			json = { ip: "", devUiPort: 5173, prodUiPort: 3456 };
@@ -126,7 +128,6 @@ test("microphones can be selected without screen recording access", async ({
 	const channels = new FakeHostChannels();
 	await page.route("**/api/host/**", async (route) => {
 		const path = new URL(route.request().url()).pathname;
-		const body = route.request().postDataJSON();
 		let json: unknown = channels.handle(path, route.request()) ?? {};
 		if (path.endsWith("/permissions"))
 			json = { supported: true, recording: "missing" };
@@ -137,8 +138,6 @@ test("microphones can be selected without screen recording access", async ({
 				devices: [{ id: 1, uid: "mic", name: "Microphone", channelCount: 1 }],
 				activeStreamIds: [],
 			};
-		else if (path.endsWith("/start-microphone"))
-			json = channels.startMicrophone(body, "microphone_1_1");
 		await route.fulfill({ json });
 	});
 	await routeListenerSocket(page);

@@ -1,22 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChannelInput } from "../../../shared/channel-input";
+import type { CaptureSource } from "../../../shared/recorder-messages";
 import { resumeChannelCaptures } from "./capture-resume";
 
 const windowInput: ChannelInput = {
 	streamId: "window_7",
 	name: "Player - Mix",
 	pid: 42,
+	source: {
+		kind: "window",
+		windowID: 7,
+		title: "Mix",
+		ownerPID: 42,
+		ownerAppName: "Player",
+	},
 };
 const deviceInput: ChannelInput = {
 	streamId: "device_3_1",
 	name: "Loopback",
 	pid: 0,
-	deviceCapture: { deviceUID: "loopback", firstChannel: 1 },
+	source: { kind: "device", deviceUID: "loopback", firstChannel: 1 },
 };
 
 function setup(inputs: ChannelInput[]) {
-	const startCapture = vi.fn(async () => undefined);
-	const requestDevice = vi.fn(async () => ({}));
+	const startCapture = vi.fn(async (_source: CaptureSource) => "window_7");
 	const broadcastError = vi.fn();
 	const deps = {
 		channels: [
@@ -29,12 +36,11 @@ function setup(inputs: ChannelInput[]) {
 				clients: new Set<never>(),
 			},
 		],
-		gateway: { startCapture, microphoneCapture: null },
-		helper: { requestDevice },
+		gateway: { startCapture },
 		isCaptureInUse: () => true,
 		broadcastError,
 	};
-	return { deps, startCapture, requestDevice, broadcastError };
+	return { deps, startCapture, broadcastError };
 }
 
 describe("resumeChannelCaptures", () => {
@@ -66,25 +72,12 @@ describe("resumeChannelCaptures", () => {
 		);
 	});
 
-	it("names a device the helper refused in its reply", async () => {
-		const { deps, requestDevice, broadcastError } = setup([deviceInput]);
-		requestDevice.mockResolvedValue({ error: "Device is no longer available" });
-
-		await resumeChannelCaptures(deps);
-
-		expect(broadcastError).toHaveBeenCalledExactlyOnceWith(
-			"capture_resume_failed",
-			expect.stringContaining("Loopback"),
-		);
-	});
-
 	it("reports every silent input in one message", async () => {
-		const { deps, startCapture, requestDevice, broadcastError } = setup([
+		const { deps, startCapture, broadcastError } = setup([
 			windowInput,
 			deviceInput,
 		]);
-		startCapture.mockRejectedValue(new Error("Window not found"));
-		requestDevice.mockResolvedValue({ error: "Device is no longer available" });
+		startCapture.mockRejectedValue(new Error("No longer available"));
 
 		await resumeChannelCaptures(deps);
 

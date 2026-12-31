@@ -1,8 +1,8 @@
+import type { ChannelInput } from "../../shared/channel-input";
 import type {
 	AudioInputDevice,
-	ChannelInput,
-	DeviceCaptureSelection,
-} from "../../shared/channel-input";
+	DeviceSource,
+} from "../../shared/recorder-messages";
 
 export const MAX_DEVICE_INPUT_CHANNELS = 256;
 
@@ -11,6 +11,12 @@ export type CaptureChoice = {
 	device?: AudioInputDevice;
 	pair: number;
 };
+
+export function deviceSourceOf(
+	input: ChannelInput | undefined,
+): DeviceSource | undefined {
+	return input?.source?.kind === "device" ? input.source : undefined;
+}
 
 export function stereoPairStarts(channelCount: number) {
 	const pairCount = Math.floor(
@@ -29,7 +35,7 @@ function isValidPair(
 }
 
 export function hasCaptureChange(
-	applied: DeviceCaptureSelection | undefined,
+	applied: DeviceSource | undefined,
 	{ deviceMode, device, pair }: CaptureChoice,
 ) {
 	if (!deviceMode) return Boolean(applied);
@@ -38,7 +44,7 @@ export function hasCaptureChange(
 }
 
 export function appliedCaptureKey(sourceId: string, detail?: ChannelInput) {
-	const capture = detail?.deviceCapture;
+	const capture = deviceSourceOf(detail);
 	return [
 		sourceId,
 		detail?.streamId ?? "unselected",

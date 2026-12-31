@@ -59,13 +59,13 @@ describe("WindowsAudioCapture", () => {
 
 		expect(warn).toHaveBeenCalledOnce();
 		expect(JSON.parse(socket.send.mock.calls[0][0])).toMatchObject({
-			type: "windows_list",
+			type: "answer",
 			requestId: "r1",
 			windows: [{ windowID: 1, ownerAppName: "System Audio" }],
 		});
 	});
 
-	it("does not report an error when capture is stopped while starting", async () => {
+	it("tells the host when capture is stopped while starting", async () => {
 		let resolveMedia: (media: MediaStream) => void = () => undefined;
 		const media = new Promise<MediaStream>((resolve) => {
 			resolveMedia = resolve;
@@ -77,7 +77,7 @@ describe("WindowsAudioCapture", () => {
 		render(<WindowsAudioCapture />);
 		const socket = await connectedSocket();
 
-		socket.onmessage?.({ data: '{"type":"start_window_capture"}' });
+		socket.onmessage?.({ data: '{"type":"start_capture","requestId":"r2"}' });
 		socket.onmessage?.({ data: '{"type":"stop_capture"}' });
 		const track = { stop: vi.fn() };
 		resolveMedia({
@@ -88,8 +88,13 @@ describe("WindowsAudioCapture", () => {
 		await new Promise((resolve) => setTimeout(resolve, 10));
 
 		const sent = socket.send.mock.calls.map(([message]) => JSON.parse(message));
-		expect(sent).not.toContainEqual(
-			expect.objectContaining({ type: "capture_error" }),
-		);
+		expect(sent).toEqual([
+			{
+				type: "answer",
+				requestId: "r2",
+				code: "windows_loopback_failed",
+				error: "System audio capture was stopped before it started.",
+			},
+		]);
 	});
 });

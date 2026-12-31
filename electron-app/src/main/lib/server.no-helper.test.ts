@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import WebSocket from "ws";
 import { createAudioServer } from "./server";
 import type { ServerApi } from "./server/state-types";
 
@@ -18,32 +19,35 @@ function api(path: string, body: unknown) {
 	});
 }
 
-async function channelsListing() {
-	const response = await fetch(
-		`http://127.0.0.1:${server.state.port}/api/host/channels`,
-		{ headers: { "x-control-token": TOKEN } },
-	);
-	return (await response.json()).channels;
-}
+it("wakes the helper and starts the capture once it connects", async () => {
+	const onNeedHelper = vi.fn();
+	server = createAudioServer({ port: 0, controlToken: TOKEN, onNeedHelper });
+	await server.ready;
+	await api("channel-command", { action: "create", id: "red", name: "Red" });
 
-describe("starting a capture with no helper connected", () => {
-	it("reports the failure, wakes the helper and leaves the channel alone", async () => {
-		const onNeedHelper = vi.fn();
-		server = createAudioServer({ port: 0, controlToken: TOKEN, onNeedHelper });
-		await server.ready;
-		await api("channel-command", { action: "create", id: "red", name: "Red" });
-
-		const response = await api("start-window", {
-			channelId: "red",
+	const starting = api("start-capture", {
+		channelId: "red",
+		source: {
+			kind: "window",
 			windowID: 5,
-			windowTitle: "Mix",
+			title: "Mix",
 			ownerPID: 7,
 			ownerAppName: "Player",
-		});
-
-		expect(response.status).toBe(503);
-		expect(onNeedHelper).toHaveBeenCalled();
-		const [channel] = await channelsListing();
-		expect(channel.streamIds).toEqual([]);
+		},
 	});
+	await vi.waitFor(() => expect(onNeedHelper).toHaveBeenCalled());
+	expect(server.state.channels.get("red")?.streamIds).toEqual([]);
+	const helper = new WebSocket(
+		`ws://127.0.0.1:${server.state.port}/api/audio-input?token=${TOKEN}`,
+	);
+	helper.on("message", (data) => {
+		const { requestId } = JSON.parse(data.toString());
+		helper.send(
+			JSON.stringify({ type: "answer", requestId, streamId: "window_5" }),
+		);
+	});
+
+	expect((await starting).status).toBe(200);
+	expect(server.state.channels.get("red")?.streamIds).toEqual(["window_5"]);
+	helper.terminate();
 });

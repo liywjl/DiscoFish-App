@@ -1,7 +1,16 @@
 import express from "express";
-import type { ChannelInput } from "../../../../shared/channel-input";
-import { HelperRequestError } from "../../helper-requests";
-import type { CaptureGateway, PermissionReport } from "../capture-gateway";
+import { z } from "zod";
+import {
+	type ChannelInput,
+	microphoneSourceId,
+	type StartCaptureBody,
+} from "../../../../shared/channel-input";
+import {
+	type CaptureSource,
+	captureSourceSchema,
+	type WindowInfo,
+} from "../../../../shared/recorder-messages";
+import type { CaptureGateway } from "../capture-gateway";
 import {
 	addChannelInput,
 	MAX_INPUT_NAME_LENGTH,
@@ -9,61 +18,33 @@ import {
 	removeChannelInput,
 } from "../channel-store";
 import type { HelperLink } from "../helper-connection";
+import { HelperRequestError } from "../helper-requests";
 import type { JsonRecord } from "../json-record";
 import { errorMessage } from "../request-errors";
 import type { ChannelState, ServerState } from "../state-types";
 
-const MAX_MICROPHONE_INPUT = 256;
-const MAX_DEVICE_CHANNEL = 255;
+const startCaptureBody: z.ZodType<StartCaptureBody> = z.object({
+	channelId: z.string().min(1),
+	source: captureSourceSchema,
+	sourceId: z.string().optional(),
+	displayName: z.string().optional(),
+});
 
 type CaptureRouteDeps = {
 	gateway: CaptureGateway;
 	helper: HelperLink;
-	state: Pick<ServerState, "channels" | "windowsCache">;
+	state: Pick<ServerState, "channels">;
 	broadcastChannelList(): void;
 };
 
-type CaptureStart = {
-	command: JsonRecord;
-	streamId: string;
-	channelId?: string;
-	input?: ChannelInput;
-};
-
-function isNonEmptyString(value: unknown): value is string {
-	return typeof value === "string" && value.length > 0;
-}
-
-function isIntegerBetween(value: unknown, minimum: number, maximum: number) {
-	return (
-		typeof value === "number" &&
-		Number.isInteger(value) &&
-		value >= minimum &&
-		value <= maximum
-	);
-}
-
-function isStereoPairStart(firstChannel: unknown): boolean {
-	return (
-		isIntegerBetween(firstChannel, 1, MAX_DEVICE_CHANNEL) &&
-		Number(firstChannel) % 2 === 1
-	);
-}
-
-function isMicrophoneStreamId(streamId: unknown): streamId is string {
-	return typeof streamId === "string" && streamId.startsWith("microphone_");
-}
-
-function isDeviceStreamId(streamId: string): boolean {
-	return streamId.startsWith("device_");
+function capturesOf(source: CaptureSource): (streamId: string) => boolean {
+	if (source.kind === "window")
+		return (streamId) => streamId === `window_${source.windowID}`;
+	return (streamId) => streamId.startsWith(`${source.kind}_`);
 }
 
 function optionalChannelId(body: JsonRecord | undefined): string | undefined {
 	return body?.channelId ? String(body.channelId) : undefined;
-}
-
-function inputName(displayName: unknown, fallback: string): string {
-	return String(displayName ?? fallback).slice(0, MAX_INPUT_NAME_LENGTH);
 }
 
 function helperFailure(res: express.Response, error: unknown) {
@@ -75,9 +56,17 @@ function helperFailure(res: express.Response, error: unknown) {
 	});
 }
 
+async function sendList(res: express.Response, list: () => Promise<object>) {
+	try {
+		res.json(await list());
+	} catch (error) {
+		helperFailure(res, error);
+	}
+}
+
 async function sendPermissionReport(
 	res: express.Response,
-	report: () => Promise<PermissionReport>,
+	report: () => Promise<object>,
 ) {
 	try {
 		res.json(await report());
@@ -103,59 +92,38 @@ export function captureRoutes({
 	broadcastChannelList,
 }: CaptureRouteDeps): express.Router {
 	const router = express.Router();
-
-	function isKnownChannelId(channelId: unknown): channelId is string {
-		return typeof channelId === "string" && state.channels.has(channelId);
-	}
+	let listedWindows: WindowInfo[] = [];
 
 	function connectInput(channel: ChannelState, input: ChannelInput) {
 		addChannelInput(state.channels, channel, input.streamId);
 		rememberInput(channel, input);
-	}
-
-	function attachCapture(
-		channel: ChannelState,
-		streamId: string,
-		input: ChannelInput | undefined,
-	) {
-		if (!addChannelInput(state.channels, channel, streamId)) return;
-		if (input) rememberInput(channel, input);
 		broadcastChannelList();
 	}
 
-	async function startCaptureForChannel(
-		res: express.Response,
-		{ command, streamId, channelId, input }: CaptureStart,
-	) {
-		if (channelId && !state.channels.has(channelId)) {
-			refuseRemovedChannel(res);
-			return;
+	function describeInput(
+		{ source, sourceId, displayName }: StartCaptureBody,
+		streamId: string,
+	): ChannelInput {
+		if (source.kind === "window") {
+			return {
+				streamId,
+				name: `${source.ownerAppName} - ${source.title}`,
+				pid: source.ownerPID,
+				icon: listedWindows.find(({ windowID }) => windowID === source.windowID)
+					?.icon,
+				source,
+			};
 		}
-		const releaseHold = helper.holdCaptures((id) => id === streamId);
-		try {
-			await gateway.startCapture(command);
-			joinChannel(res, { streamId, channelId, input });
-		} catch (error) {
-			helper.stopCaptureIfUnused(streamId);
-			helperFailure(res, error);
-		} finally {
-			releaseHold();
-		}
-	}
-
-	function joinChannel(
-		res: express.Response,
-		{ streamId, channelId, input }: Omit<CaptureStart, "command">,
-	) {
-		// If channelId provided, associate this stream with the channel
-		const channel = channelId ? state.channels.get(channelId) : undefined;
-		if (channelId && !channel) {
-			helper.stopCaptureIfUnused(streamId);
-			refuseRemovedChannel(res);
-			return;
-		}
-		if (channel) attachCapture(channel, streamId, input);
-		res.json({ ok: true, streamId });
+		return {
+			streamId,
+			name: (displayName ?? source.deviceUID).slice(0, MAX_INPUT_NAME_LENGTH),
+			pid: 0,
+			sourceId:
+				source.kind === "microphone"
+					? microphoneSourceId(source.deviceUID, source.channel)
+					: sourceId,
+			source,
+		};
 	}
 
 	function removeCaptureFromChannels(
@@ -181,160 +149,49 @@ export function captureRoutes({
 		sendPermissionReport(res, () => gateway.requestPermission()),
 	);
 
-	router.get("/windows", async (_req, res) => {
-		const requestClosed = new AbortController();
-		res.once("close", () => requestClosed.abort());
-		try {
-			const body = await gateway.listWindows(requestClosed.signal);
-			if (body) res.json(body);
-		} catch (error) {
-			helperFailure(res, error);
-		}
-	});
+	router.get("/windows", (_req, res) =>
+		sendList(res, async () => {
+			const list = await gateway.listWindows();
+			listedWindows = list.windows;
+			return list;
+		}),
+	);
 
-	router.get("/microphones", async (_req, res) => {
-		try {
-			res.json(await gateway.listMicrophones());
-		} catch (error) {
-			helperFailure(res, error);
-		}
-	});
+	router.get("/microphones", (_req, res) =>
+		sendList(res, () => gateway.listMicrophones()),
+	);
 
-	router.post("/start-microphone", async (req, res) => {
-		const { deviceUID, channel = 1, channelId } = req.body ?? {};
-		const microphones = gateway.microphoneCapture;
-		if (!microphones) {
-			res
-				.status(400)
-				.json({ error: "Microphone capture is available on macOS." });
+	router.get("/audio-devices", (_req, res) =>
+		sendList(res, () => gateway.listAudioDevices()),
+	);
+
+	router.post("/start-capture", async (req, res) => {
+		const body = startCaptureBody.safeParse(req.body);
+		if (!body.success) {
+			res.status(400).json({ error: "Select an available input and channel." });
 			return;
 		}
-		const isValidSelection =
-			isNonEmptyString(deviceUID) &&
-			isIntegerBetween(channel, 1, MAX_MICROPHONE_INPUT) &&
-			isKnownChannelId(channelId);
-		if (!isValidSelection) {
-			res
-				.status(400)
-				.json({ error: "Select an available microphone, input, and channel." });
+		const { channelId, source } = body.data;
+		if (!state.channels.has(channelId)) {
+			refuseRemovedChannel(res);
 			return;
 		}
-		const releaseHold = helper.holdCaptures(isMicrophoneStreamId);
+		const releaseHold = helper.holdCaptures(capturesOf(source));
 		try {
-			const { streamId } = await microphones.start(deviceUID, channel);
-			if (!isMicrophoneStreamId(streamId)) {
-				throw new Error("Microphone capture did not start. Try again.");
-			}
-			const target = state.channels.get(channelId);
-			if (!target) {
+			const streamId = await gateway.startCapture(source);
+			const channel = state.channels.get(channelId);
+			if (!channel) {
 				helper.stopCaptureIfUnused(streamId);
-				res.status(409).json({ error: "Channel was removed." });
+				refuseRemovedChannel(res);
 				return;
 			}
-			connectInput(target, {
-				streamId,
-				name: inputName(req.body.displayName, deviceUID),
-				pid: 0,
-				sourceId: `microphone:${deviceUID}:${channel}`,
-				microphone: { deviceUID, channel },
-			});
+			connectInput(channel, describeInput(body.data, streamId));
 			res.json({ streamId });
 		} catch (error) {
 			helperFailure(res, error);
 		} finally {
 			releaseHold();
 		}
-	});
-
-	router.get("/audio-devices", async (_req, res) => {
-		helper.wake();
-		try {
-			const result = await helper.requestDevice("list_audio_devices");
-			if (result.error) throw new Error(result.error);
-			res.json({ devices: result.devices ?? [] });
-		} catch (error) {
-			res
-				.status(503)
-				.json({ error: errorMessage(error, "Audio device request failed.") });
-		}
-	});
-
-	router.post("/start-device", async (req, res) => {
-		const { deviceUID, firstChannel, channelId } = req.body ?? {};
-		const isValidSelection =
-			isNonEmptyString(deviceUID) &&
-			isStereoPairStart(firstChannel) &&
-			isKnownChannelId(channelId);
-		if (!isValidSelection) {
-			res.status(400).json({
-				error: "Select an available device, stereo pair, and channel",
-			});
-			return;
-		}
-		const releaseHold = helper.holdCaptures(isDeviceStreamId);
-		try {
-			const result = await helper.requestDevice("start_device_capture", {
-				deviceUID,
-				firstChannel,
-			});
-			if (result.error || !result.streamId) {
-				res
-					.status(422)
-					.json({ error: result.error ?? "Capture did not start" });
-				return;
-			}
-			const channel = state.channels.get(channelId);
-			if (!channel) {
-				helper.stopCaptureIfUnused(result.streamId);
-				res.status(409).json({ error: "Channel was removed" });
-				return;
-			}
-			connectInput(channel, {
-				streamId: result.streamId,
-				name: inputName(req.body.displayName, deviceUID),
-				pid: 0,
-				sourceId:
-					typeof req.body.sourceId === "string" ? req.body.sourceId : undefined,
-				deviceCapture: { deviceUID, firstChannel },
-			});
-			res.json({ streamId: result.streamId });
-		} catch (error) {
-			res
-				.status(503)
-				.json({ error: errorMessage(error, "Audio device request failed.") });
-		} finally {
-			releaseHold();
-		}
-	});
-
-	router.post("/start-window", async (req, res) => {
-		helper.wake();
-		const windowID = Number(req.body?.windowID);
-		const windowTitle = String(req.body?.windowTitle || "Unknown Window");
-		const ownerPID = Number(req.body?.ownerPID);
-		const ownerAppName = String(req.body?.ownerAppName || "Unknown App");
-		if (!Number.isFinite(windowID)) {
-			res.status(400).json({ error: "Missing windowID" });
-			return;
-		}
-		const streamId = `window_${windowID}`;
-		await startCaptureForChannel(res, {
-			command: {
-				type: "start_window_capture",
-				windowID,
-				windowTitle,
-				ownerPID,
-				ownerAppName,
-			},
-			streamId,
-			channelId: optionalChannelId(req.body),
-			input: {
-				streamId,
-				name: `${ownerAppName} - ${windowTitle}`,
-				pid: ownerPID,
-				icon: state.windowsCache.find((win) => win.windowID === windowID)?.icon,
-			},
-		});
 	});
 
 	router.post("/stop", (req, res) => {

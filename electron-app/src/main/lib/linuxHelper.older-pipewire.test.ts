@@ -70,20 +70,22 @@ async function captureSystemAudio() {
 	await new Promise((resolve) => server.once("listening", resolve));
 	const session = { audioFrames: 0, errors: [] as string[] };
 	server.on("connection", (socket) => {
-		socket.on("message", (data, isBinary) => {
-			if (isBinary) {
-				session.audioFrames += 1;
-				return;
-			}
-			if (JSON.parse(String(data)).type !== "config") return;
-			socket.send(
-				JSON.stringify({
-					type: "start_window_capture",
-					windowID: SYSTEM_AUDIO_ID,
-					ownerAppName: "System Audio",
-				}),
-			);
+		socket.on("message", (_data, isBinary) => {
+			if (isBinary) session.audioFrames += 1;
 		});
+		socket.send(
+			JSON.stringify({
+				type: "start_capture",
+				requestId: "start",
+				source: {
+					kind: "window",
+					windowID: SYSTEM_AUDIO_ID,
+					title: "",
+					ownerPID: 0,
+					ownerAppName: "System Audio",
+				},
+			}),
+		);
 	});
 	const helper = new LinuxHelperManager({
 		serverPort: (server.address() as AddressInfo).port,

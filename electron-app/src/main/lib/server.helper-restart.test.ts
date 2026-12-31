@@ -8,6 +8,14 @@ import type { ServerApi } from "./server/state-types";
 const TOKEN = "h".repeat(64);
 type Command = Record<string, unknown>;
 
+const playerWindow = {
+	kind: "window",
+	windowID: 7,
+	title: "Mix - Part 1",
+	ownerPID: 42,
+	ownerAppName: "Player",
+};
+
 let server: ServerApi;
 const sockets: WebSocket[] = [];
 
@@ -30,7 +38,15 @@ async function connectHelper() {
 	);
 	sockets.push(socket);
 	const commands: Command[] = [];
-	socket.on("message", (raw) => commands.push(JSON.parse(raw.toString())));
+	socket.on("message", (raw) => {
+		const command = JSON.parse(raw.toString());
+		commands.push(command);
+		if (command.type !== "start_capture") return;
+		const { requestId } = command;
+		socket.send(
+			JSON.stringify({ type: "answer", requestId, streamId: "window_7" }),
+		);
+	});
 	await once(socket, "open");
 	return { socket, commands };
 }
@@ -42,13 +58,7 @@ async function hostChannelWithWindowInput() {
 		channels: [{ id: "red", name: "Red", inputs: [], streamIds: [] }],
 	});
 	const helper = await connectHelper();
-	await api("start-window", {
-		windowID: 7,
-		windowTitle: "Mix - Part 1",
-		ownerPID: 42,
-		ownerAppName: "Player",
-		channelId: "red",
-	});
+	await api("start-capture", { channelId: "red", source: playerWindow });
 	return helper;
 }
 
@@ -67,11 +77,8 @@ describe("capture helper restart", () => {
 		await vi.waitFor(() =>
 			expect(restarted.commands).toContainEqual(
 				expect.objectContaining({
-					type: "start_window_capture",
-					windowID: 7,
-					ownerPID: 42,
-					ownerAppName: "Player",
-					windowTitle: "Mix - Part 1",
+					type: "start_capture",
+					source: playerWindow,
 				}),
 			),
 		);
@@ -86,34 +93,18 @@ describe("capture helper restart", () => {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 
 		expect(restarted.commands).not.toContainEqual(
-			expect.objectContaining({ type: "start_window_capture" }),
+			expect.objectContaining({ type: "start_capture" }),
 		);
 	});
 
 	it("restarts a capture shared by two channels once", async () => {
 		const helper = await hostChannelWithWindowInput();
-		await api("channels", {
-			channels: [
-				{
-					id: "red",
-					name: "Red",
-					inputs: ["Player - Mix - Part 1"],
-					streamIds: ["window_7"],
-					inputDetails: [
-						{ streamId: "window_7", name: "Player - Mix - Part 1", pid: 42 },
-					],
-				},
-				{
-					id: "blue",
-					name: "Blue",
-					inputs: ["Player - Mix - Part 1"],
-					streamIds: ["window_7"],
-					inputDetails: [
-						{ streamId: "window_7", name: "Player - Mix - Part 1", pid: 42 },
-					],
-				},
-			],
+		await api("channel-command", {
+			action: "create",
+			id: "blue",
+			name: "Blue",
 		});
+		await api("start-capture", { channelId: "blue", source: playerWindow });
 		await waitForHelperGone(helper);
 
 		const restarted = await connectHelper();
@@ -123,7 +114,7 @@ describe("capture helper restart", () => {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 
 		const starts = restarted.commands.filter(
-			(command) => command.type === "start_window_capture",
+			(command) => command.type === "start_capture",
 		);
 		expect(starts).toHaveLength(1);
 	});

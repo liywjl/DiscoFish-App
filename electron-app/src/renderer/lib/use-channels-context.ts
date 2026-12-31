@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { AudioInputDevice } from "../../shared/channel-input";
+import type { AudioInputDevice } from "../../shared/recorder-messages";
 import type { Channel, InputOption } from "./types";
 
 export interface ChannelsState {

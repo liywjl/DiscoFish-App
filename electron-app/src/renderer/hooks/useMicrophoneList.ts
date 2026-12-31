@@ -2,7 +2,7 @@ import { useState } from "react";
 import type {
 	AudioInputDevice,
 	MicrophoneAccess,
-} from "../../shared/channel-input";
+} from "../../shared/recorder-messages";
 import { hostFetch } from "../lib/host-api";
 import { errorMessage } from "../lib/read-error";
 import { isStructurallyEqual } from "../lib/structural-equal";

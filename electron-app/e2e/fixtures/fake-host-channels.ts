@@ -1,7 +1,11 @@
 import type { Request } from "@playwright/test";
 import { applyChannelCommand } from "../../src/main/lib/server/channel-command";
 import type { ChannelState } from "../../src/main/lib/server/state-types";
-import type { ChannelInput } from "../../src/shared/channel-input";
+import {
+	type ChannelInput,
+	microphoneSourceId,
+	type StartCaptureBody,
+} from "../../src/shared/channel-input";
 import { getChannelTheme } from "../../src/shared/channel-themes";
 
 export type FakeChannel = {
@@ -15,29 +19,6 @@ export type FakeChannel = {
 };
 
 type SeedChannel = Pick<FakeChannel, "id" | "name"> & Partial<FakeChannel>;
-
-type CaptureRequest = {
-	channelId: string;
-	displayName?: string;
-	sourceId?: string;
-};
-
-type WindowCaptureRequest = CaptureRequest & {
-	windowID: number;
-	windowTitle: string;
-	ownerPID: number;
-	ownerAppName: string;
-};
-
-type DeviceCaptureRequest = CaptureRequest & {
-	deviceUID: string;
-	firstChannel: number;
-};
-
-type MicrophoneCaptureRequest = CaptureRequest & {
-	deviceUID: string;
-	channel?: number;
-};
 
 type FakeHostOptions = {
 	listenerCounts?: Record<string, number>;
@@ -62,6 +43,36 @@ function toFakeChannel(channel: Omit<ChannelState, "clients">): FakeChannel {
 		inputs: channel.inputs,
 		streamIds: channel.streamIds,
 		inputDetails: channel.inputDetails ?? [],
+	};
+}
+
+function startedInput({
+	source,
+	sourceId,
+	displayName,
+}: StartCaptureBody): ChannelInput {
+	if (source.kind === "window")
+		return {
+			streamId: `window_${source.windowID}`,
+			name: `${source.ownerAppName} - ${source.title}`,
+			pid: source.ownerPID,
+			source,
+		};
+	const name = displayName ?? source.deviceUID;
+	if (source.kind === "microphone")
+		return {
+			streamId: `microphone_${source.deviceUID}_${source.channel}`,
+			sourceId: microphoneSourceId(source.deviceUID, source.channel),
+			name,
+			pid: 0,
+			source,
+		};
+	return {
+		streamId: `device_${source.deviceUID}_${source.firstChannel}`,
+		sourceId,
+		name,
+		pid: 0,
+		source,
 	};
 }
 
@@ -103,8 +114,8 @@ export class FakeHostChannels {
 				return this.command(request.postDataJSON());
 			case "/api/host/stop":
 				return this.stop(request.postDataJSON());
-			case "/api/host/start-window":
-				return this.startWindow(request.postDataJSON());
+			case "/api/host/start-capture":
+				return this.startCapture(request.postDataJSON());
 			default:
 				return undefined;
 		}
@@ -121,40 +132,10 @@ export class FakeHostChannels {
 		return { ok: true, ...this.snapshot() };
 	}
 
-	private startWindow(body: WindowCaptureRequest) {
-		const streamId = `window_${body.windowID}`;
-		this.connect(body.channelId, {
-			streamId,
-			name: `${body.ownerAppName} - ${body.windowTitle}`,
-			pid: body.ownerPID,
-		});
-		return { ok: true, streamId };
-	}
-
-	startDevice(body: DeviceCaptureRequest, streamId: string) {
-		this.connect(body.channelId, {
-			streamId,
-			name: body.displayName ?? body.deviceUID,
-			pid: 0,
-			sourceId: body.sourceId,
-			deviceCapture: {
-				deviceUID: body.deviceUID,
-				firstChannel: body.firstChannel,
-			},
-		});
-		return { streamId };
-	}
-
-	startMicrophone(body: MicrophoneCaptureRequest, streamId: string) {
-		const channel = body.channel ?? 1;
-		this.connect(body.channelId, {
-			streamId,
-			name: body.displayName ?? body.deviceUID,
-			pid: 0,
-			sourceId: `microphone:${body.deviceUID}:${channel}`,
-			microphone: { deviceUID: body.deviceUID, channel },
-		});
-		return { streamId };
+	private startCapture(body: StartCaptureBody) {
+		const input = startedInput(body);
+		this.connect(body.channelId, input);
+		return { streamId: input.streamId };
 	}
 
 	private stop(body: { channelId?: string; streamId: string }) {

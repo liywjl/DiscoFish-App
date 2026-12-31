@@ -1,4 +1,4 @@
-import type { AudioInputDevice } from "../../../shared/channel-input";
+import type { AudioInputDevice } from "../../../shared/recorder-messages";
 import { stereoPairStarts } from "../../lib/device-capture";
 import { ToggleChip } from "../ToggleChip";
 
