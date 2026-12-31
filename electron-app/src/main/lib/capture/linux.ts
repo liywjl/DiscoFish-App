@@ -1,4 +1,4 @@
-import { LinuxHelperManager } from "../linuxHelper";
+import { LinuxHelperManager } from "../linux/helper";
 import type { CaptureBackendOptions } from "./backend";
 import { HelperCaptureBackend } from "./helper-process";
 
