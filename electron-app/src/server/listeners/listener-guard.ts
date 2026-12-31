@@ -27,7 +27,7 @@ export const LISTENER_MAX_PAYLOAD_BYTES = 64 * 1024;
  * base64 icon per entry, which on a busy machine runs to a few MB. Generous,
  * but bounded — the default is 100MB.
  */
-export const HELPER_MAX_PAYLOAD_BYTES = 16 * 1024 * 1024;
+export const RECORDER_MAX_PAYLOAD_BYTES = 16 * 1024 * 1024;
 
 /**
  * Host authority (`host:port`) of an origin, or null if it isn't a parseable

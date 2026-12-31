@@ -16,14 +16,14 @@ export function listenerSettingsRoutes({
 		res.json(settings.current);
 	});
 
-	router.post("/listener-settings", async (req, res) => {
+	router.post("/listener-settings", (req, res) => {
 		const enabled = req.body?.animatedThemes;
 		if (typeof enabled !== "boolean") {
 			res.status(400).json({ error: "animatedThemes must be a boolean" });
 			return;
 		}
 		try {
-			await settings.setAnimatedThemes(enabled);
+			settings.setAnimatedThemes(enabled);
 		} catch {
 			res.status(500).json({ error: "Could not save listener settings" });
 			return;

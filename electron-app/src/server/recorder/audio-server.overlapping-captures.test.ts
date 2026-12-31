@@ -119,7 +119,9 @@ describe("captures shared while one of them is starting", () => {
 		const status = await answerAll(joining, 1, started);
 
 		expect(status).toBe(200);
-		expect(server.state.channels.get("two")?.streamIds).toEqual(["app_1"]);
+		expect(server.state.channels.get("two")?.inputs).toMatchObject([
+			{ streamId: "app_1" },
+		]);
 		expect(await stopsSent()).toEqual([]);
 	});
 
@@ -183,7 +185,7 @@ describe("a capture start the host reports as failed", () => {
 		const status = await answerAll(startApp("one"), 0, refused);
 
 		expect(status).toBe(503);
-		expect(server.state.channels.get("one")?.streamIds).toEqual([]);
+		expect(server.state.channels.get("one")?.inputs).toEqual([]);
 	});
 
 	it("leaves the window playing in a channel that already has it", async () => {

@@ -7,12 +7,9 @@
 	"scripts": {
 		"dev": "pnpm --filter ./electron-app run dev",
 		"build": "pnpm --filter ./electron-app run build",
-		"start": "pnpm --filter ./electron-app run start",
 		"host": "node electron-app/scripts/run-host.mjs",
 		"demo": "pnpm --filter ./electron-app run demo",
-		"test": "pnpm --recursive --if-present run test",
-		"check:style": "biome lint --only=style/noNestedTernary --only=complexity/noExcessiveCognitiveComplexity .",
-		"check:desktop": "biome check electron-app && pnpm --filter ./electron-app test",
+		"test": "pnpm --recursive --if-present run test && node --test scripts/capacity/process-tree.test.mjs",
 		"mobile:ios": "pnpm --filter ./mobile-app run ios",
 		"mobile:android": "pnpm --filter ./mobile-app run android",
 		"lint": "biome check .",

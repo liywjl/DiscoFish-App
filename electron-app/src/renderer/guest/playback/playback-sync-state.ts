@@ -31,7 +31,6 @@ export interface PlaybackSyncSnapshot {
 	label: string;
 	message: string;
 	canResync: boolean;
-	isAudible: boolean;
 }
 
 const SNAPSHOTS: Record<
@@ -43,49 +42,42 @@ const SNAPSHOTS: Record<
 		label: "Ready",
 		message: "Select a channel to start listening.",
 		canResync: false,
-		isAudible: false,
 	},
 	connecting: {
 		health: "idle",
 		label: "Connecting",
 		message: "Connecting to the host.",
 		canResync: false,
-		isAudible: false,
 	},
 	buffering: {
 		health: "buffering",
 		label: "Syncing audio",
 		message: "Building a short buffer before playback.",
 		canResync: false,
-		isAudible: false,
 	},
 	playing: {
 		health: "healthy",
 		label: "Playing",
 		message: "Audio is synced.",
 		canResync: true,
-		isAudible: true,
 	},
 	recovering: {
 		health: "degraded",
 		label: "Resyncing",
 		message: "Rebuilding the audio buffer.",
 		canResync: true,
-		isAudible: false,
 	},
 	paused: {
 		health: "idle",
 		label: "Paused",
 		message: "Playback is paused.",
 		canResync: false,
-		isAudible: false,
 	},
 	error: {
 		health: "error",
 		label: "Playback error",
 		message: "Audio needs to reconnect.",
 		canResync: true,
-		isAudible: false,
 	},
 };
 

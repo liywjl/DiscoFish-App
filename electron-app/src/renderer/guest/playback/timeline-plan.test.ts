@@ -1,6 +1,10 @@
 import { assert, describe, expect, it } from "vitest";
 import { createDriftControllerState } from "./drift-controller";
-import { planTimelineChunk, type TimelinePlanInput } from "./timeline-plan";
+import {
+	getMonotonicTimelineStartTime,
+	planTimelineChunk,
+	type TimelinePlanInput,
+} from "./timeline-plan";
 
 function plan(overrides: Partial<TimelinePlanInput>) {
 	return planTimelineChunk({
@@ -79,5 +83,27 @@ describe("planTimelineChunk", () => {
 		const result = plan({ nextPlayTime: 12.5, isResyncAllowed: false });
 
 		expect(result).toMatchObject({ kind: "schedule", startTime: 12.5 });
+	});
+});
+
+describe("getMonotonicTimelineStartTime", () => {
+	it("keeps timeline starts monotonic to avoid overlapping contiguous chunks", () => {
+		expect(getMonotonicTimelineStartTime(10, 10.95, 11)).toBe(11);
+		expect(getMonotonicTimelineStartTime(10, 11.25, 11)).toBe(11);
+		expect(getMonotonicTimelineStartTime(10, 9.95, 0)).toBe(10);
+	});
+
+	it("leaves a real break in the audio on the timeline", () => {
+		expect(getMonotonicTimelineStartTime(10, 11.8, 11)).toBe(11.8);
+	});
+
+	it("does not insert silence when a clock estimate advances between chunks", () => {
+		let next = 11.5;
+		for (let i = 0; i < 100; i++) {
+			const target = next + (i % 3) * 0.001;
+			const start = getMonotonicTimelineStartTime(10 + i * 0.1, target, next);
+			expect(start).toBe(next);
+			next = start + 0.1;
+		}
 	});
 });

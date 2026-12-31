@@ -35,32 +35,31 @@ pnpm --filter ./electron-app exec vitest run src/shared/channel-themes.test.ts
 
 ## How themes behave
 
-Animated themes are off by default. Switching them on shows the artwork to the host
-and every connected listener. The choice is saved on the host and restored after
-restart. Switching them off leaves plain colours, without changing playback or the
-host’s selected themes.
+- Animated themes are off by default. The setting applies to the host and every guest, and is saved on the host.
+- Switching them off leaves plain colours. Playback and the chosen themes don't change.
+- Jellyfish, sonar fish, crabs, reef fish, sardines, kraken and angler gain smaller creatures as guests join, up to 10, 20 or 30 depending on the space. The guest count shows the full number.
+- Text on dark surfaces keeps at least 4.5:1 contrast.
+- **Animations on/off** in the theme display is saved in that browser. Reduced motion on the device always turns animation off.
+- Tapping the artwork (or Enter or Space) speeds it up for 2.2 seconds, up to 3×. Audio speed doesn't change.
+- A channel's theme is set with the `update` channel command. Unknown IDs are rejected.
 
-Jellyfish, sonar fish, crabs, reef fish, sardines, kraken and angler artwork gain
-smaller background creatures as listeners join. Stable positions vary in depth and
-direction; total creatures cap at 10, 20 or 30 according to artwork area. The full
-numeric listener count remains visible. Other themes retain their original motifs.
+To run the host and guest browser checks:
 
-The palettes live in `src/shared/channel-themes.ts`; SVG artwork and motion live
-in `src/renderer/themes`. Text and dark-surface indicators use
-colours with at least 4.5:1 contrast. Themes animate in the picker preview and, when
-the host enables animated themes, during playback in the theme display. Its
-**Animations on/off** control saves a motion preference for that browser; it does
-not enable themes when the host has disabled them. Reduced motion on the device
-always disables animation.
-Tap the artwork (or use Enter/Space) for a brief speed boost that eases back over
-2.2 seconds. Repeated taps are capped at 3× speed. Turning animations off, pausing
-playback, or changing themes cancels the boost; audio speed is unchanged.
+```sh
+pnpm --filter ./electron-app exec playwright test --config playwright.themes.config.ts
+```
 
-The host API and listener broadcasts carry an optional `theme` ID alongside `color`.
-Omitting `theme` preserves an existing selection; `null` clears it. Unknown IDs are
-rejected. Themes survive a host page refresh within the running server session.
+It starts Vite on port 5174 with made-up responses. Set `THEME_SCREENSHOTS_DIR` to
+an absolute folder to save screenshots.
 
-Run `pnpm --filter ./electron-app exec playwright test --config playwright.themes.config.ts`
-from the repo root for the local host/listener browser checks. This starts Vite on
-5174 and uses API/WebSocket fixtures; no native capture is needed. Set
-`THEME_SCREENSHOTS_DIR` to an absolute directory to capture the review screenshots.
+## Check the theme display on phones
+
+In the listener, select a channel and tap **Show my colour**. The display keeps
+play/pause, status, resync and an exit button.
+
+Full screen and keeping the screen awake depend on the browser. Without them the
+display still fills the window.
+
+On a real iPhone and Android phone, in the browser and the app: change a colour on
+the host, pause and resume, leave and return, remove the channel and exit. Audio
+should continue on entering and leaving.

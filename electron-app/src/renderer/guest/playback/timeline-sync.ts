@@ -55,9 +55,6 @@ export interface TimelineSync {
 	reset(): void;
 }
 
-// Smaller jumps are the host's clock adjustments, with the audio still continuous.
-const RESAMPLER_GAP_FRAMES = 720;
-
 function createReadings(misses = 0): TimelineReadings {
 	return {
 		driftMs: 0,
@@ -71,7 +68,11 @@ function createReadings(misses = 0): TimelineReadings {
 
 // The host skips about 10ms now and then to follow a slow sample clock. Drift
 // correction absorbs that inaudibly, where starting at the target leaves a hole.
-const MIN_BREAK_FRAMES = 720;
+const MIN_GAP_FRAMES = 720;
+
+function hasGapBetween(expectedFrame: number, actualFrame: number): boolean {
+	return Math.abs(actualFrame - expectedFrame) >= MIN_GAP_FRAMES;
+}
 
 export function createTimelineSync(): TimelineSync {
 	const contextClock = createContextClock();
@@ -97,9 +98,10 @@ export function createTimelineSync(): TimelineSync {
 	function followsBreak({ key, timeline }: TimelineChunk): boolean {
 		const expected = nextFrames.get(key);
 		nextFrames.set(key, timeline.firstFrameIndex + timeline.frameCount);
-		if (expected === undefined) return false;
-		const skippedFrames = timeline.firstFrameIndex - expected;
-		return Math.abs(skippedFrames) >= MIN_BREAK_FRAMES;
+		return (
+			expected !== undefined &&
+			hasGapBetween(expected, timeline.firstFrameIndex)
+		);
 	}
 
 	function applyDrift(update: DriftUpdateResult) {
@@ -164,7 +166,7 @@ export function createTimelineSync(): TimelineSync {
 			// the gap would click: drop it, along with the frames it held back.
 			if (
 				expectedFrame !== null &&
-				Math.abs(firstFrameIndex - expectedFrame) >= RESAMPLER_GAP_FRAMES
+				hasGapBetween(expectedFrame, firstFrameIndex)
 			) {
 				resampler = createMicroResamplerState();
 			}

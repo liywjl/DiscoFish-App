@@ -3,39 +3,16 @@ import { once } from "node:events";
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import WebSocket from "ws";
-import { loadAudioProcessor, requireHostBuild } from "./host-build.mjs";
+import { requireHostBuild } from "./host-build.mjs";
+import { channelIds } from "./options.mjs";
 
-const legacySourceCount = 4;
+const sourceCount = 4;
+const channelStreamIds = {
+	"single-a": ["app_1"],
+	"single-b": ["app_2"],
+	mixed: ["app_3", "app_4"],
+};
 const sourceRegistrationTimeoutMs = 5000;
-
-const sharesSources = (fixture) => fixture.sourceMode === "shared";
-
-function sourceCountFor(fixture) {
-	if (!fixture.inputs) return legacySourceCount;
-	const sourceGroups = sharesSources(fixture) ? 1 : fixture.channelIds.length;
-	return sourceGroups * fixture.inputs;
-}
-
-function legacyStreamIds(channelIndex) {
-	if (channelIndex === 2) return ["app_3", "app_4"];
-	return [`app_${channelIndex + 1}`];
-}
-
-function channelStreamIds(fixture, channelIndex) {
-	if (!fixture.inputs) return legacyStreamIds(channelIndex);
-	const sourceGroup = sharesSources(fixture) ? 0 : channelIndex;
-	return Array.from(
-		{ length: fixture.inputs },
-		(_, input) => `app_${sourceGroup * fixture.inputs + input + 1}`,
-	);
-}
-
-function applyAdmissionOverride(admission) {
-	if (!admission) return;
-	const guard = requireHostBuild("server/listeners/listener-guard");
-	guard.MAX_LISTENER_CLIENTS =
-		admission === "unlimited" ? Number.POSITIVE_INFINITY : admission;
-}
 
 async function reservePort() {
 	const reservation = net.createServer();
@@ -54,7 +31,7 @@ async function connectCaptureHelper(port, token) {
 	return capture;
 }
 
-function registerSources(capture, sourceCount) {
+function registerSources(capture) {
 	for (let id = 1; id <= sourceCount; id++) {
 		capture.send(
 			JSON.stringify({
@@ -67,24 +44,24 @@ function registerSources(capture, sourceCount) {
 	}
 }
 
-function addChannel(server, id, streamIds) {
-	server.state.channels.set(id, {
-		id,
-		name: id,
-		inputs: streamIds,
-		streamIds,
-		clients: new Set(),
-	});
+function addChannels(server) {
+	for (const id of channelIds) {
+		const inputs = channelStreamIds[id].map((streamId) => ({
+			streamId,
+			name: streamId,
+			pid: 0,
+		}));
+		server.state.channels.set(id, {
+			id,
+			name: id,
+			theme: "disco",
+			inputs,
+			clients: new Set(),
+		});
+	}
 }
 
-function addChannels(server, fixture) {
-	for (const [index, id] of fixture.channelIds.entries())
-		addChannel(server, id, channelStreamIds(fixture, index));
-	for (let index = 0; index < (fixture.idleChannels ?? 0); index++)
-		addChannel(server, `idle-${index}`, []);
-}
-
-async function waitForSources(server, sourceCount) {
+async function waitForSources(server) {
 	const deadline = Date.now() + sourceRegistrationTimeoutMs;
 	while (server.state.streams.size !== sourceCount) {
 		if (Date.now() > deadline)
@@ -93,21 +70,15 @@ async function waitForSources(server, sourceCount) {
 	}
 }
 
-export async function startSyntheticHost(fixture) {
-	applyAdmissionOverride(fixture.admission);
+export async function startSyntheticHost() {
 	const { createAudioServer } = requireHostBuild("server/audio-server");
 	const port = await reservePort();
 	const token = randomBytes(32).toString("hex");
-	const server = createAudioServer({
-		port,
-		controlToken: token,
-		audioProcessing: loadAudioProcessor(),
-	});
+	const server = createAudioServer({ port, controlToken: token });
 	const capture = await connectCaptureHelper(port, token);
-	const sourceCount = sourceCountFor(fixture);
-	registerSources(capture, sourceCount);
-	addChannels(server, fixture);
-	await waitForSources(server, sourceCount);
+	registerSources(capture);
+	addChannels(server);
+	await waitForSources(server);
 	const fetchMetrics = async () => {
 		const response = await fetch(`http://127.0.0.1:${port}/api/host/perf`, {
 			headers: { "x-control-token": token, connection: "close" },

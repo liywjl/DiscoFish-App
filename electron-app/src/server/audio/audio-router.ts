@@ -1,9 +1,9 @@
 import type { Diagnostics } from "@discofish/protocol";
 import { isValidPcmFloat32ByteLength } from "../../shared/audio-format";
 import type { AudioLevels } from "../../shared/host-events";
-import type { ChannelMap, StreamChannelIndex } from "../channels/channel-map";
+import { channelsWithInput, streamIdsOf } from "../channels/channel-inputs";
 import type { PerfMetrics } from "../monitoring/perf-metrics";
-import { decodeHelperFrame } from "../recorder/helper-frame";
+import { decodeRecorderFrame } from "../recorder/recorder-frame";
 import type { ChannelState, StreamState } from "../server-state";
 import { CHANNELS, SAMPLE_RATE } from "./audio-config";
 import { AudioMeter } from "./audio-meter";
@@ -24,7 +24,7 @@ const INVALID_AUDIO_DIAGNOSTIC_INTERVAL_MS = 1000;
 
 type AudioRouterDeps = {
 	streams: Map<string, StreamState>;
-	channelIndex: Pick<StreamChannelIndex, "channelsFor" | "find">;
+	channels: Map<string, ChannelState>;
 	fanout: Pick<TimelineFanout, "send">;
 	metrics: Pick<PerfMetrics, "audio">;
 	diagnostics: Diagnostics;
@@ -39,7 +39,7 @@ function meterLevel(stats: SampleStats): number {
 
 export function createAudioRouter({
 	streams,
-	channelIndex,
+	channels,
 	fanout,
 	metrics,
 	diagnostics,
@@ -75,9 +75,12 @@ export function createAudioRouter({
 		if (!mixer) {
 			mixer = new ChannelMixer({
 				mixSources: mix,
-				activeStreamIds: () => channelIndex.find(channelId)?.streamIds ?? [],
+				activeStreamIds: () => {
+					const channel = channels.get(channelId);
+					return channel ? streamIdsOf(channel) : [];
+				},
 				play: (samples) =>
-					play(channelIndex.find(channelId), bufferFromSamples(samples)),
+					play(channels.get(channelId), bufferFromSamples(samples)),
 			});
 			mixers.set(channelId, mixer);
 		}
@@ -97,7 +100,7 @@ export function createAudioRouter({
 		mixer: ChannelMixer,
 		nowMs: number,
 	) {
-		for (const otherId of channel.streamIds) {
+		for (const otherId of streamIdsOf(channel)) {
 			const heardAtMs = lastHeardAt.get(otherId);
 			if (otherId !== streamId && heardAtMs !== undefined)
 				mixer.notePlayingElsewhere(otherId, heardAtMs, nowMs);
@@ -132,8 +135,8 @@ export function createAudioRouter({
 		samples: Float32Array,
 		payload: Buffer,
 	) {
-		for (const channel of channelIndex.channelsFor(streamId)) {
-			if (channel.streamIds.length > 1) {
+		for (const channel of channelsWithInput(channels, streamId)) {
+			if (channel.inputs.length > 1) {
 				mixIntoChannel(channel, streamId, samples);
 				continue;
 			}
@@ -152,7 +155,7 @@ export function createAudioRouter({
 	}
 
 	function route(data: Buffer) {
-		const frame = decodeHelperFrame(data);
+		const frame = decodeRecorderFrame(data);
 		if (!frame) return;
 		if (!streams.has(frame.streamId)) return;
 		if (!isValidPcmFloat32ByteLength(frame.payload.byteLength, CHANNELS)) {
@@ -198,13 +201,13 @@ export function createAudioRouter({
 			lastHeardAt.delete(streamId);
 			for (const mixer of mixers.values()) mixer.forget(streamId);
 		},
-		pruneMixers(channels: ChannelMap) {
+		pruneMixers() {
 			for (const [channelId, mixer] of mixers) {
 				const channel = channels.get(channelId);
 				// A single input skips the mixer, so what it held back would otherwise
 				// play out of date when the channel next becomes a mix.
-				if (channel && channel.streamIds.length > 1) {
-					mixer.keepOnly(channel.streamIds);
+				if (channel && channel.inputs.length > 1) {
+					mixer.keepOnly(streamIdsOf(channel));
 				} else {
 					dropMixer(channelId);
 				}

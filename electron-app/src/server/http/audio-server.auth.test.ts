@@ -106,7 +106,7 @@ describe("security headers", () => {
 	});
 });
 
-describe("capture-helper endpoint gate (/api/audio-input)", () => {
+describe("recorder endpoint gate (/api/audio-input)", () => {
 	it("rejects a connection with no token", async () => {
 		expect(await tryWs(`ws://127.0.0.1:${PORT}/api/audio-input`)).toBe(
 			"rejected",

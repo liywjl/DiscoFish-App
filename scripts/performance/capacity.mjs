@@ -16,10 +16,7 @@ const cases = [
 	{ clients: 512, transport: "p2p", scenario: "disruption", duration: 45 },
 	{ clients: 500, transport: "p2p", scenario: "steady", duration: 180 },
 ];
-const inheritedOverrides = [
-	"DISCOFISH_AUDIO_PROCESSOR",
-	"DISCOFISH_HOST_BUILD_ROOT",
-];
+const inheritedOverrides = ["DISCOFISH_HOST_BUILD_ROOT"];
 
 const alternatingOrder = (index) =>
 	index % 2 === 0 ? [...candidates] : [...candidates].reverse();

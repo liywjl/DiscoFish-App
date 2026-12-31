@@ -57,13 +57,14 @@ async function connectAfterGreeting(port: number) {
 }
 
 async function createChannel(port: number) {
-	const response = await fetch(`http://127.0.0.1:${port}/api/host/channels`, {
-		method: "POST",
-		headers: { "content-type": "application/json", "x-control-token": TOKEN },
-		body: JSON.stringify({
-			channels: [{ id: "main", name: "Main", inputs: [], streamIds: [] }],
-		}),
-	});
+	const response = await fetch(
+		`http://127.0.0.1:${port}/api/host/channel-command`,
+		{
+			method: "POST",
+			headers: { "content-type": "application/json", "x-control-token": TOKEN },
+			body: JSON.stringify({ action: "create", id: "main", name: "Main" }),
+		},
+	);
 	expect(response.status).toBe(200);
 }
 

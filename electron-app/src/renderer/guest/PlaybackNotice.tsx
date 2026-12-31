@@ -1,4 +1,4 @@
-import type { NoticeTone, PlaybackNoticeContent } from "./listen-status";
+import type { NoticeTone, PlaybackNoticeContent } from "./playback-status";
 
 const TONE_STYLES: Record<NoticeTone, string> = {
 	attention: "text-amber-300 bg-amber-500/10 border-amber-400/30",

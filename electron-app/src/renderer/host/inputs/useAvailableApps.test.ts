@@ -20,7 +20,7 @@ async function settledHook() {
 	const hook = renderHook(() =>
 		useAvailableApps({ blocked: false, refreshKey: 0 }),
 	);
-	await waitFor(() => expect(hook.result.current.isLoadingInputs).toBe(false));
+	await waitFor(() => expect(hook.result.current.isLoadingApps).toBe(false));
 	read.mockResolvedValue({ apps: [player], helperReady: true });
 	return hook;
 }

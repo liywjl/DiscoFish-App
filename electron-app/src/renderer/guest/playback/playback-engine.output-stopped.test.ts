@@ -19,7 +19,7 @@ function playingEngine() {
 	const engine = createPlaybackEngine({
 		format: { sampleRate: 48000, channels: 2 },
 		outputMode: "direct",
-		clockEstimate: { serverOffsetMs: 0, rttMs: 1, clientMidpointMs: 1000 },
+		clockEstimate: { serverOffsetMs: 0, rttMs: 1 },
 		createOutput: (options) =>
 			createAudioOutputGraph(options, {
 				createContext: () => asAudioContext(ctx),
@@ -33,6 +33,7 @@ function playingEngine() {
 		for (let sent = 0; sent < seconds; sent += PACKET_SECONDS) {
 			const timeline: TimelineAudioMetadata = {
 				timelineKind: "channel",
+				codec: "pcm",
 				timelineId: "red",
 				firstFrameIndex: frame,
 				frameCount: PACKET_FRAMES,

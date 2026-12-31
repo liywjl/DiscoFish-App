@@ -9,6 +9,7 @@ import * as timelineProtocol from "../../shared/timeline-protocol";
 import { TimelineOpusEncoder } from "../audio/opus-encoder";
 import { createAudioServer } from "../audio-server";
 import type { ServerApi } from "../server-state";
+import { testChannel, testInput } from "../testing/channel";
 
 const TOKEN = "l".repeat(64);
 type Command = Record<string, unknown>;
@@ -105,11 +106,8 @@ async function subscribe(listener: WebSocket, target: Command) {
 	return subscribed;
 }
 
-async function createChannels(ids: string[], streamIds: string[] = []) {
-	const response = await api("channels", {
-		channels: ids.map((id) => ({ id, name: id, inputs: [], streamIds })),
-	});
-	expect(response.status).toBe(200);
+function addChannel(id: string, streamIds: string[] = []) {
+	server?.state.channels.set(id, testChannel(id, streamIds));
 }
 
 async function listenerCount() {
@@ -170,12 +168,12 @@ describe("window list", () => {
 describe("listener subscriptions", () => {
 	it("detaches and tells listeners when their channel is removed", async () => {
 		await startServer();
-		await createChannels(["party"]);
+		addChannel("party");
 		const listener = await connectListener();
 		await subscribe(listener, { channelId: "party" });
 		expect(await listenerCount()).toBe(1);
 		const removed = nextControl(listener, "server_error");
-		await createChannels([]);
+		await api("channel-command", { action: "remove", id: "party" });
 		expect(await removed).toMatchObject({ code: "channel_removed" });
 		expect(await listenerCount()).toBe(0);
 	});
@@ -189,26 +187,11 @@ describe("listener subscriptions", () => {
 		expect(await listenerCount()).toBe(0);
 	});
 
-	it("rejects channel lists with empty or duplicate ids", async () => {
-		await startServer();
-		const channel = { name: "Room", inputs: [], streamIds: [] };
-		for (const channels of [
-			[{ ...channel, id: "" }],
-			[
-				{ ...channel, id: "same" },
-				{ ...channel, id: "same" },
-			],
-		]) {
-			expect((await api("channels", { channels })).status).toBe(400);
-		}
-		expect(server?.state.channels.size).toBe(0);
-	});
-
 	it("sends Opus subscribers only the Opus packet", async () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["music"], ["app_1"]);
+		addChannel("music", ["app_1"]);
 		const listener = await connectListener();
 		expect(
 			await subscribe(listener, { channelId: "music", codecs: ["opus"] }),
@@ -228,7 +211,7 @@ describe("helper lifecycle", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["music"], ["app_1"]);
+		addChannel("music", ["app_1"]);
 		const channelListener = await connectListener();
 		await subscribe(channelListener, { channelId: "music", codecs: ["opus"] });
 		const arrived = nextAudio(channelListener);
@@ -236,7 +219,7 @@ describe("helper lifecycle", () => {
 		await arrived;
 		const destroy = vi.spyOn(TimelineOpusEncoder.prototype, "destroy");
 		helper.close();
-		await vi.waitFor(() => expect(server?.state.helperConnected).toBe(false));
+		await vi.waitFor(() => expect(server?.state.recorderConnected).toBe(false));
 		expect(destroy).toHaveBeenCalled();
 		const perf = await (await api("perf")).json();
 		expect(
@@ -254,7 +237,7 @@ describe("helper lifecycle", () => {
 		const [code] = await firstClosed;
 		expect(code).toBe(4001);
 		expect(server?.state.streams.size).toBe(0);
-		expect(server?.state.helperConnected).toBe(true);
+		expect(server?.state.recorderConnected).toBe(true);
 	});
 
 	it("reads text frames as control messages regardless of their first byte", async () => {
@@ -275,7 +258,7 @@ describe("helper lifecycle", () => {
 		helper.send("{not json");
 		await vi.waitFor(() =>
 			expect(warn).toHaveBeenCalledWith(
-				"[helper] ignoring malformed control message",
+				"[recorder] ignoring malformed control message",
 			),
 		);
 	});
@@ -363,12 +346,13 @@ describe("channel timeline continuity", () => {
 		const helper = await connectHelper();
 		await registerStream(helper, "app_1");
 		await registerStream(helper, "app_2");
-		await createChannels(["red"], ["app_1"]);
+		addChannel("red", ["app_1"]);
 		const listener = await connectListener();
 		await subscribe(listener, { channelId: "red" });
 
 		const before = await sendAndReadIndex(helper, listener, 1);
-		await createChannels(["red"], ["app_2"]);
+		const channel = server?.state.channels.get("red");
+		if (channel) channel.inputs = [testInput("app_2")];
 		const after = await sendAndReadIndex(helper, listener, 2);
 
 		expect(after).toBeGreaterThan(before);
@@ -378,7 +362,7 @@ describe("channel timeline continuity", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["red"], ["app_1"]);
+		addChannel("red", ["app_1"]);
 		const listener = await connectListener();
 		await subscribe(listener, { channelId: "red" });
 		const before = await sendAndReadIndex(helper, listener, 1);

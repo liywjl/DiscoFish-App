@@ -7,18 +7,17 @@ import { ChannelInputs } from "./ChannelInputs";
 import { ChannelLook } from "./ChannelLook";
 import { ChannelMeter } from "./ChannelMeter";
 import { ChannelNameInput } from "./ChannelNameInput";
-import { channelAccentBorder } from "./channel-accent";
-import type { Channel, InputOption } from "./channel-types";
+import type { Channel } from "./channel-types";
 import { ManageInputsModal } from "./ManageInputsModal";
 import { useChannelActions } from "./use-channels-context";
 import type { AudioLevelsRef } from "./useChannelAudioLevels";
 
-export interface ChannelCardProps {
+interface ChannelCardProps {
 	channel: Channel;
-	availableInputs: InputOption[];
-	isLoadingInputs?: boolean;
 	levels: AudioLevelsRef;
 }
+
+const ACCENT_BORDER_WIDTH = 4;
 
 type ChannelDialog = "inputs" | "overflow";
 
@@ -33,15 +32,13 @@ const LISTENER_COUNT =
 
 export const ChannelCard = memo(function ChannelCard({
 	channel,
-	availableInputs,
-	isLoadingInputs,
 	levels,
 }: ChannelCardProps) {
 	const {
 		setChannelTheme,
 		removeChannel,
 		renameChannel,
-		refreshInputs,
+		refreshApps,
 		removeInput,
 	} = useChannelActions();
 	const [dialog, setDialog] = useState<ChannelDialog | null>(null);
@@ -56,7 +53,10 @@ export const ChannelCard = memo(function ChannelCard({
 		<div
 			className={`${CARD} ${hasInputs ? CARD_WITH_INPUTS : CARD_WITHOUT_INPUTS}`}
 			data-testid="channel-card"
-			style={channelAccentBorder(colour.value)}
+			style={{
+				borderLeftColor: colour.value,
+				borderLeftWidth: ACCENT_BORDER_WIDTH,
+			}}
 		>
 			<button
 				type="button"
@@ -92,7 +92,7 @@ export const ChannelCard = memo(function ChannelCard({
 				<ChannelInputs
 					inputs={channel.inputs}
 					onSelectInputs={() => {
-						refreshInputs();
+						refreshApps();
 						setDialog("inputs");
 					}}
 					onShowAllInputs={() => setDialog("overflow")}
@@ -118,12 +118,7 @@ export const ChannelCard = memo(function ChannelCard({
 			</div>
 
 			{dialog === "inputs" && (
-				<ChannelInputsDialog
-					channel={channel}
-					availableInputs={availableInputs}
-					isLoading={isLoadingInputs}
-					onClose={closeDialog}
-				/>
+				<ChannelInputsDialog channel={channel} onClose={closeDialog} />
 			)}
 
 			{dialog === "overflow" && (

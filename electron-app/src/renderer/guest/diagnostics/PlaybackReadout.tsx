@@ -1,13 +1,9 @@
-import type {
-	AudioQualityMetrics,
-	AudioSyncMetrics,
-} from "../playback/useAudioPlayer";
+import type { AudioSyncMetrics } from "../playback/sync-reporter";
 import { DIAGNOSTICS_SECTION } from "./classes";
 
 interface PlaybackReadoutProps {
 	statusText: string;
 	isPlaying: boolean;
-	quality: AudioQualityMetrics;
 	sync: AudioSyncMetrics;
 }
 
@@ -20,16 +16,15 @@ function rateTrim(sync: AudioSyncMetrics) {
 export function PlaybackReadout({
 	statusText,
 	isPlaying,
-	quality,
 	sync,
 }: PlaybackReadoutProps) {
 	const rows: Array<[string, string]> = [
 		["Status", statusText],
 		["Playing", isPlaying ? "yes" : "no"],
 		["Buffer", `${sync.queuedSeconds.toFixed(2)}s`],
-		["Avg jitter", `${quality.averageLatencyMs}ms`],
-		["Max jitter", `${quality.maxLatencyMs}ms`],
-		["Underruns", String(quality.bufferUnderruns)],
+		["Avg jitter", `${sync.averageJitterMs}ms`],
+		["Max jitter", `${sync.maxJitterMs}ms`],
+		["Underruns", String(sync.underruns)],
 		["Timeline misses", String(sync.timelineMisses)],
 		["Drift", `${sync.timelineDriftMs}ms`],
 		["Schedule error", `${sync.scheduleErrorMs}ms`],

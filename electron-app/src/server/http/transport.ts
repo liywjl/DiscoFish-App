@@ -44,12 +44,7 @@ export function createTransport({
 	certificateFile,
 	onPortInUse,
 }: TransportDeps): Transport {
-	const tlsRescue = createTlsRescue(
-		app,
-		handleUpgrade,
-		console,
-		certificateFile,
-	);
+	const tlsRescue = createTlsRescue(app, handleUpgrade, certificateFile);
 	const connections = new Set<net.Socket>();
 
 	function dispatchByFirstByte(socket: net.Socket) {

@@ -7,7 +7,6 @@ export interface ClockSyncSample {
 export interface ClockEstimate {
 	serverOffsetMs: number;
 	rttMs: number;
-	clientMidpointMs: number;
 }
 
 export function calculateClockEstimate(sample: ClockSyncSample): ClockEstimate {
@@ -16,16 +15,13 @@ export function calculateClockEstimate(sample: ClockSyncSample): ClockEstimate {
 	return {
 		serverOffsetMs: sample.serverTimeMs - clientMidpointMs,
 		rttMs,
-		clientMidpointMs,
 	};
 }
 
 export function selectBestClockEstimate(
 	samples: ClockSyncSample[],
-	maxSamples = 8,
 ): ClockEstimate | null {
 	const estimates = samples
-		.slice(-maxSamples)
 		.map(calculateClockEstimate)
 		.filter(
 			(sample) =>
@@ -46,7 +42,6 @@ export function selectBestClockEstimate(
 	return {
 		serverOffsetMs: offsets[midpoint],
 		rttMs: stable[0].rttMs,
-		clientMidpointMs: stable[midpoint].clientMidpointMs,
 	};
 }
 

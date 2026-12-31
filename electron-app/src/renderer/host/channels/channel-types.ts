@@ -3,13 +3,12 @@ import type { ChannelInput } from "../../../shared/channel-input";
 export type Channel = {
 	id: string;
 	name: string;
-	color?: string;
-	theme?: string | null;
+	theme: string;
 	inputs: ChannelInput[];
 	listeners: number;
 };
 
-export type InputOption = {
+export type AppOption = {
 	id: string;
 	name: string;
 	detail?: string;

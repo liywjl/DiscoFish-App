@@ -98,7 +98,6 @@ async function inBatches(count, connectOne) {
 
 export class ListenerFleet {
 	records = [];
-	#idleSockets = [];
 	#bridges = [];
 	#expectedClosures = new Set();
 	#subscriptionWaiters = new Map();
@@ -114,14 +113,6 @@ export class ListenerFleet {
 		this.#transport = transport;
 		this.#delivery = delivery;
 		this.#isStopping = isStopping;
-	}
-
-	openIdleListeners(count) {
-		return inBatches(count, async () => {
-			const socket = new WebSocket(this.#url);
-			this.#idleSockets.push(socket);
-			await once(socket, "open");
-		});
 	}
 
 	connectListeners(count, recordFor) {
@@ -199,7 +190,6 @@ export class ListenerFleet {
 
 	async close() {
 		for (const record of this.records) record.ws?.terminate();
-		for (const socket of this.#idleSockets) socket.terminate();
 		await Promise.all(this.#bridges.map((bridge) => bridge.close()));
 	}
 

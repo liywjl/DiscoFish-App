@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { IrohBridge, resolveIrohBinary } from "./adapter.mjs";
+import { IrohDevProcess, resolveIrohBinary } from "./adapter.mjs";
 
 const require = createRequire(import.meta.url);
 const {
@@ -22,7 +22,7 @@ async function fixture(t) {
 		path.join(os.tmpdir(), "iroh-migration-"),
 	);
 	t.after(() => rm(configDirectory, { recursive: true, force: true }));
-	const client = new IrohBridge();
+	const client = new IrohDevProcess();
 	t.after(() => client.close());
 	return {
 		client,

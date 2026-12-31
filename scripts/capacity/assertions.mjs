@@ -13,15 +13,11 @@ const everyListenerDeliveredCleanly = (summary) =>
 const fellBackToPcm = (options, summary) =>
 	options.codec === "opus" && summary.pcmPackets > 0;
 
-const expectedPeerCount = (options) =>
-	Number(process.env.DISCOFISH_TOTAL_CLIENTS ?? options.clients);
-
 export function capacityAssertions({ options, healthy, host, subscriptions }) {
 	const requiredSeconds =
 		options.duration - transitionAllowanceSeconds(options);
 	const expectedSubscriptions =
 		options.clients + plannedTransitionCount(options);
-	const expectedPeers = expectedPeerCount(options);
 	const usesPeers = options.transport !== "local";
 	return [
 		{
@@ -41,8 +37,8 @@ export function capacityAssertions({ options, healthy, host, subscriptions }) {
 		},
 		{
 			name: "P2P connections",
-			passed: !usesPeers || host.connectedPeers === expectedPeers,
-			detail: `${host.connectedPeers} connected peers; P2P scenarios require ${expectedPeers}.`,
+			passed: !usesPeers || host.connectedPeers === options.clients,
+			detail: `${host.connectedPeers} connected peers; P2P scenarios require ${options.clients}.`,
 		},
 		{
 			name: "Planned subscriptions",

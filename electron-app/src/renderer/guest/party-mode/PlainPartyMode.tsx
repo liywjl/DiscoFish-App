@@ -1,7 +1,7 @@
-import { getChannelColour } from "../../../shared/channel-colours";
+import { getChannelAppearance } from "../../../shared/channel-colours";
 import { colourContrast } from "../../../shared/channel-themes";
 import { PartyDisplay } from "./PartyDisplay";
-import type { PartyModeProps } from "./types";
+import type { PartyViewProps } from "./types";
 
 const DARK_TEXT = "#101514";
 const LIGHT_TEXT = "#ffffff";
@@ -13,17 +13,14 @@ function readableTextOn(background: string) {
 		: LIGHT_TEXT;
 }
 
-export function PlainPartyMode({ channels, ...display }: PartyModeProps) {
-	const colour = getChannelColour(
-		display.channel.color,
-		channels.indexOf(display.channel),
-	);
+export function PlainPartyMode(display: PartyViewProps) {
+	const { colourName, theme } = getChannelAppearance(display.channel);
 	return (
 		<PartyDisplay
 			{...display}
-			themeName={colour.name}
-			background={colour.value}
-			foreground={readableTextOn(colour.value)}
+			themeName={colourName}
+			background={theme.ink}
+			foreground={readableTextOn(theme.ink)}
 		/>
 	);
 }

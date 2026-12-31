@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { makeWsUrl } from "../../server-api/server-messages";
+import { makeWsUrl } from "../../server-api/ws-url";
 import type { ServerError } from "./ErrorBanner";
 
 /**

@@ -2,7 +2,7 @@
 # Builds, signs, notarizes and checks the macOS DMG for one architecture.
 # Usage: scripts/release/build-mac.sh [arm64|x64]   (defaults to this Mac's)
 # Needs CSC_NAME, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID,
-# in the environment or in electron-app/.env (see electron-app/NOTARIZATION.md).
+# in the environment or in electron-app/.env (see scripts/release/README.md).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/release/common.sh
@@ -33,7 +33,6 @@ rm -rf out/make "out/DiscoFish-darwin-$arch"
 pnpm exec electron-forge make --platform=darwin --arch="$arch" --targets=@electron-forge/maker-dmg
 app="out/DiscoFish-darwin-$arch/DiscoFish.app"
 node scripts/verify-mac-architecture.cjs "$app" "$arch"
-node scripts/smoke-mac.cjs "$app"
 pnpm run test:packaged "$app"
 
 dmgs=(out/make/*.dmg)

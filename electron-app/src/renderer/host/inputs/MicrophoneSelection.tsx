@@ -12,10 +12,10 @@ import {
 } from "./microphone-options";
 import { MicrophoneAccessNotice } from "./microphones/MicrophoneAccessNotice";
 import { MicrophoneGrid } from "./microphones/MicrophoneGrid";
-import { MicrophoneSettingsPanel } from "./microphones/MicrophoneSettingsPanel";
+import { MicrophoneSettings } from "./microphones/MicrophoneSettings";
 import { type MicrophoneList, useMicrophoneList } from "./useMicrophoneList";
 
-export type AddMicrophone = (
+type AddMicrophone = (
 	device: AudioInputDevice,
 	inputChannel: number,
 ) => Promise<void>;
@@ -143,7 +143,7 @@ export function MicrophoneSelection({
 					</p>
 				)}
 			</section>
-			<MicrophoneSettingsPanel
+			<MicrophoneSettings
 				option={focused}
 				description={focused ? describeMicrophone(focused, activity) : ""}
 				resumable={focused ? canResume(focused, activeStreamIds) : false}

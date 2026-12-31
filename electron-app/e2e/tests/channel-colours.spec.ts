@@ -1,4 +1,5 @@
 import { expect, test, type WebSocketRoute } from "@playwright/test";
+import { confirmSubscription } from "../fixtures/listener-channels";
 import { routeListenerSocket } from "../fixtures/listener-socket";
 
 test("listener theme display follows selection outside the display and live theme changes", async ({
@@ -35,16 +36,8 @@ test("listener theme display follows selection outside the display and live them
 		broadcast();
 		route.onMessage((message) => {
 			const request = JSON.parse(String(message));
-			if (request.type === "subscribe") {
-				route.send(
-					JSON.stringify({
-						type: "subscribed",
-						channelId: request.channelId,
-						channelName: request.channelId,
-						codec: "pcm",
-					}),
-				);
-			}
+			if (request.type === "subscribe")
+				confirmSubscription(route, request.channelId);
 		});
 	});
 	await page.goto("/");

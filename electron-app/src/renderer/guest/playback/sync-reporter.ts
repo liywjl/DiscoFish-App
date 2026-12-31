@@ -1,8 +1,4 @@
 import { listenerDiagnostics } from "../../support-report/diagnostics";
-import {
-	DEFAULT_TARGET_DELAY_SECONDS,
-	isSyncDegraded,
-} from "./playback-buffer";
 import type { JitterSnapshot, PlaybackHealth } from "./playback-health";
 import {
 	getPlaybackSyncSnapshot,
@@ -15,7 +11,8 @@ import type { TimelineReadings } from "./timeline-sync";
 
 export const SYNC_METRICS_PUBLISH_INTERVAL_MS = 250;
 
-const TARGET_DELAY_SECONDS = DEFAULT_TARGET_DELAY_SECONDS;
+const MIN_HEALTHY_BUFFER_SECONDS = 0.25;
+const JITTER_WARNING_MS = 80;
 
 export interface AudioSyncMetrics {
 	state: PlaybackSyncState;
@@ -23,15 +20,14 @@ export interface AudioSyncMetrics {
 	label: string;
 	message: string;
 	canResync: boolean;
-	isAudible: boolean;
-	targetDelaySeconds: number;
 	queuedSeconds: number;
 	averageJitterMs: number;
 	maxJitterMs: number;
+	connectionQuality: JitterSnapshot["connectionQuality"];
+	underruns: number;
 	recentUnderruns: number;
 	isTimelineCalibrated: boolean;
 	timelineDriftMs: number;
-	lastChunkLatenessMs: number;
 	timelineMisses: number;
 	/** Playback rate applied for gradual drift correction (1 = no skew). */
 	playbackRate: number;
@@ -47,7 +43,6 @@ const SYNC_STATUS_FIELDS = [
 	"label",
 	"message",
 	"canResync",
-	"isAudible",
 	"isTimelineCalibrated",
 	"isCorrecting",
 ] as const satisfies ReadonlyArray<keyof AudioSyncMetrics>;
@@ -75,14 +70,14 @@ export interface SyncReporter {
 export function createInitialSyncMetrics(): AudioSyncMetrics {
 	return {
 		...getPlaybackSyncSnapshot("idle"),
-		targetDelaySeconds: TARGET_DELAY_SECONDS,
 		queuedSeconds: 0,
 		averageJitterMs: 0,
 		maxJitterMs: 0,
+		connectionQuality: "good",
+		underruns: 0,
 		recentUnderruns: 0,
 		isTimelineCalibrated: false,
 		timelineDriftMs: 0,
-		lastChunkLatenessMs: 0,
 		timelineMisses: 0,
 		playbackRate: 1,
 		isCorrecting: false,
@@ -123,22 +118,35 @@ export function shouldPublishSyncMetrics(
 	return msSinceLastPublish >= SYNC_METRICS_PUBLISH_INTERVAL_MS;
 }
 
+function isRunningThin(
+	queuedSeconds: number,
+	jitter: JitterSnapshot,
+	recentUnderruns: number,
+) {
+	return (
+		recentUnderruns > 0 ||
+		queuedSeconds < MIN_HEALTHY_BUFFER_SECONDS ||
+		jitter.averageJitterMs > JITTER_WARNING_MS ||
+		jitter.maxJitterMs > JITTER_WARNING_MS * 2
+	);
+}
+
 function describeSync(
 	status: SyncStatus,
 	queuedSeconds: number,
 	jitter: JitterSnapshot,
-	recentUnderruns: number,
+	{ underruns, recentUnderruns }: PlaybackHealth,
 	timeline: Readonly<TimelineReadings>,
 ): AudioSyncMetrics {
 	return {
 		...status,
-		targetDelaySeconds: TARGET_DELAY_SECONDS,
 		queuedSeconds: Number(queuedSeconds.toFixed(2)),
 		averageJitterMs: Math.round(jitter.averageJitterMs),
 		maxJitterMs: Math.round(jitter.maxJitterMs),
+		connectionQuality: jitter.connectionQuality,
+		underruns,
 		recentUnderruns,
 		timelineDriftMs: Math.round(timeline.driftMs),
-		lastChunkLatenessMs: Math.round(timeline.lastChunkLatenessMs),
 		timelineMisses: timeline.misses,
 		playbackRate: Number(timeline.playbackRate.toFixed(4)),
 		scheduleErrorMs: Math.round(timeline.scheduleErrorMs),
@@ -187,14 +195,11 @@ export function createSyncReporter({
 		queuedSeconds = currentQueuedSeconds,
 	) {
 		const jitter = health.jitter();
-		const isDegraded = isSyncDegraded({
+		const isDegraded = isRunningThin(
 			queuedSeconds,
-			bufferUnderruns: health.underruns,
-			recentUnderruns: health.recentUnderruns,
-			averageJitterMs: jitter.averageJitterMs,
-			maxJitterMs: jitter.maxJitterMs,
-			targetDelaySeconds: TARGET_DELAY_SECONDS,
-		});
+			jitter,
+			health.recentUnderruns,
+		);
 		const snapshot = enterState(nextState, isDegraded);
 		currentQueuedSeconds = queuedSeconds;
 
@@ -209,13 +214,7 @@ export function createSyncReporter({
 		if (!isSyncPublishDue(published, status, msSinceLastPublish)) return;
 
 		recordAudioSample(queuedSeconds, jitter.averageJitterMs);
-		const next = describeSync(
-			status,
-			queuedSeconds,
-			jitter,
-			health.recentUnderruns,
-			readings,
-		);
+		const next = describeSync(status, queuedSeconds, jitter, health, readings);
 		if (!shouldPublishSyncMetrics(published, next, msSinceLastPublish)) return;
 		published = next;
 		lastPublishAtMs = nowMs;

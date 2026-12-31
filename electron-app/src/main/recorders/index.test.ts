@@ -6,7 +6,7 @@ vi.mock("electron", () => ({
 	session: { defaultSession: { setDisplayMediaRequestHandler: vi.fn() } },
 }));
 
-import { createCaptureBackend } from ".";
+import { createRecorder } from ".";
 
 const options = {
 	serverPort: 3456,
@@ -14,9 +14,9 @@ const options = {
 	defaultHelperPath: () => "/missing/AudioCapture",
 };
 
-describe("createCaptureBackend", () => {
+describe("createRecorder", () => {
 	it("offers every source kind behind macOS permissions on a Mac", () => {
-		expect(createCaptureBackend(options, "darwin").capabilities).toEqual({
+		expect(createRecorder(options, "darwin").capabilities).toEqual({
 			sourceKinds: ["apps", "microphones", "devices"],
 			macosPermissions: true,
 			headless: true,
@@ -24,7 +24,7 @@ describe("createCaptureBackend", () => {
 	});
 
 	it("captures windows headlessly on Linux", () => {
-		expect(createCaptureBackend(options, "linux").capabilities).toEqual({
+		expect(createRecorder(options, "linux").capabilities).toEqual({
 			sourceKinds: ["apps"],
 			macosPermissions: false,
 			headless: true,
@@ -33,21 +33,19 @@ describe("createCaptureBackend", () => {
 
 	it("rejects a macOS helper path on Linux", () => {
 		expect(() =>
-			createCaptureBackend({ ...options, helperPath: "/x" }, "linux"),
+			createRecorder({ ...options, helperPath: "/x" }, "linux"),
 		).toThrow("macOS capture executable");
 	});
 
 	it("needs the desktop app on Windows", () => {
-		expect(createCaptureBackend(options, "win32").capabilities.headless).toBe(
-			false,
-		);
+		expect(createRecorder(options, "win32").capabilities.headless).toBe(false);
 	});
 
 	it("only resolves the macOS helper location when the Mac backend needs it", () => {
 		const defaultHelperPath = vi.fn(() => "/missing/AudioCapture");
-		createCaptureBackend({ ...options, defaultHelperPath }, "linux");
+		createRecorder({ ...options, defaultHelperPath }, "linux");
 		expect(defaultHelperPath).not.toHaveBeenCalled();
-		createCaptureBackend(
+		createRecorder(
 			{ ...options, defaultHelperPath, helperPath: "/custom" },
 			"darwin",
 		);

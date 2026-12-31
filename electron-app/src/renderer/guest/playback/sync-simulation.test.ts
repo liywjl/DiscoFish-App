@@ -26,7 +26,6 @@ const TARGET_DELAY_SECONDS = 1.5;
 const PERFECT_CLOCK: ClockEstimate = {
 	serverOffsetMs: 0,
 	rttMs: 5,
-	clientMidpointMs: 0,
 };
 
 /** Small deterministic PRNG so jitter scenarios can never flake. */

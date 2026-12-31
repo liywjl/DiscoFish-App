@@ -21,8 +21,7 @@ export type P2PStatus = {
 export type HostChannel = {
 	id: string;
 	name: string;
-	color?: string;
-	theme?: string | null;
+	theme: string;
 	listenerCount: number;
 	inputs: string[];
 	streamIds: string[];

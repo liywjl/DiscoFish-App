@@ -1,11 +1,11 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
-	"ignoreBinaries": ["pw-record", "xdotool"],
+	"ignoreBinaries": ["pw-record"],
 	"workspaces": {
 		".": {
 			"entry": [
 				"scripts/capacity/{cli,host-child}.mjs",
-				"scripts/performance/*.mjs",
+				"scripts/performance/capacity.mjs",
 				"scripts/verification/browser-server.mjs",
 				"scripts/*.mjs",
 				"scripts/**/*.test.mjs"
@@ -38,18 +38,18 @@
 			"entry": [
 				"babel.config.js",
 				"plugins/*.js",
-				"backend/backend.mjs",
+				"worklet/worklet.mjs",
 				"scripts/*.mjs",
-				"{backend,lib}/*.test.mjs"
+				"{worklet,lib}/*.test.mjs"
 			],
-			"project": ["**/*.{ts,tsx,js,mjs}", "!app/app.bundle.mjs"]
+			"project": ["**/*.{ts,tsx,js,mjs}", "!worklet/worklet.bundle.mjs"]
 		},
 		"packages/protocol": {
 			"entry": ["src/*.test.ts"],
 			"project": ["src/**/*.ts"]
 		},
 		"transport/iroh": {
-			"entry": ["capacity.mjs", "scripts/*.mjs", "**/*.test.mjs"],
+			"entry": ["scripts/*.mjs", "**/*.test.mjs"],
 			"project": ["**/*.mjs"]
 		}
 	}

@@ -1,7 +1,6 @@
 import fs from "node:fs";
-import { mkdir, rename, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { encodeControlMessage } from "../../shared/listener-messages";
+import { writeSettingsFile } from "../settings-file";
 
 function readAnimatedThemes(file?: string): boolean {
 	if (!file) return false;
@@ -12,19 +11,8 @@ function readAnimatedThemes(file?: string): boolean {
 	}
 }
 
-async function saveAnimatedThemes(file: string | undefined, enabled: boolean) {
-	if (!file) return;
-	await mkdir(path.dirname(file), { recursive: true });
-	const temporary = `${file}.tmp`;
-	await writeFile(temporary, JSON.stringify({ animatedThemes: enabled }), {
-		mode: 0o600,
-	});
-	await rename(temporary, file);
-}
-
 export class ListenerSettings {
 	private animatedThemes: boolean;
-	private pendingWrite: Promise<void> = Promise.resolve();
 
 	constructor(private readonly file: string | undefined) {
 		this.animatedThemes = readAnimatedThemes(file);
@@ -41,12 +29,8 @@ export class ListenerSettings {
 		return { animatedThemes: this.animatedThemes };
 	}
 
-	async setAnimatedThemes(enabled: boolean) {
-		const write = this.pendingWrite.then(() =>
-			saveAnimatedThemes(this.file, enabled),
-		);
-		this.pendingWrite = write.catch(() => {});
-		await write;
+	setAnimatedThemes(enabled: boolean) {
+		if (this.file) writeSettingsFile(this.file, { animatedThemes: enabled });
 		this.animatedThemes = enabled;
 	}
 }

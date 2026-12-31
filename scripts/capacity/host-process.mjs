@@ -1,19 +1,10 @@
 import { fork } from "node:child_process";
 import { once } from "node:events";
-import { coordinatedHost, isCoordinatedShard } from "./coordinated-host.mjs";
 
 const hostChild = new URL("./host-child.mjs", import.meta.url);
 const startupTimeoutMs = 30000;
 const watchdogGraceSeconds = 180;
 const killGraceMs = 3000;
-
-export function forkHost(transport, fixture, { env, execArgv = [] } = {}) {
-	return fork(hostChild, [transport, JSON.stringify(fixture)], {
-		env,
-		execArgv,
-		stdio: ["ignore", "inherit", "inherit", "ipc"],
-	});
-}
 
 function cpuProfilerArgs() {
 	const directory = process.env.DISCOFISH_HOST_CPU_PROFILE_DIR;
@@ -21,9 +12,11 @@ function cpuProfilerArgs() {
 	return ["--cpu-prof", `--cpu-prof-dir=${directory}`];
 }
 
-export function launchHost(transport, fixture) {
-	if (isCoordinatedShard()) return coordinatedHost();
-	return forkHost(transport, fixture, { execArgv: cpuProfilerArgs() });
+export function launchHost(transport) {
+	return fork(hostChild, [transport], {
+		execArgv: cpuProfilerArgs(),
+		stdio: ["ignore", "inherit", "inherit", "ipc"],
+	});
 }
 
 function logProgress(sample) {
@@ -81,13 +74,6 @@ export function superviseHost(child, durationSeconds) {
 			clearTimeout(watchdog);
 		},
 	};
-}
-
-export async function waitForMeasurementStart(child) {
-	if (!isCoordinatedShard()) return;
-	const startSignal = once(child, "measurement-start");
-	child.send({ type: "prepared" });
-	await startSignal;
 }
 
 const isRunning = (child) =>

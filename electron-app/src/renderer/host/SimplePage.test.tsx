@@ -3,10 +3,12 @@ import { StrictMode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { applyChannelCommand } from "../../server/channels/channel-command";
+import { describeForHost } from "../../server/channels/channel-list";
+import type { ChannelState } from "../../server/server-state";
 import { hostFetch } from "../server-api/host-api";
 import { ChannelsProvider } from "./channels/channels-context";
 import { useChannelsState } from "./channels/use-channels-context";
-import { CHANNEL_POLL_MS } from "./channels/useChannels";
+import { CHANNEL_POLL_MS } from "./channels/useChannelSync";
 import SimplePage from "./SimplePage";
 
 vi.mock("../server-api/host-api", () => ({
@@ -14,35 +16,26 @@ vi.mock("../server-api/host-api", () => ({
 	hostSocketUrl: () => null,
 }));
 
-type SavedChannels = ReturnType<typeof applyChannelCommand>;
-
-const livingRoom = {
+const livingRoom: ChannelState = {
 	id: "living-room",
 	name: "Living room",
-	theme: null,
-	color: "#22c55e",
+	theme: "jelly",
 	inputs: [],
-	streamIds: [],
-	inputDetails: [],
-	clients: new Set<never>(),
+	clients: new Set(),
 };
 
-let saved: SavedChannels;
+let saved: Map<string, ChannelState>;
 
-function runChannelCommand(command: unknown) {
-	const current = new Map(
-		saved.map((channel) => [
-			channel.id,
-			{ ...channel, clients: new Set<never>() },
-		]),
-	);
-	saved = applyChannelCommand(current, command);
+function savedChannels(...channels: ChannelState[]) {
+	return new Map(channels.map((channel) => [channel.id, { ...channel }]));
+}
+
+function savedNames() {
+	return Array.from(saved.values(), (channel) => channel.name);
 }
 
 function channelSnapshot() {
-	return {
-		channels: saved.map((channel) => ({ ...channel, listenerCount: 0 })),
-	};
+	return { channels: Array.from(saved.values(), describeForHost) };
 }
 
 function ChannelNames() {
@@ -76,7 +69,7 @@ beforeEach(() => {
 	vi.mocked(hostFetch).mockImplementation(async (url, init) => {
 		if (url === "/api/host/channels") return Response.json(channelSnapshot());
 		if (url === "/api/host/channel-command")
-			runChannelCommand(JSON.parse(String(init?.body)));
+			applyChannelCommand(saved, JSON.parse(String(init?.body)));
 		return Response.json({});
 	});
 });
@@ -87,31 +80,31 @@ afterEach(() => {
 });
 
 it("keeps only the saved channel when it opens", async () => {
-	saved = [livingRoom];
+	saved = savedChannels(livingRoom);
 
 	openSimpleMode();
 	await letSetupSettle();
 
-	expect(saved.map((channel) => channel.name)).toEqual(["Living room"]);
+	expect(savedNames()).toEqual(["Living room"]);
 });
 
 it("creates one channel on first launch", async () => {
-	saved = [];
+	saved = savedChannels();
 
 	openSimpleMode();
 	await letSetupSettle();
 
-	expect(saved.map((channel) => channel.name)).toEqual(["Channel 1"]);
+	expect(savedNames()).toEqual(["Channel 1"]);
 });
 
 it("creates a channel when every channel has been removed", async () => {
-	saved = [livingRoom];
+	saved = savedChannels(livingRoom);
 	openSimpleMode();
 	await letSetupSettle();
 
-	saved = [];
+	saved = savedChannels();
 
-	await waitFor(() => expect(saved).toHaveLength(1), {
+	await waitFor(() => expect(saved.size).toBe(1), {
 		timeout: 3 * CHANNEL_POLL_MS,
 	});
 	await waitFor(() =>

@@ -1,14 +1,11 @@
 import { MaterialIcon } from "../../ui/MaterialIcon";
 import { usePermissions } from "./permissions-context";
+import { needsRecordingSetup } from "./recording-action";
 
 export function RecordingSetupButton() {
 	const permissions = usePermissions();
-	if (
-		!permissions ||
-		permissions.checking ||
-		(!permissions.blocked && !permissions.issue)
-	)
-		return null;
+	const isNeeded = permissions && needsRecordingSetup(permissions);
+	if (!isNeeded || permissions.checking) return null;
 	return (
 		<button
 			type="button"

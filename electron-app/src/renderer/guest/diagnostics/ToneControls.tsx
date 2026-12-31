@@ -2,7 +2,7 @@ import {
 	SegmentedControl,
 	type SegmentedOption,
 } from "../../ui/SegmentedControl";
-import type { AudioOutputMode } from "../playback/useAudioPlayer";
+import type { AudioOutputMode } from "../playback/audio-output-graph";
 import { DIAGNOSTICS_EYEBROW, DIAGNOSTICS_SECTION } from "./classes";
 import type { DiagnosticTonesControls } from "./useDiagnosticTones";
 

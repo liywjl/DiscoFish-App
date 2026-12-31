@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostFetch } from "../../server-api/host-api";
 import { AppPairPanel } from "./AppPairPanel";
+import { useP2PHost } from "./useP2PHost";
 
 vi.mock("../../server-api/host-api", () => ({ hostFetch: vi.fn() }));
 const qrDataUrl = vi.hoisted(() =>
@@ -17,6 +18,11 @@ function status(enabled: boolean) {
 		supported: true,
 		host: { enabled, pairingCode: enabled ? "test-code" : null },
 	});
+}
+
+function PairingTab({ active }: { active: boolean }) {
+	const pairing = useP2PHost(active);
+	return <AppPairPanel pairing={pairing} />;
 }
 
 const requests = vi.mocked(hostFetch);
@@ -37,19 +43,19 @@ beforeEach(() => {
 
 describe("app tab pairing", () => {
 	it("waits until selected, then creates the QR code automatically", async () => {
-		const { rerender } = render(<AppPairPanel active={false} />);
+		const { rerender } = render(<PairingTab active={false} />);
 		await waitFor(() =>
 			expect(screen.getByTestId("listen-enable-p2p")).toBeEnabled(),
 		);
 		expect(enableRequests()).toHaveLength(0);
-		rerender(<AppPairPanel active />);
+		rerender(<PairingTab active />);
 		await screen.findByAltText("QR code to join with DiscoFish or get the app");
 		expect(enableRequests()).toHaveLength(1);
 	});
 
 	it("reuses an existing pairing code", async () => {
 		requests.mockResolvedValue(status(true));
-		render(<AppPairPanel active />);
+		render(<PairingTab active />);
 		await screen.findByAltText("QR code to join with DiscoFish or get the app");
 		expect(enableRequests()).toHaveLength(0);
 	});
@@ -65,7 +71,7 @@ describe("app tab pairing", () => {
 				host: { enabled: true, pairingCode: code, connectedPeers: 0 },
 			}),
 		);
-		render(<AppPairPanel active />);
+		render(<PairingTab active />);
 		await screen.findByAltText("QR code to join with DiscoFish or get the app");
 		expect(qrDataUrl).toHaveBeenLastCalledWith(link);
 		expect(extractPairingCode(link)).toBe(code);
@@ -81,12 +87,12 @@ describe("app tab pairing", () => {
 	});
 
 	it("respects Turn off until the app tab is selected again", async () => {
-		const { rerender } = render(<AppPairPanel active />);
+		const { rerender } = render(<PairingTab active />);
 		fireEvent.click(await screen.findByRole("button", { name: "Turn off" }));
 		await screen.findByTestId("listen-enable-p2p");
 		expect(enableRequests()).toHaveLength(1);
-		rerender(<AppPairPanel active={false} />);
-		rerender(<AppPairPanel active />);
+		rerender(<PairingTab active={false} />);
+		rerender(<PairingTab active />);
 		await screen.findByRole("button", { name: "Turn off" });
 		expect(enableRequests()).toHaveLength(2);
 	});
@@ -94,7 +100,7 @@ describe("app tab pairing", () => {
 	it("allows retry after an activation failure without retrying in a loop", async () => {
 		requests.mockResolvedValueOnce(status(false));
 		requests.mockRejectedValueOnce(new Error("Connection unavailable"));
-		render(<AppPairPanel active />);
+		render(<PairingTab active />);
 		await screen.findByText("Connection unavailable");
 		expect(enableRequests()).toHaveLength(1);
 		fireEvent.click(screen.getByTestId("listen-enable-p2p"));
@@ -104,7 +110,7 @@ describe("app tab pairing", () => {
 
 	it("does not activate unsupported hosts", async () => {
 		requests.mockResolvedValue(Response.json({ supported: false }));
-		render(<AppPairPanel active />);
+		render(<PairingTab active />);
 		await screen.findByText("P2P streaming is not supported on this machine.");
 		expect(enableRequests()).toHaveLength(0);
 	});

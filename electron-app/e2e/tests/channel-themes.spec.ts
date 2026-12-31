@@ -8,16 +8,12 @@ import {
 	test,
 	type WebSocketRoute,
 } from "@playwright/test";
+import { streamIdsOf } from "../../src/server/channels/channel-inputs";
 import { CHANNEL_THEMES } from "../../src/shared/channel-themes";
 import { FakeHostChannels } from "../fixtures/fake-host-channels";
+import { hostResponses } from "../fixtures/host-browser";
+import { confirmSubscription } from "../fixtures/listener-channels";
 import { routeListenerSocket } from "../fixtures/listener-socket";
-
-const HOST_RESPONSES: Record<string, unknown> = {
-	"/api/host/apps": { apps: [] },
-	"/api/host/permissions": { supported: false, recording: "granted" },
-	"/api/host/info": { ip: "192.168.1.42", devUiPort: 5174, prodUiPort: 3456 },
-	"/api/host/p2p": { supported: false, host: { enabled: false } },
-};
 
 async function artworkSpeed(page: Page) {
 	return page.getByTestId("channel-party-mode").evaluate((element) => {
@@ -57,17 +53,9 @@ async function channelFixture(context: BrowserContext, animatedThemes = true) {
 			{
 				id: "late",
 				name: "Late night radio",
-				color: "#ef4444",
-				inputs: ["System audio"],
-				inputDetails: [{ streamId: "music", name: "System audio", pid: 1 }],
-				streamIds: ["music"],
+				inputs: [{ streamId: "music", name: "System audio", pid: 1 }],
 			},
-			{
-				id: "sun",
-				name: "Sunday slow jams",
-				color: "#982e4e",
-				theme: "sunset",
-			},
+			{ id: "sun", name: "Sunday slow jams", theme: "sunset" },
 		],
 		{ listenerCounts: { late: 24, sun: 12 }, onChange: broadcast },
 	);
@@ -79,14 +67,7 @@ async function channelFixture(context: BrowserContext, animatedThemes = true) {
 		route.onMessage((message) => {
 			const request = JSON.parse(String(message));
 			if (request.type === "subscribe")
-				route.send(
-					JSON.stringify({
-						type: "subscribed",
-						channelId: request.channelId,
-						channelName: request.channelId,
-						codec: "pcm",
-					}),
-				);
+				confirmSubscription(route, request.channelId);
 		});
 	});
 	const listenerSettings = (request: Request) => {
@@ -107,12 +88,12 @@ async function channelFixture(context: BrowserContext, animatedThemes = true) {
 			await route.fulfill({ json: listenerSettings(request) });
 			return;
 		}
-		await route.fulfill({ json: HOST_RESPONSES[path] ?? channelResponse });
+		await route.fulfill({ json: hostResponses[path] ?? channelResponse });
 	});
 	return { channels: () => host.list() };
 }
 
-test("migrates plain channels, restores selected themes, and broadcasts to listeners", async ({
+test("restores selected themes and broadcasts them to listeners", async ({
 	page,
 	context,
 }) => {
@@ -123,11 +104,6 @@ test("migrates plain channels, restores selected themes, and broadcasts to liste
 	const trigger = channel.getByRole("button", {
 		name: /Theme for Late night radio/,
 	});
-	await expect
-		.poll(() =>
-			CHANNEL_THEMES.some((theme) => theme.id === fixture.channels()[0].theme),
-		)
-		.toBe(true);
 	const initialTheme = fixture.channels()[0].theme;
 	await trigger.click();
 	const picker = page.getByRole("dialog", { name: "Find your frequency." });
@@ -161,7 +137,7 @@ test("migrates plain channels, restores selected themes, and broadcasts to liste
 		"Late night radio",
 	);
 	await capture(page, "desktop-host");
-	expect(fixture.channels()[0].streamIds).toEqual(["music"]);
+	expect(streamIdsOf(fixture.channels()[0])).toEqual(["music"]);
 	const listener = await context.newPage();
 	await listener.setViewportSize({ width: 390, height: 844 });
 	await listener.goto("/");

@@ -49,7 +49,7 @@ it("still parses the body of a host API request", async () => {
 	const origin = await startServer();
 
 	const response = await postJson(
-		`${origin}/api/host/channels`,
+		`${origin}/api/host/channel-command`,
 		"{ not json",
 		TOKEN,
 	);
@@ -90,7 +90,7 @@ it("discards the body of a request from someone without the token", async () => 
 	socket.write(`GET /big.js HTTP/1.1\r\n${host}\r\n\r\n`);
 	await delay(100);
 	socket.write(
-		`POST /api/host/channels HTTP/1.1\r\n${host}\r\nTransfer-Encoding: chunked\r\n\r\n`,
+		`POST /api/host/channel-command HTTP/1.1\r\n${host}\r\nTransfer-Encoding: chunked\r\n\r\n`,
 	);
 	socket.write("1\r\nx\r\n".repeat(1000));
 	await vi.waitFor(() => expect(requests).toHaveLength(2));

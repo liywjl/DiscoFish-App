@@ -2,10 +2,6 @@ import { MaterialIcon } from "../../ui/MaterialIcon";
 import { Modal } from "../../ui/Modal";
 import { ModalHeader } from "../../ui/ModalHeader";
 
-export interface HowItWorksModalProps {
-	onClose: () => void;
-}
-
 const STEPS = [
 	{
 		n: 1,
@@ -44,7 +40,7 @@ const STEPS = [
 const HOW_IT_WORKS_PANEL =
 	"open:flex min-h-0 max-h-[min(88vh,640px)] w-[min(800px,92vw)] max-w-none flex-col overflow-hidden rounded-xl border border-outline-variant/15 bg-surface-low shadow-lg max-sm:max-h-[90vh] backdrop:bg-black/60";
 
-export function HowItWorksModal({ onClose }: HowItWorksModalProps) {
+export function HowItWorksModal({ onClose }: { onClose: () => void }) {
 	return (
 		<Modal
 			label="How it works"

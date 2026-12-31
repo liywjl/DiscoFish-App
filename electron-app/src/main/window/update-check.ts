@@ -1,5 +1,6 @@
 import { isSiteHostname, SITE_HOST } from "@discofish/protocol";
 import { app, shell } from "electron";
+import { z } from "zod";
 import type { UpdateInfo, UpdateStatus } from "../../shared/updates";
 
 const UPDATE_CHECK_URL = `https://${SITE_HOST}/api/updates/check`;
@@ -36,23 +37,21 @@ export function releasePlatform(
 	return null;
 }
 
-/**
- * Validate the /api/updates/check response. Returns null unless the server
- * affirmatively reports a newer version with an https download URL — the
- * download link is opened in the user's browser, so anything else is refused.
- */
+const updateResponse = z.discriminatedUnion("updateAvailable", [
+	z.object({ updateAvailable: z.literal(false) }),
+	z.object({
+		updateAvailable: z.literal(true),
+		latestVersion: z.string(),
+		downloadUrl: z.string().refine(isTrustedDownloadUrl),
+		releaseNotes: z.string().nullable().catch(null),
+	}),
+]);
+
 export function parseUpdateResponse(body: unknown): UpdateInfo | null {
-	if (typeof body !== "object" || body === null) return null;
-	const b = body as Record<string, unknown>;
-	if (b.updateAvailable !== true) return null;
-	if (typeof b.latestVersion !== "string") return null;
-	if (typeof b.downloadUrl !== "string" || !isTrustedDownloadUrl(b.downloadUrl))
-		return null;
-	return {
-		latestVersion: b.latestVersion,
-		downloadUrl: b.downloadUrl,
-		releaseNotes: typeof b.releaseNotes === "string" ? b.releaseNotes : null,
-	};
+	const response = updateResponse.parse(body);
+	if (!response.updateAvailable) return null;
+	const { latestVersion, downloadUrl, releaseNotes } = response;
+	return { latestVersion, downloadUrl, releaseNotes };
 }
 
 let availableUpdate: UpdateInfo | null = null;
@@ -74,15 +73,7 @@ async function fetchUpdateStatus(): Promise<UpdateStatus> {
 		const url = `${UPDATE_CHECK_URL}?version=${encodeURIComponent(app.getVersion())}&platform=${platform}`;
 		const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
 		if (!res.ok) throw new Error("Update check failed");
-		const body: unknown = await res.json();
-		const update = parseUpdateResponse(body);
-		const isCurrent =
-			typeof body === "object" &&
-			body !== null &&
-			"updateAvailable" in body &&
-			body.updateAvailable === false;
-		if (!update && !isCurrent) throw new Error("Invalid update response");
-
+		const update = parseUpdateResponse(await res.json());
 		availableUpdate = update;
 		lastUpdateCheckAt = Date.now();
 		return { ...status, update, lastUpdateCheckAt };

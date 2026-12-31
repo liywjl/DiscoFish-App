@@ -24,11 +24,7 @@ export const coverageGaps = [
 export function makeProfile(profile, { output, duration = 12 }) {
 	const quick = [
 		check("style", ["lint"], "Repository formatting and lint rules"),
-		desktop(
-			"desktop-types",
-			["exec", "tsc", "--noEmit"],
-			"Renderer/shared types",
-		),
+		check("types", ["typecheck"], "Desktop and mobile TypeScript"),
 		desktop(
 			"desktop-tests",
 			["test"],
@@ -36,17 +32,12 @@ export function makeProfile(profile, { output, duration = 12 }) {
 		),
 		check(
 			"mobile-bundle",
-			["--filter", "./mobile-app", "run", "bundle:backend"],
+			["--filter", "./mobile-app", "run", "bundle:worklet"],
 			"Bare worklet bundle for iOS/Android targets; no native installation",
 		),
 		check(
-			"mobile-types",
-			["--filter", "./mobile-app", "exec", "tsc", "--noEmit"],
-			"Mobile TypeScript",
-		),
-		check(
 			"mobile-bridge",
-			["--filter", "./mobile-app", "run", "test:backend"],
+			["--filter", "./mobile-app", "test"],
 			"Real TCP and encrypted private-DHT bridge; no physical phone",
 		),
 		{

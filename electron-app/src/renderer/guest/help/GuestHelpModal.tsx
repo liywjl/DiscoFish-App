@@ -2,7 +2,7 @@ import { SITE_ORIGIN } from "@discofish/protocol";
 import { Modal } from "../../ui/Modal";
 import { ModalHeader } from "../../ui/ModalHeader";
 import type { ConnectionStatus } from "../connection/listener-connection";
-import type { AudioQualityMetrics } from "../playback/useAudioPlayer";
+import type { ConnectionQuality } from "../playback/playback-health";
 import { AudioDropTips } from "./AudioDropTips";
 import { ConnectionPill } from "./ConnectionPill";
 import { ShareParty } from "./ShareParty";
@@ -11,7 +11,7 @@ export interface GuestHelpModalProps {
 	onClose: () => void;
 	status: ConnectionStatus;
 	isPlaying: boolean;
-	quality: AudioQualityMetrics;
+	connectionQuality: ConnectionQuality;
 }
 
 const INFO_PANEL =
@@ -23,7 +23,7 @@ export function GuestHelpModal({
 	onClose,
 	status,
 	isPlaying,
-	quality,
+	connectionQuality,
 }: GuestHelpModalProps) {
 	return (
 		<Modal
@@ -50,7 +50,7 @@ export function GuestHelpModal({
 				<ConnectionPill
 					status={status}
 					isPlaying={isPlaying}
-					quality={quality}
+					connectionQuality={connectionQuality}
 				/>
 				<AudioDropTips />
 				<ShareParty />

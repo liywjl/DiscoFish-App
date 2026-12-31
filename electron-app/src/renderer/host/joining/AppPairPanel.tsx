@@ -1,10 +1,10 @@
 import { appPairingUrl } from "@discofish/protocol";
 import { useQrDataUrl } from "../../ui/useQrDataUrl";
 import { AppPairQr } from "./AppPairQr";
-import { ListenPanel } from "./ListenPanel";
+import { JoinPanel } from "./JoinPanel";
 import { PairingControls } from "./PairingControls";
 import { ShareActions } from "./ShareActions";
-import { useP2PHost } from "./useP2PHost";
+import type { P2PHost } from "./useP2PHost";
 
 const RESET_CONFIRMATION =
 	"Reset your pairing code? The current code stops working immediately, and anyone you shared it with will need the new one.";
@@ -13,14 +13,13 @@ const ANYWHERE_BADGE =
 	"mr-1.5 inline-block rounded-full bg-secondary/15 px-1.5 py-px align-middle text-[8px] font-bold uppercase tracking-wide text-secondary";
 
 export function AppPairPanel({
-	active,
+	pairing,
 	onShowDisplay,
 }: {
-	active: boolean;
+	pairing: P2PHost;
 	onShowDisplay?: () => void;
 }) {
-	const { status, busy, error, hostEnabled, toggleHost, resetCode } =
-		useP2PHost(active);
+	const { status, busy, error, hostEnabled, toggleHost, resetCode } = pairing;
 	const pairingCode = status?.host?.pairingCode;
 	const pairingLink = pairingCode ? appPairingUrl(pairingCode) : "";
 	const appQr = useQrDataUrl(pairingLink);
@@ -38,7 +37,7 @@ export function AppPairPanel({
 	}
 
 	return (
-		<ListenPanel
+		<JoinPanel
 			testId="listen-path-app"
 			intro={
 				<p className="text-[10px] leading-snug text-on-surface-variant/80 text-center">

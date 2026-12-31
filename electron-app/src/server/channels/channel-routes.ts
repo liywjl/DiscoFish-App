@@ -1,22 +1,16 @@
 import express from "express";
-import type { ChannelInput } from "../../shared/channel-input";
-import type { ChannelSnapshot, HostChannel } from "../../shared/host-payloads";
+import type { ChannelSnapshot } from "../../shared/host-payloads";
 import { encodeControlMessage } from "../../shared/listener-messages";
 import type { AudioRouter } from "../audio/audio-router";
 import type { TimelineFanout } from "../audio/timeline/timeline-fanout";
 import { errorMessage } from "../http/request-errors";
 import { sendStateChange } from "../listeners/backpressure";
 import type { ListenerSessions } from "../listeners/listener-sessions";
-import type { HelperLink } from "../recorder/helper-connection";
+import type { Recorder } from "../recorder/recorder";
 import type { ChannelState, ServerState } from "../server-state";
 import { applyChannelCommand } from "./channel-command";
-import { listChannels, listStreams } from "./channel-list";
-import {
-	applyChannelDiff,
-	type ChannelDiffEffects,
-	diffChannels,
-	readChannelList,
-} from "./channel-store";
+import { streamIdsOf } from "./channel-inputs";
+import { describeForHost, listForListeners, listStreams } from "./channel-list";
 
 function channelRemovedMessage(channelId: string): string {
 	return encodeControlMessage({
@@ -32,7 +26,7 @@ type ChannelRouteDeps = {
 	sessions: Pick<ListenerSessions, "detach" | "listeningCount">;
 	fanout: Pick<TimelineFanout, "retire">;
 	router: Pick<AudioRouter, "pruneMixers">;
-	helper: Pick<HelperLink, "stopCaptureIfUnused">;
+	recorder: Pick<Recorder, "stopCaptureIfUnused">;
 	broadcastChannelList(): void;
 };
 
@@ -41,72 +35,21 @@ export function channelRoutes({
 	sessions,
 	fanout,
 	router: audioRouter,
-	helper,
+	recorder,
 	broadcastChannelList,
 }: ChannelRouteDeps): express.Router {
 	const router = express.Router();
 
-	function describeInput(
-		channel: ChannelState,
-		streamId: string,
-		index: number,
-	): ChannelInput {
-		const saved = channel.inputDetails?.find(
-			(input) => input.streamId === streamId,
-		);
-		if (saved) return saved;
-		const stream = state.streams.get(streamId);
-		return {
-			streamId,
-			name: stream?.appName ?? channel.inputs[index] ?? "Unknown input",
-			pid: stream?.appPid ?? 0,
-		};
-	}
-
-	function describeChannel(channel: ChannelState): HostChannel {
-		return {
-			id: channel.id,
-			name: channel.name,
-			color: channel.color,
-			theme: channel.theme,
-			listenerCount: channel.clients.size,
-			inputs: channel.inputs,
-			streamIds: channel.streamIds,
-			inputDetails: channel.streamIds.map((streamId, index) =>
-				describeInput(channel, streamId, index),
-			),
-		};
-	}
-
-	const diffEffects: ChannelDiffEffects = {
-		stopCaptureIfUnused: (streamId) => helper.stopCaptureIfUnused(streamId),
-		retireChannel(channel) {
-			const removed = channelRemovedMessage(channel.id);
-			for (const client of [...channel.clients]) {
-				sessions.detach(client);
-				sendStateChange(client, removed);
-			}
-			fanout.retire("channel", channel.id);
-		},
-		pruneMixers: () => audioRouter.pruneMixers(state.channels),
-	};
-
-	function replaceChannels(channels: unknown, res: express.Response) {
-		const reading = readChannelList(channels, state.channels);
-		if (reading.problem !== undefined) {
-			res.status(400).json({ error: reading.problem });
-			return;
+	function retireChannel(channel: ChannelState) {
+		for (const streamId of streamIdsOf(channel))
+			recorder.stopCaptureIfUnused(streamId);
+		const removed = channelRemovedMessage(channel.id);
+		for (const client of [...channel.clients]) {
+			sessions.detach(client);
+			sendStateChange(client, removed);
 		}
-		const previous = state.channels;
-		state.channels = reading.channels;
-		applyChannelDiff(diffChannels(previous, reading.channels), diffEffects);
-
-		// Broadcast updated channels to all listeners
-		broadcastChannelList();
-		res.json({
-			ok: true,
-			channels: listChannels(state.channels, state.streams),
-		});
+		fanout.retire("channel", channel.id);
+		audioRouter.pruneMixers();
 	}
 
 	router.get("/streams", (_req, res) => {
@@ -116,19 +59,15 @@ export function channelRoutes({
 	router.get("/channels", (_req, res) => {
 		const snapshot: ChannelSnapshot = {
 			listenerCount: sessions.listeningCount(),
-			channels: Array.from(state.channels.values(), describeChannel),
+			channels: Array.from(state.channels.values(), describeForHost),
 		};
 		res.json(snapshot);
 	});
 
-	router.post("/channels", (req, res) => {
-		replaceChannels(req.body?.channels, res);
-	});
-
 	router.post("/channel-command", (req, res) => {
-		let channels: unknown;
+		let removed: ChannelState | undefined;
 		try {
-			channels = applyChannelCommand(state.channels, req.body);
+			removed = applyChannelCommand(state.channels, req.body).removed;
 		} catch (error) {
 			res.status(400).json({
 				error: errorMessage(error, "Invalid channel command"),
@@ -136,7 +75,9 @@ export function channelRoutes({
 			});
 			return;
 		}
-		replaceChannels(channels, res);
+		if (removed) retireChannel(removed);
+		broadcastChannelList();
+		res.json({ ok: true, channels: listForListeners(state) });
 	});
 
 	return router;

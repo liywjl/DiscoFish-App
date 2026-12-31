@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { expect, it } from "vitest";
 import WebSocket from "ws";
 import { createAudioServer } from "../audio-server";
+import { testChannel } from "../testing/channel";
 
 it("admits listeners beyond the previous 640-connection cap and preserves existing connections", async () => {
 	const port = 34606;
@@ -20,22 +21,10 @@ it("admits listeners beyond the previous 640-connection cap and preserves existi
 			);
 		}
 		expect(clients).toHaveLength(672);
-		const channels = Array.from({ length: 24 }, (_, index) => ({
-			id: `channel-${index}`,
-			name: `Channel ${index}`,
-			inputs: [],
-			streamIds: [],
-		}));
-		const response = await fetch(`http://127.0.0.1:${port}/api/host/channels`, {
-			method: "POST",
-			headers: {
-				"content-type": "application/json",
-				"x-control-token": "capacity-test",
-			},
-			body: JSON.stringify({ channels }),
-		});
-		expect(response.status).toBe(200);
-		expect(server.state.channels.size).toBe(24);
+		for (let index = 0; index < 24; index++) {
+			const id = `channel-${index}`;
+			server.state.channels.set(id, testChannel(id));
+		}
 		const readChannels = async () => {
 			const response = await fetch(
 				`http://127.0.0.1:${port}/api/host/channels`,

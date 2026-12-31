@@ -99,10 +99,10 @@ function createOptions(
 		outputMode: "media-stream",
 		setOutputMode: vi.fn(),
 		isPlaying: false,
-		ensureAudio: vi.fn(),
+		ensureOutput: vi.fn(),
 		togglePlay: vi.fn(),
-		resetAudio: vi.fn(),
-		processAudioData: vi.fn(),
+		reset: vi.fn(),
+		push: vi.fn(),
 		setOnAudioData: vi.fn(),
 		playServerDebugTone: vi.fn(),
 		leaveChannel: vi.fn(),
@@ -143,7 +143,7 @@ describe("useDiagnosticTones", () => {
 
 		const directSink = setOnAudioData.mock.lastCall?.[0];
 		expect(directSink).toBeTypeOf("function");
-		expect(directSink).not.toBe(options.processAudioData);
+		expect(directSink).not.toBe(options.push);
 		expect(options.playServerDebugTone).toHaveBeenCalledWith({
 			frequencyHz: 440,
 			gain: 0.12,
@@ -155,7 +155,7 @@ describe("useDiagnosticTones", () => {
 
 		act(() => vi.advanceTimersByTime(1100));
 
-		expect(setOnAudioData).toHaveBeenLastCalledWith(options.processAudioData);
+		expect(setOnAudioData).toHaveBeenLastCalledWith(options.push);
 		expect(result.current.activeToneLabel).toBeNull();
 		expect(result.current.remainingMs).toBe(0);
 	});
@@ -200,9 +200,7 @@ describe("useDiagnosticTones", () => {
 		await flushOutputStartup();
 
 		expect(options.playServerDebugTone).not.toHaveBeenCalled();
-		expect(options.setOnAudioData).toHaveBeenLastCalledWith(
-			options.processAudioData,
-		);
+		expect(options.setOnAudioData).toHaveBeenLastCalledWith(options.push);
 	});
 
 	it("keeps the shared output open when a local tone cannot fade out", async () => {

@@ -8,7 +8,6 @@
 	"type": "commonjs",
 	"main": ".vite/main/main.js",
 	"scripts": {
-		"start": "npm run dev --",
 		"dev": "electron-forge start -- --use-mock-keychain",
 		"host": "node scripts/run-host.mjs",
 		"demo": "tsc -p tsconfig.main.json && node scripts/demo/start.mjs",
@@ -26,9 +25,6 @@
 		"test:packaged": "node scripts/smoke-desktop.cjs",
 		"test": "vitest run && node --test scripts/stage-runtime.test.cjs scripts/smoke-desktop.test.cjs scripts/smoke-launch.test.cjs scripts/finalize-mac-signature.test.cjs scripts/renderer-development.test.mjs scripts/demo/music.test.mjs",
 		"make:mac:intel": "electron-forge make --platform=darwin --arch=x64",
-		"test:mac:intel": "bash scripts/verify-mac-architecture.sh out/DiscoFish-darwin-x64/DiscoFish.app x64 && node scripts/smoke-mac.cjs out/DiscoFish-darwin-x64/DiscoFish.app",
-		"check:notarize-env": "node --env-file-if-exists=.env -e \"require('child_process').execSync('bash scripts/check-notarize-env.sh', { stdio: 'inherit' })\"",
-		"dist:mac:notarized": "node --env-file-if-exists=.env -e \"require('child_process').execSync('bash scripts/check-notarize-env.sh && npm run build:swift && electron-forge make --platform=darwin', { stdio: 'inherit', shell: true })\"",
 		"verify:mac-build": "bash scripts/verify-mac-build.sh"
 	},
 	"dependencies": {
@@ -86,9 +82,5 @@
 		"typescript": "^5.7.2",
 		"vite": "^6.0.5",
 		"vitest": "^4.0.17"
-	},
-	"allowScripts": {
-		"electron@28.3.3": true,
-		"esbuild@0.25.12": true
 	}
 }

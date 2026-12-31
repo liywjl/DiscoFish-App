@@ -7,16 +7,15 @@ import {
 	shutdownHost,
 	superviseHost,
 	waitForHostReady,
-	waitForMeasurementStart,
 } from "./host-process.mjs";
 import { startListenerTransport } from "./listener-bridges.mjs";
 import { createListenerRecord, ListenerFleet } from "./listeners.mjs";
-import { channelIdsFor, hostFixture } from "./options.mjs";
+import { channelIds } from "./options.mjs";
 import { buildCapacityReport, publishCapacityReport } from "./report.mjs";
 
 const settleAfterFinishMs = 300;
 
-function listenerRecordFactory(options, channelIds) {
+function listenerRecordFactory(options) {
 	return (id) => {
 		const slow = isSlowReader(options, id);
 		return createListenerRecord({
@@ -28,13 +27,9 @@ function listenerRecordFactory(options, channelIds) {
 	};
 }
 
-async function joinListeners({ fleet, options, channelIds }) {
+async function joinListeners({ fleet, options }) {
 	const joinStarted = performance.now();
-	await fleet.openIdleListeners(options["idle-listeners"]);
-	await fleet.connectListeners(
-		options.clients,
-		listenerRecordFactory(options, channelIds),
-	);
+	await fleet.connectListeners(options.clients, listenerRecordFactory(options));
 	console.log(
 		`Streaming to ${fleet.records.length} listeners across ${channelIds.join(", ")} (${options.scenario}, ${options.duration}s)`,
 	);
@@ -42,9 +37,7 @@ async function joinListeners({ fleet, options, channelIds }) {
 }
 
 async function measure({ host, supervisor, fleet, transport, options }) {
-	const channelIds = channelIdsFor(options);
 	const failures = [];
-	await waitForMeasurementStart(host);
 	const finishGeneratorUsage = startGeneratorUsage(transport.pid);
 	host.send({ type: "start", duration: options.duration });
 	const timers = scheduleDisruption({ fleet, options, channelIds, failures });
@@ -59,8 +52,7 @@ async function measure({ host, supervisor, fleet, transport, options }) {
 
 export async function runCapacityTest(options) {
 	const launchStarted = performance.now();
-	const channelIds = channelIdsFor(options);
-	const host = launchHost(options.transport, hostFixture(options));
+	const host = launchHost(options.transport);
 	const supervisor = superviseHost(host, options.duration);
 	const delivery = new DeliveryRecorder();
 	let transport;
@@ -78,11 +70,7 @@ export async function runCapacityTest(options) {
 			delivery,
 			isStopping: supervisor.isStopping,
 		});
-		const allListenersJoinedMs = await joinListeners({
-			fleet,
-			options,
-			channelIds,
-		});
+		const allListenersJoinedMs = await joinListeners({ fleet, options });
 		const measured = await measure({
 			host,
 			supervisor,

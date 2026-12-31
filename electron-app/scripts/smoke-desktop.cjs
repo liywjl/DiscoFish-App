@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { Buffer } = require("node:buffer");
 const { spawn } = require("node:child_process");
+const { once } = require("node:events");
 const { performance } = require("node:perf_hooks");
 const fs = require("node:fs");
 const net = require("node:net");
@@ -9,6 +10,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 const { extractFile } = require("@electron/asar");
 const WebSocket = require("ws");
+const { WebSocketServer } = WebSocket;
 const {
 	step,
 	traceFullscreen,
@@ -32,11 +34,14 @@ function executablePath(artifact) {
 	return path.join(location, name);
 }
 
+function resourcesPath(executable) {
+	if (process.platform === "darwin")
+		return path.resolve(path.dirname(executable), "..", "Resources");
+	return path.join(path.dirname(executable), "resources");
+}
+
 function packagedVersion(executable) {
-	const resources =
-		process.platform === "darwin"
-			? path.resolve(path.dirname(executable), "..", "Resources")
-			: path.join(path.dirname(executable), "resources");
+	const resources = resourcesPath(executable);
 	const archive = path.join(resources, "app.asar");
 	const manifest = fs.existsSync(archive)
 		? extractFile(archive, "package.json")
@@ -185,6 +190,7 @@ async function finishSmoke(
 
 const HELPER_REPLACED_CLOSE_CODE = 4001;
 const HELPER_RECONNECT_DELAY_MS = 100;
+const HELPER_ANSWER_TIMEOUT_MS = 15_000;
 
 // The host keeps only the newest helper, and on Windows the page's own capture
 // connects again on every load. The stand-in has to outlast that to keep its audio
@@ -201,10 +207,21 @@ function connectStandInHelper(url) {
 				appName: "Synthetic test tone",
 			}),
 		);
+	const answerCaptureStart = (data) => {
+		const request = JSON.parse(data.toString());
+		if (request.type !== "start_capture") return;
+		helper.send(
+			JSON.stringify({
+				requestId: request.requestId,
+				streamId: "app_424242",
+			}),
+		);
+	};
 	const opened = new Promise((resolve) => {
 		const connect = () => {
 			helper = new WebSocket(url);
 			helper.on("error", () => {});
+			helper.on("message", answerCaptureStart);
 			helper.on("open", () => {
 				register();
 				resolve();
@@ -245,27 +262,29 @@ async function withSyntheticAudio(page, verify) {
 			return state.streams.some((stream) => stream.id === "app_424242");
 		});
 		await page.evaluate(async () => {
-			const headers = { "x-control-token": window.audioStreamer.controlToken };
+			const headers = {
+				"x-control-token": window.audioStreamer.controlToken,
+				"content-type": "application/json",
+			};
 			const response = await fetch("/api/host/channels", { headers });
-			const state = await response.json();
-			const channels = state.channels.map((channel) => ({
-				...channel,
-				inputs: ["Synthetic test tone"],
-				streamIds: ["app_424242"],
-				inputDetails: [
-					{
-						streamId: "app_424242",
-						name: "Synthetic test tone",
-						pid: 424242,
-					},
-				],
-			}));
-			const updated = await fetch("/api/host/channels", {
-				method: "POST",
-				headers: { ...headers, "content-type": "application/json" },
-				body: JSON.stringify({ channels }),
-			});
-			if (!updated.ok) throw new Error("Synthetic channel setup failed");
+			const { channels } = await response.json();
+			for (const channel of channels) {
+				const started = await fetch("/api/host/start-capture", {
+					method: "POST",
+					headers,
+					body: JSON.stringify({
+						channelId: channel.id,
+						source: {
+							kind: "app",
+							id: 424242,
+							appPid: 424242,
+							appName: "Synthetic",
+							title: "test tone",
+						},
+					}),
+				});
+				if (!started.ok) throw new Error("Synthetic channel setup failed");
+			}
 		});
 		const packet = Buffer.alloc(8 + 960 * 2 * 4);
 		packet.writeUInt32LE(APP_FRAME_KIND, 0);
@@ -322,6 +341,67 @@ async function verifyIroh(page, output, report) {
 	);
 }
 
+async function verifyP2P(page, report) {
+	const statuses = await page.evaluate(async () => {
+		const results = [];
+		for (const enabled of [true, false]) {
+			const response = await fetch("/api/host/p2p", {
+				method: "POST",
+				headers: {
+					"content-type": "application/json",
+					"x-control-token": window.audioStreamer.controlToken,
+				},
+				body: JSON.stringify({ enabled }),
+				signal: AbortSignal.timeout(30_000),
+			});
+			results.push(response.status);
+		}
+		return results;
+	});
+	assert.deepEqual(statuses, [200, 200], "Packaged native P2P enable/disable");
+	report.checks.push("packaged native P2P hosting starts and stops");
+}
+
+function nextJsonMessage(socket, signal) {
+	return once(socket, "message", { signal }).then(([data]) =>
+		JSON.parse(data.toString()),
+	);
+}
+
+// Reading the permission shows no prompt and needs no Screen Recording access.
+async function verifyMacHelper(executable, report) {
+	const signal = AbortSignal.timeout(HELPER_ANSWER_TIMEOUT_MS);
+	const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
+	await once(server, "listening");
+	const helper = spawn(
+		path.join(resourcesPath(executable), "AudioCapture"),
+		[],
+		{
+			env: {
+				...process.env,
+				AUDIO_STREAMER_SERVER: `ws://127.0.0.1:${server.address().port}/api/audio-input`,
+			},
+			stdio: "ignore",
+		},
+	);
+	try {
+		const [socket] = await once(server, "connection", { signal });
+		const answered = nextJsonMessage(socket, signal);
+		socket.send(
+			JSON.stringify({ type: "permission_status", requestId: "smoke" }),
+		);
+		const answer = await answered;
+		assert.equal(answer.type, "answer");
+		assert.equal(answer.requestId, "smoke");
+		assert.match(answer.recording, /^(granted|missing)$/);
+	} finally {
+		helper.kill("SIGKILL");
+		for (const socket of server.clients) socket.terminate();
+		server.close();
+	}
+	report.checks.push("packaged audio recorder answers the host");
+}
+
 async function verifyUi(page, output, report) {
 	page.setDefaultTimeout(15_000);
 	const errors = [];
@@ -349,6 +429,7 @@ async function verifyUi(page, output, report) {
 	assert.equal(authenticatedStatus, 200, "Packaged preload authenticates host");
 	if (process.env.DISCOFISH_SMOKE_IROH === "1")
 		await verifyIroh(page, output, report);
+	if (process.env.DISCOFISH_SMOKE_P2P === "1") await verifyP2P(page, report);
 	const metadata = await page.evaluate(async () => {
 		const response = await fetch("/api/host/app-meta", {
 			headers: { "x-control-token": window.audioStreamer.controlToken },
@@ -413,7 +494,7 @@ async function verifyUi(page, output, report) {
 		await page
 			.getByTestId("channel-card")
 			.last()
-			.locator('[data-tooltip-content="Synthetic test tone"]')
+			.locator('[data-tooltip-content="Synthetic - test tone"]')
 			.waitFor();
 		await page.screenshot({ path: path.join(output, "host.png") });
 		await page.setViewportSize({ width: 390, height: 844 });
@@ -621,6 +702,8 @@ async function main() {
 			browser = await chromium.connectOverCDP(endpoint, { timeout: 15_000 });
 			page = await hostPage(browser);
 			await verifyUi(page, output, report);
+			if (process.platform === "darwin")
+				await verifyMacHelper(executable, report);
 		};
 		const failed = new Promise((_, reject) => child.once("error", reject));
 		const timedOut = new Promise((_, reject) => {

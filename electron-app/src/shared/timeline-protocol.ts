@@ -1,22 +1,14 @@
-const TIMELINE_AUDIO_MAGIC = 0x3154504c; // "LPT1" little-endian
-export const TIMELINE_AUDIO_VERSION = 1;
-export const TIMELINE_AUDIO_VERSION_2 = 2;
-// v1 fixed header: magic u32, version u16, headerLen u16, kind u8, channels u8,
+const MAGIC = 0x3154504c; // "LPT1" little-endian
+const VERSION = 2;
+// Fixed header: magic u32, version u16, headerLen u16, kind u8, channels u8,
 // sampleRate u32, frameCount u32, firstFrameIndex f64, serverTimeMs f64,
-// timelineIdLen u16 @34. Audio section is raw interleaved Float32 PCM.
-const TIMELINE_AUDIO_V1_FIXED_HEADER_BYTES = 36;
-// v2 fixed header: identical through serverTimeMs (bytes 0-33), then
-// codec u8 @34 (0=pcm-f32, 1=opus), timelineIdLen u16 @35. For opus, the
-// audio section is a sequence of length-prefixed opus frames (see
-// opus-frames.ts); frameCount remains the number of decoded PCM frames the
-// payload represents.
-const TIMELINE_AUDIO_V2_FIXED_HEADER_BYTES = 37;
+// codec u8, timelineIdLen u16. The timeline id follows, then the audio.
+const FIXED_HEADER_BYTES = 37;
+const TIMELINE_KINDS = ["tone", "channel"] as const;
+const CODECS = ["pcm", "opus"] as const;
 
-export const TIMELINE_AUDIO_CODEC_PCM_F32 = 0;
-const TIMELINE_AUDIO_CODEC_OPUS = 1;
-
-export type TimelineKind = "tone" | "channel";
-export type TimelineAudioCodec = "pcm" | "opus";
+export type TimelineKind = (typeof TIMELINE_KINDS)[number];
+export type TimelineAudioCodec = (typeof CODECS)[number];
 
 export interface TimelineAudioMetadata {
 	timelineId: string;
@@ -26,12 +18,8 @@ export interface TimelineAudioMetadata {
 	sampleRate: number;
 	channels: number;
 	serverTimeMs: number;
-	/**
-	 * Payload codec. Absent (or "pcm") means raw interleaved Float32 PCM —
-	 * v1 packets never carry this field. "opus" means the audio section is a
-	 * sequence of length-prefixed opus frames and is only emitted as v2.
-	 */
-	codec?: TimelineAudioCodec;
+	/** pcm is interleaved Float32 samples; opus is packed by opus-frames.ts. */
+	codec: TimelineAudioCodec;
 }
 
 export interface TimelineAudioPacket {
@@ -66,31 +54,10 @@ function encodeTimelineId(timelineId: string): Uint8Array {
 	return encoded;
 }
 
-function toArrayBuffer(view: ArrayBufferView): ArrayBuffer {
-	const out = new ArrayBuffer(view.byteLength);
-	new Uint8Array(out).set(
-		new Uint8Array(view.buffer, view.byteOffset, view.byteLength),
-	);
-	return out;
-}
-
-function getTimelineKindByte(kind: TimelineKind): number {
-	return kind === "channel" ? 2 : 1;
-}
-
-function getTimelineKind(byte: number): TimelineKind {
-	return byte === 2 ? "channel" : "tone";
-}
-
-export function isTimelineAudioPacket(
-	data: ArrayBuffer | ArrayBufferView,
-): boolean {
-	const view = ArrayBuffer.isView(data)
-		? new DataView(data.buffer, data.byteOffset, data.byteLength)
-		: new DataView(data);
+function isTimelineAudioPacket(data: ArrayBuffer): boolean {
 	return (
-		view.byteLength >= TIMELINE_AUDIO_V1_FIXED_HEADER_BYTES &&
-		view.getUint32(0, true) === TIMELINE_AUDIO_MAGIC
+		data.byteLength >= FIXED_HEADER_BYTES &&
+		new DataView(data).getUint32(0, true) === MAGIC
 	);
 }
 
@@ -98,127 +65,79 @@ export function encodeTimelineAudioPacket(
 	metadata: TimelineAudioMetadata,
 	audio: ArrayBufferView,
 ): ArrayBuffer {
-	const timelineIdBytes = encodeTimelineId(metadata.timelineId);
-	if (timelineIdBytes.length > 65535) {
-		throw new Error("Timeline id is too long");
-	}
+	const timelineId = encodeTimelineId(metadata.timelineId);
+	const headerBytes = FIXED_HEADER_BYTES + timelineId.length;
+	if (headerBytes > 0xffff) throw new Error("Timeline id is too long");
 
-	// PCM packets stay on v1 so legacy clients keep decoding them unchanged;
-	// opus requires the v2 layout with its codec byte.
-	const isOpus = metadata.codec === "opus";
-	const fixedHeaderBytes = isOpus
-		? TIMELINE_AUDIO_V2_FIXED_HEADER_BYTES
-		: TIMELINE_AUDIO_V1_FIXED_HEADER_BYTES;
-	const headerBytes = fixedHeaderBytes + timelineIdBytes.length;
-	const out = new ArrayBuffer(headerBytes + audio.byteLength);
-	const view = new DataView(out);
-
-	view.setUint32(0, TIMELINE_AUDIO_MAGIC, true);
-	view.setUint16(
-		4,
-		isOpus ? TIMELINE_AUDIO_VERSION_2 : TIMELINE_AUDIO_VERSION,
-		true,
-	);
+	const packet = new ArrayBuffer(headerBytes + audio.byteLength);
+	const view = new DataView(packet);
+	view.setUint32(0, MAGIC, true);
+	view.setUint16(4, VERSION, true);
 	view.setUint16(6, headerBytes, true);
-	view.setUint8(8, getTimelineKindByte(metadata.timelineKind));
+	view.setUint8(8, TIMELINE_KINDS.indexOf(metadata.timelineKind));
 	view.setUint8(9, metadata.channels);
 	view.setUint32(10, metadata.sampleRate, true);
 	view.setUint32(14, metadata.frameCount, true);
 	view.setFloat64(18, metadata.firstFrameIndex, true);
 	view.setFloat64(26, metadata.serverTimeMs, true);
-	if (isOpus) {
-		view.setUint8(34, TIMELINE_AUDIO_CODEC_OPUS);
-		view.setUint16(35, timelineIdBytes.length, true);
-	} else {
-		view.setUint16(34, timelineIdBytes.length, true);
-	}
+	view.setUint8(34, CODECS.indexOf(metadata.codec));
+	view.setUint16(35, timelineId.length, true);
 
-	new Uint8Array(out, fixedHeaderBytes, timelineIdBytes.length).set(
-		timelineIdBytes,
-	);
-	new Uint8Array(out, headerBytes, audio.byteLength).set(
+	const bytes = new Uint8Array(packet);
+	bytes.set(timelineId, FIXED_HEADER_BYTES);
+	bytes.set(
 		new Uint8Array(audio.buffer, audio.byteOffset, audio.byteLength),
+		headerBytes,
 	);
-
-	return out;
+	return packet;
 }
 
-interface VersionedHeader {
-	fixedHeaderBytes: number;
-	timelineIdBytes: number;
-	codec?: TimelineAudioCodec;
-}
-
-function decodeCodecByte(codecByte: number): TimelineAudioCodec {
-	if (codecByte === TIMELINE_AUDIO_CODEC_PCM_F32) return "pcm";
-	if (codecByte === TIMELINE_AUDIO_CODEC_OPUS) return "opus";
-	throw new Error(`Unsupported timeline audio codec: ${codecByte}`);
-}
-
-function readVersionedHeader(view: DataView, version: number): VersionedHeader {
-	if (version === TIMELINE_AUDIO_VERSION) {
-		// v1 carries no codec byte and always means pcm.
-		return {
-			fixedHeaderBytes: TIMELINE_AUDIO_V1_FIXED_HEADER_BYTES,
-			timelineIdBytes: view.getUint16(34, true),
-		};
-	}
-	if (view.byteLength < TIMELINE_AUDIO_V2_FIXED_HEADER_BYTES) {
-		throw new Error("Invalid timeline audio header");
-	}
-	return {
-		fixedHeaderBytes: TIMELINE_AUDIO_V2_FIXED_HEADER_BYTES,
-		timelineIdBytes: view.getUint16(35, true),
-		codec: decodeCodecByte(view.getUint8(34)),
-	};
+function readNamedByte<Name>(
+	view: DataView,
+	offset: number,
+	names: readonly Name[],
+	label: string,
+): Name {
+	const value = view.getUint8(offset);
+	const name = names[value];
+	if (name === undefined)
+		throw new Error(`Unsupported timeline audio ${label}: ${value}`);
+	return name;
 }
 
 export function decodeTimelineAudioPacket(
-	data: ArrayBuffer | ArrayBufferView,
+	data: ArrayBuffer | Uint8Array,
 ): TimelineAudioPacket | null {
-	const buffer = ArrayBuffer.isView(data) ? toArrayBuffer(data) : data;
-	const view = new DataView(buffer);
+	const packet =
+		data instanceof ArrayBuffer ? data : Uint8Array.from(data).buffer;
+	if (!isTimelineAudioPacket(packet)) return null;
 
-	if (!isTimelineAudioPacket(buffer)) return null;
-
+	const view = new DataView(packet);
 	const version = view.getUint16(4, true);
-	if (
-		version !== TIMELINE_AUDIO_VERSION &&
-		version !== TIMELINE_AUDIO_VERSION_2
-	) {
+	if (version !== VERSION)
 		throw new Error(`Unsupported timeline audio version: ${version}`);
-	}
-
-	const { fixedHeaderBytes, timelineIdBytes, codec } = readVersionedHeader(
-		view,
-		version,
-	);
 
 	const headerBytes = view.getUint16(6, true);
+	const timelineIdBytes = view.getUint16(35, true);
 	if (
-		headerBytes < fixedHeaderBytes ||
-		headerBytes > buffer.byteLength ||
-		fixedHeaderBytes + timelineIdBytes > headerBytes
-	) {
+		headerBytes > packet.byteLength ||
+		headerBytes < FIXED_HEADER_BYTES + timelineIdBytes
+	)
 		throw new Error("Invalid timeline audio header");
-	}
-
-	const timelineId = textDecoder.decode(
-		new Uint8Array(buffer, fixedHeaderBytes, timelineIdBytes),
-	);
-	const audioData = buffer.slice(headerBytes);
 
 	return {
 		metadata: {
-			timelineId,
-			timelineKind: getTimelineKind(view.getUint8(8)),
+			timelineId: textDecoder.decode(
+				new Uint8Array(packet, FIXED_HEADER_BYTES, timelineIdBytes),
+			),
+			timelineKind: readNamedByte(view, 8, TIMELINE_KINDS, "kind"),
 			channels: view.getUint8(9),
 			sampleRate: view.getUint32(10, true),
 			frameCount: view.getUint32(14, true),
 			firstFrameIndex: view.getFloat64(18, true),
 			serverTimeMs: view.getFloat64(26, true),
-			...(codec !== undefined ? { codec } : {}),
+			codec: readNamedByte(view, 34, CODECS, "codec"),
 		},
-		audioData,
+		audioData: packet.slice(headerBytes),
 	};
 }

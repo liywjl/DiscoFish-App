@@ -4,16 +4,15 @@ import { ModalHeader } from "../../ui/ModalHeader";
 import { NetworkSetupHelp } from "../joining/NetworkSetupHelp";
 import { usePermissions } from "./permissions-context";
 import { RecordingSetup } from "./RecordingSetup";
+import { needsRecordingSetup } from "./recording-action";
 
 const SETUP_PANEL =
 	"w-[calc(100%-2rem)] max-w-4xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-outline-variant/25 bg-surface-container-low shadow-2xl outline-none backdrop:bg-surface-lowest/75 backdrop:backdrop-blur-sm";
 
 export function RecordingSetupModal() {
 	const permissions = usePermissions();
-	const needsAttention = Boolean(permissions?.blocked || permissions?.issue);
-	const open =
-		permissions?.setupOpen && !permissions.checking && needsAttention;
-	if (!open) return null;
+	const isNeeded = permissions && needsRecordingSetup(permissions);
+	if (!isNeeded || permissions.checking || !permissions.setupOpen) return null;
 	const close = permissions.closeSetup;
 	return (
 		<Modal

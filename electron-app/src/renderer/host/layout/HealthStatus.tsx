@@ -1,5 +1,6 @@
 import { Tooltip } from "react-tooltip";
-import { type HealthLevel, useHealthStatus } from "./useHealthStatus";
+import type { HealthLevel } from "./health-assessment";
+import { useHealthStatus } from "./useHealthStatus";
 
 const LEVEL_STYLES: Record<
 	HealthLevel,

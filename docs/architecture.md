@@ -30,7 +30,7 @@ Paths start at [`electron-app/src`](../electron-app/src).
 | Step | What happens | Where |
 | --- | --- | --- |
 | Capture | Each system has its own way to record an app or the whole computer. | `main/recorders/` |
-| Hand over | The recorder sends raw sound to the server over a local WebSocket. | `server/recorder/helper-connection.ts` |
+| Hand over | The recorder sends raw sound to the server over a local WebSocket. | `server/recorder/recorder-connection.ts` |
 | Mix | Inputs on the same channel become 20 ms pieces of 48 kHz stereo. | `server/audio/audio-router.ts`, `server/audio/mix/` |
 | Timestamp | Each piece gets its place on the channel's timeline, tied to the host's clock. | `server/audio/timeline/timeline.ts` |
 | Encode | Opus, once per channel however many people listen. Browsers without Opus get raw sound. | `server/audio/opus-encoder.ts` |
@@ -51,7 +51,7 @@ tests all run the same one.
 The phone app doesn't have a player of its own:
 
 1. The host's pairing code is its public key on a peer-to-peer network, [HyperDHT](https://github.com/holepunchto/hyperdht).
-2. The app opens an encrypted tunnel to that key, in [`mobile-app/backend/bridge.mjs`](../mobile-app/backend/bridge.mjs).
+2. The app opens an encrypted tunnel to that key, in [`mobile-app/worklet/bridge.mjs`](../mobile-app/worklet/bridge.mjs).
 3. It loads the host's own guest page through the tunnel, so app and browser guests run the same code.
 
 [`main/remote-access/p2p.ts`](../electron-app/src/main/remote-access/p2p.ts) is the host's end of the

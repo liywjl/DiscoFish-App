@@ -5,7 +5,6 @@ import { createDiagnostics } from "@discofish/protocol";
 import { WebSocketServer } from "ws";
 import { createAudioPipeline } from "./audio/audio-pipeline";
 import { defaultAudioProcessing } from "./audio/audio-processing";
-import { ChannelMap, StreamChannelIndex } from "./channels/channel-map";
 import { channelRoutes } from "./channels/channel-routes";
 import { createHttpApp } from "./http/http-app";
 import { networkRoutes } from "./http/network-routes";
@@ -15,19 +14,17 @@ import { createUpgradeRouter } from "./http/upgrade-router";
 import { createListenerBroadcasts } from "./listeners/listener-broadcasts";
 import { startListenerConnections } from "./listeners/listener-connections";
 import {
-	HELPER_MAX_PAYLOAD_BYTES,
 	LISTENER_MAX_FRAGMENTS,
 	LISTENER_MAX_PAYLOAD_BYTES,
+	RECORDER_MAX_PAYLOAD_BYTES,
 } from "./listeners/listener-guard";
 import { createListenerProtocol } from "./listeners/listener-protocol";
 import { ListenerSettings } from "./listeners/listener-settings";
 import { listenerSettingsRoutes } from "./listeners/listener-settings-routes";
 import { startHostLevelFeed } from "./monitoring/host-level-feed";
 import { telemetryRoutes } from "./monitoring/telemetry-routes";
-import { createCaptureGateway } from "./recorder/capture-gateway";
-import { resumeChannelCaptures } from "./recorder/capture-resume";
 import { captureRoutes } from "./recorder/capture-routes";
-import { createHelperConnection } from "./recorder/helper-connection";
+import { createRecorder } from "./recorder/recorder";
 import type {
 	CreateAudioServerOptions,
 	ServerApi,
@@ -56,7 +53,7 @@ export function createAudioServer({
 	initialByteTimeoutMs = INITIAL_BYTE_TIMEOUT_MS,
 	rendererDirectory,
 	port,
-	onNeedHelper,
+	onRecorderNeeded,
 	p2p,
 	iroh,
 	controlToken,
@@ -64,17 +61,16 @@ export function createAudioServer({
 	macosPermissions = false,
 	deviceCapture = false,
 	platform = process.platform,
-	onHelperDisconnected,
+	onRecorderDisconnected,
 	listenerSettingsFile,
 	certificateFile,
 }: CreateAudioServerOptions): ServerApi {
 	const state: ServerState = {
 		port,
-		helperConnected: false,
+		recorderConnected: false,
 		streams: new Map(),
-		channels: new ChannelMap(),
+		channels: new Map(),
 	};
-	const channelIndex = new StreamChannelIndex(() => state.channels);
 	const settings = new ListenerSettings(listenerSettingsFile);
 
 	// Browser/listener clients. Listeners only ever send small JSON control
@@ -93,17 +89,16 @@ export function createAudioServer({
 		// reads queues pongs in memory until the host runs out.
 		autoPong: false,
 	});
-	// Swift helper source connection
-	const helpers = new WebSocketServer({
+	const recorders = new WebSocketServer({
 		noServer: true,
-		maxPayload: HELPER_MAX_PAYLOAD_BYTES,
+		maxPayload: RECORDER_MAX_PAYLOAD_BYTES,
 	});
 	const hostEvents = new WebSocketServer({
 		noServer: true,
 		maxPayload: LISTENER_MAX_PAYLOAD_BYTES,
 	});
 	logServerErrors(listeners, "listener");
-	logServerErrors(helpers, "helper");
+	logServerErrors(recorders, "recorder");
 	logServerErrors(hostEvents, "host events");
 	const broadcasts = createListenerBroadcasts({
 		listeners,
@@ -114,55 +109,28 @@ export function createAudioServer({
 
 	const audio = createAudioPipeline({
 		state,
-		channelIndex,
 		audioProcessing,
 		diagnostics,
 		platform,
 		broadcastChannelList: broadcasts.channelList,
 	});
 	const { sessions, encoders, debugTones, router: audioRouter } = audio;
-	const isCaptureInUse = (streamId: string) =>
-		channelIndex.channelsFor(streamId).length > 0;
-	const helper = createHelperConnection({
+	const recorder = createRecorder({
 		state,
 		streams: audio.streams,
 		routeAudio: audioRouter.route,
-		isCaptureInUse,
 		broadcastError: broadcasts.error,
 		diagnostics,
-		onNeedHelper,
-		onHelperDisconnected,
-		onHelperConnected: () => {
-			void resumeChannelCaptures({
-				channels: state.channels.values(),
-				gateway,
-				isCaptureInUse,
-				broadcastError: broadcasts.error,
-			});
-			announceChannelInputs();
-		},
-	});
-	// The Linux helper records an app's row and a row for one of its streams
-	// separately, so it needs to know which inputs share a channel: there, both
-	// would play that stream twice.
-	const announceChannelInputs = () => {
-		if (platform !== "linux") return;
-		helper.link.send({
-			type: "channel_inputs",
-			channels: Array.from(
-				state.channels.values(),
-				(channel) => channel.streamIds,
-			),
-		});
-	};
-	const broadcastChannelChange = () => {
-		broadcasts.channelList();
-		announceChannelInputs();
-	};
-	const gateway = createCaptureGateway(helper.link, {
 		macosPermissions,
 		deviceCapture,
+		platform,
+		onNeeded: onRecorderNeeded,
+		onDisconnected: onRecorderDisconnected,
 	});
+	const broadcastChannelChange = () => {
+		broadcasts.channelList();
+		recorder.announceChannelInputs();
+	};
 	const protocol = createListenerProtocol({
 		sessions,
 		debugTones,
@@ -179,7 +147,7 @@ export function createAudioServer({
 		scheduleListenerCountBroadcast: broadcasts.scheduleListenerCount,
 		diagnostics,
 	});
-	helpers.on("connection", helper.accept);
+	recorders.on("connection", recorder.accept);
 	const hostLevels = startHostLevelFeed({
 		subscribers: hostEvents,
 		readLevels: audioRouter.readLevels,
@@ -214,8 +182,7 @@ export function createAudioServer({
 				resources: resourceCounts,
 			}),
 			captureRoutes({
-				gateway,
-				helper: helper.link,
+				recorder,
 				state,
 				broadcastChannelList: broadcastChannelChange,
 			}),
@@ -224,7 +191,7 @@ export function createAudioServer({
 				sessions,
 				fanout: audio.fanout,
 				router: audioRouter,
-				helper: helper.link,
+				recorder,
 				broadcastChannelList: broadcastChannelChange,
 			}),
 		],
@@ -237,7 +204,7 @@ export function createAudioServer({
 		devOrigins,
 		controlToken,
 		listeners,
-		helpers,
+		recorders,
 		hostEvents,
 	});
 	httpServer.on("upgrade", handleUpgrade);
@@ -266,13 +233,13 @@ export function createAudioServer({
 
 	async function shutdown() {
 		diagnostics.record("host.stopping");
-		helper.shutdown();
+		recorder.shutdown();
 		listenerConnections.stop();
 		broadcasts.cancelScheduled();
 		audio.stop();
 		hostLevels.stop();
 		terminateSockets(listeners);
-		terminateSockets(helpers);
+		terminateSockets(recorders);
 		terminateSockets(hostEvents);
 		await transport.close();
 	}

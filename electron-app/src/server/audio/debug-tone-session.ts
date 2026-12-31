@@ -5,7 +5,7 @@ import type {
 	ListenerSession,
 	ListenerSessions,
 } from "../listeners/listener-sessions";
-import { CHANNELS, SAMPLE_RATE } from "./audio-config";
+import { SAMPLE_RATE } from "./audio-config";
 import { bufferFromSamples } from "./audio-samples";
 import { generateDebugTonePacket } from "./debug-tone";
 import type { TimelineFanout } from "./timeline/timeline-fanout";
@@ -122,8 +122,6 @@ export function createDebugTones({
 			const packetFrames = Math.min(FRAMES_PER_PACKET, remainingFrames);
 			const tonePacket = generateDebugTonePacket({
 				packetFrames,
-				channels: CHANNELS,
-				sampleRate: SAMPLE_RATE,
 				frequencyHz,
 				gain,
 				emittedFrames,

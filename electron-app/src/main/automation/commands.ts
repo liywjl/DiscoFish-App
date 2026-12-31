@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { appSource } from "../../shared/channel-input";
+import { appSource, appStreamId } from "../../shared/channel-input";
 import type { ChannelSnapshot } from "../../shared/host-payloads";
 import type {
 	CapturableApp,
 	CaptureSource,
 } from "../../shared/recorder-messages";
-import { SOURCE_KINDS, type SourceKind } from "../recorders/backend";
+import { SOURCE_KINDS, type SourceKind } from "../recorders/recorder";
 import { createHostApiClient, HostApiError } from "./host-api-client";
 
 const id = z.string().min(1).max(128);
@@ -209,7 +209,7 @@ export function createCommandService({
 	}
 	async function findApp(sourceId: string) {
 		const { apps } = await host<{ apps: CapturableApp[] }>("apps");
-		const app = apps.find((app) => `app_${app.id}` === sourceId);
+		const app = apps.find((app) => appStreamId(app) === sourceId);
 		if (!app)
 			throw new CommandError(
 				"SOURCE_UNAVAILABLE",
@@ -245,7 +245,7 @@ export function createCommandService({
 		const { apps } = await host<{ apps: CapturableApp[] }>("apps");
 		return {
 			sources: apps.map((app) => ({
-				id: `app_${app.id}`,
+				id: appStreamId(app),
 				name: `${app.appName} - ${app.title}`,
 			})),
 		};

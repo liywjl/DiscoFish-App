@@ -1,14 +1,14 @@
 import net from "node:net";
 import DHT from "hyperdht";
-import { startBridge } from "../../mobile-app/backend/bridge.mjs";
+import { startBridge } from "../../mobile-app/worklet/bridge.mjs";
 
 function directListeners() {
 	return { pid: null, openBridge: null, close: async () => {} };
 }
 
 async function irohListeners(ready) {
-	const { IrohBridge } = await import("../../transport/iroh/adapter.mjs");
-	const iroh = new IrohBridge();
+	const { IrohDevProcess } = await import("../../transport/iroh/adapter.mjs");
+	const iroh = new IrohDevProcess();
 	return {
 		pid: iroh.child.pid,
 		async openBridge() {

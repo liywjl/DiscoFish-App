@@ -1,9 +1,9 @@
 import { once } from "node:events";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
-import { getChannelTheme } from "../../shared/channel-themes";
 import { createAudioServer } from "../audio-server";
 import type { ServerApi } from "../server-state";
+import { testChannel } from "../testing/channel";
 
 // Response-shape coverage for the host control API.
 //
@@ -95,136 +95,59 @@ describe("host control API request validation", () => {
 	});
 });
 
-it("broadcasts channel colours and preserves them for older host updates", async () => {
-	const channel = {
-		id: "colour",
-		name: "Blue room",
-		color: "#3b82f6",
-		inputs: [],
-		streamIds: [],
-	};
-	async function postChannel(value: object) {
-		return fetch(`${base}/api/host/channels`, {
-			method: "POST",
-			headers: { ...auth, "Content-Type": "application/json" },
-			body: JSON.stringify({ channels: [value] }),
-		});
-	}
-	const ws = new WebSocket(`ws://127.0.0.1:${PORT}/api/stream-ws`);
-	const initialSnapshot = once(ws, "message");
-	try {
-		const [initial] = await initialSnapshot;
-		expect(JSON.parse(initial.toString())).toMatchObject({
-			type: "channels",
-			channels: [],
-		});
-		const broadcast = new Promise<Record<string, unknown>>((resolve) => {
-			ws.on("message", (data) => {
-				const message = JSON.parse(data.toString());
-				if (message.type === "channels") resolve(message);
-			});
-		});
-		expect((await postChannel(channel)).status).toBe(200);
-		expect((await broadcast).channels).toEqual([
-			expect.objectContaining(channel),
-		]);
-		const legacy = {
-			id: channel.id,
-			name: channel.name,
-			inputs: [],
-			streamIds: [],
-		};
-		expect((await postChannel(legacy)).status).toBe(200);
-		expect((await getJson("/api/host/channels")).channels[0].color).toBe(
-			channel.color,
-		);
-		expect(
-			(await postChannel({ ...channel, color: "url(https://invalid)" })).status,
-		).toBe(400);
-		expect(server.state.channels.get(channel.id)?.color).toBe(channel.color);
-	} finally {
-		ws.terminate();
-		server.state.channels.clear();
-	}
-});
+function postCommand(command: object) {
+	return fetch(`${base}/api/host/channel-command`, {
+		method: "POST",
+		headers: { ...auth, "Content-Type": "application/json" },
+		body: JSON.stringify(command),
+	});
+}
 
-it("broadcasts themes, preserves omitted themes, rejects unknown IDs, and clears themes explicitly", async () => {
-	const channel = { id: "theme", name: "My mix", inputs: [], streamIds: [] };
-	const post = (update: object) =>
-		fetch(`${base}/api/host/channels`, {
-			method: "POST",
-			headers: { ...auth, "Content-Type": "application/json" },
-			body: JSON.stringify({ channels: [{ ...channel, ...update }] }),
-		});
+it("tells listeners about a changed theme and its colour, and refuses an unknown one", async () => {
+	server.state.channels.set("theme", testChannel("theme"));
 	const ws = new WebSocket(`ws://127.0.0.1:${PORT}/api/stream-ws`);
-	const initialSnapshot = once(ws, "message");
 	try {
-		const [initial] = await initialSnapshot;
-		expect(JSON.parse(initial.toString())).toMatchObject({
-			type: "channels",
-			channels: [],
-		});
+		await once(ws, "message");
 		const broadcast = new Promise<Record<string, unknown>>((resolve) => {
 			ws.on("message", (data) => {
 				const message = JSON.parse(data.toString());
 				if (message.type === "channels") resolve(message);
 			});
 		});
-		expect((await post({ theme: "jelly", color: "#3b82f6" })).status).toBe(200);
+		const change = { action: "update", id: "theme", theme: "moon" };
+		expect((await postCommand(change)).status).toBe(200);
 		expect((await broadcast).channels).toEqual([
 			expect.objectContaining({
-				name: "My mix",
-				theme: "jelly",
-				color: getChannelTheme("jelly")?.ink,
+				name: "theme",
+				theme: "moon",
 			}),
 		]);
-		expect((await post({})).status).toBe(200);
-		expect((await getJson("/api/host/channels")).channels[0]).toMatchObject({
-			theme: "jelly",
-			color: getChannelTheme("jelly")?.ink,
-		});
-		for (const theme of ["unknown", "url(https://invalid)", 7, {}]) {
-			expect((await post({ theme })).status).toBe(400);
-		}
-		expect(server.state.channels.get("theme")?.theme).toBe("jelly");
-		expect((await post({ theme: null, color: "#22c55e" })).status).toBe(200);
-		expect((await getJson("/api/host/channels")).channels[0]).toMatchObject({
-			name: "My mix",
-			color: "#22c55e",
-		});
-		expect(server.state.channels.get("theme")?.theme).toBeNull();
-		await fetch(`${base}/api/host/channel-command`, {
-			method: "POST",
-			headers: { ...auth, "content-type": "application/json" },
-			body: JSON.stringify({ action: "initialize" }),
-		});
-		expect(server.state.channels.get("theme")?.theme).toBeNull();
+		expect(
+			(await postCommand({ ...change, theme: "url(https://invalid)" })).status,
+		).toBe(400);
+		expect((await getJson("/api/host/channels")).channels[0].theme).toBe(
+			"moon",
+		);
 	} finally {
 		ws.terminate();
 		server.state.channels.clear();
 	}
 });
 
-it("retains source identities for refresh even while capture is pending", async () => {
-	const inputDetails = [
+it("describes a channel's inputs to the host while their capture is pending", async () => {
+	const inputs = [
 		{ name: "AU Lab - Untitled", streamId: "app_11", pid: 101 },
 		{ name: "AU Lab - Untitled", streamId: "app_22", pid: 202 },
 	];
-	const channel = {
-		id: "restore",
-		name: "Music",
-		inputs: inputDetails.map((input) => input.name),
-		streamIds: inputDetails.map((input) => input.streamId),
-		inputDetails,
-	};
-	const res = await fetch(`${base}/api/host/channels`, {
-		method: "POST",
-		headers: { ...auth, "Content-Type": "application/json" },
-		body: JSON.stringify({ channels: [channel] }),
-	});
-	expect(res.status).toBe(200);
+	server.state.channels.set("restore", { ...testChannel("restore"), inputs });
+
 	const body = await getJson("/api/host/channels");
-	expect(body.channels[0]).toMatchObject(channel);
+
+	expect(body.channels[0]).toMatchObject({
+		inputs: ["AU Lab - Untitled", "AU Lab - Untitled"],
+		streamIds: ["app_11", "app_22"],
+		inputDetails: inputs,
+	});
 	server.state.channels.clear();
 });
 
@@ -279,17 +202,14 @@ it("discovers device pairs, preserves routing, and stops shared capture only aft
 			pid: 1,
 			sourceId: "app_11",
 			streamId: "device_99_3",
-			source: { kind: "device", deviceUID: "interface", firstChannel: 3 },
+			source: {
+				kind: "device" as const,
+				deviceUID: "interface",
+				firstChannel: 3,
+			},
 		};
-		await post("/api/host/channels", {
-			channels: ["one", "two"].map((id) => ({
-				id,
-				name: id,
-				inputs: [input.name],
-				inputDetails: [input],
-				streamIds: [input.streamId],
-			})),
-		});
+		for (const id of ["one", "two"])
+			server.state.channels.set(id, { ...testChannel(id), inputs: [input] });
 		expect(
 			(await getJson("/api/host/channels")).channels[0].inputDetails,
 		).toEqual([input]);
@@ -331,7 +251,9 @@ it("refuses device requests when the capture backend cannot capture devices", as
 	const helper = new WebSocket(`ws://${origin}/api/audio-input?token=${TOKEN}`);
 	try {
 		await once(helper, "open");
-		await vi.waitFor(() => expect(deviceless.state.helperConnected).toBe(true));
+		await vi.waitFor(() =>
+			expect(deviceless.state.recorderConnected).toBe(true),
+		);
 		const response = await fetch(`http://${origin}/api/host/audio-devices`, {
 			headers: auth,
 		});

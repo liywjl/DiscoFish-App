@@ -1,14 +1,20 @@
-# Mac test builds
+# Testing on a Mac
 
-These internal builds require macOS 13 or newer. Packaging checks verify binary
-architectures and deployment targets; test audible capture on your hardware.
+Needs macOS 13 or later. Build on a Mac of the architecture you are testing:
 
-## Local test build
+```sh
+cd electron-app
+arch=$(node -p process.arch)
+pnpm exec electron-forge make --platform=darwin --arch="$arch" --targets=@electron-forge/maker-dmg
+node scripts/verify-mac-architecture.cjs "out/DiscoFish-darwin-$arch/DiscoFish.app" "$arch"
+node scripts/smoke-desktop.cjs "out/DiscoFish-darwin-$arch/DiscoFish.app"
+bash scripts/verify-mac-build.sh out/make/NAME.dmg "$arch" --unsigned-test
+```
 
-Build on a Mac of the matching architecture using the commands below. The DMG
-and packaged app remain on that Mac; no hosted test build or download is
-created. When sharing a test DMG, include the commit ID and a SHA-256 checksum
-and verify the checksum on the receiving Mac.
+- Without signing credentials, the build is only locally signed, so Gatekeeper may reject it.
+- The smoke test keeps the app hidden. It checks startup, host controls and that the helper starts, not real capture.
+- If you share a test DMG, send the commit and its SHA-256 checksum with it.
+- Signed builds are covered in [Making a release](../scripts/release/README.md).
 
 ## Install and test
 
@@ -92,6 +98,14 @@ bash electron-app/scripts/test-device-capture.sh 'BlackHole 2ch' 'BlackHole 16ch
 This sends a test signal through every stereo pair and checks the captured samples.
 Device names can be substituted for other virtual loopback drivers.
 
+## Helper checks
+
+`bash electron-app/scripts/test-capture-registry.sh` compiles and tests the helper's
+list of running captures. It needs only Xcode's command line tools.
+
+For a real capture test, run `node scripts/capture-mac.cjs` from `electron-app`
+with recording permission. It opens a browser window and plays a quiet tone.
+
 ## Send a useful report
 
 Include the build commit, Mac/macOS details, what you did, what you expected,
@@ -104,29 +118,11 @@ If more detail is needed, quit the app and launch its executable from Terminal:
 /Applications/DiscoFish.app/Contents/MacOS/DiscoFish
 ```
 
-Copy only the relevant error lines after reviewing them. Current diagnostic
-output can include window titles and local paths. There is no automatic report
-upload or persistent support-log feature in these builds.
+Copy only the relevant error lines after reviewing them, since output can include
+window titles and local paths. **Report a problem** in the app saves a diagnostic
+file; nothing is uploaded automatically.
 
-## Local builds and production releases
-
-From `electron-app`, build and check on a Mac of the matching architecture:
-
-```sh
-arch=$(node -p process.arch)
-pnpm exec electron-forge make --platform=darwin --arch="$arch" --targets=@electron-forge/maker-dmg
-bash scripts/verify-mac-architecture.sh "out/DiscoFish-darwin-$arch/DiscoFish.app" "$arch"
-node scripts/smoke-mac.cjs "out/DiscoFish-darwin-$arch/DiscoFish.app"
-```
-
-Forge rebuilds the helper and stages production dependencies. The smoke test checks
-packaged startup, host controls and the helper handshake. Test audible capture separately.
-
-Without signing credentials, Forge applies a final ad-hoc signature after bundle
-metadata changes and requires `codesign --verify --deep --strict` to pass. This
-checks integrity, not Developer ID trust or notarization; Gatekeeper may still
-reject the local build. With signing configured, Forge verifies the release
-signature without replacing it. Preserve a failed bundle before rebuilding.
+## Quitting and full screen
 
 For quit failures, capture executable output and try the application's **Quit
 DiscoFish** menu as well as Cmd-Q. The `[quit]` lines distinguish a delivered quit
@@ -141,27 +137,9 @@ node scripts/smoke-desktop.cjs "/path/to/DiscoFish.app" --on-screen --fullscreen
 ```
 
 `--on-screen` shows the window and takes over the screen, which the real macOS
-fullscreen transition needs. Without it, both Mac smoke scripts keep the app
-hidden and fullscreen stays inside the page.
+full screen change needs. Without it, the app stays hidden and full screen stays
+inside the page.
 
-The standard check exits fullscreen before changing layout size. The stress
-check resizes during fullscreen and immediately closes/reopens the display.
-Reports identify the scenario, bounded steps and fullscreen API/event trace;
-keep failures from both. API-driven exit does not establish native Escape input.
-Harness-only updates can use an existing package if its app revision is recorded
-separately from the harness revision.
-
-Verify a test DMG with:
-
-```sh
-bash scripts/verify-mac-build.sh out/make/DiscoFish.dmg x64 --unsigned-test
-```
-
-Use the actual generated filename. Omit `--unsigned-test` for production checks:
-that requires valid code signing and Gatekeeper acceptance. Automatic release
-builds are disabled; build on a Mac with signing credentials, then upload and
-register the verified installers manually. These artifacts do not change the
-public download site.
-
-For a repeatable capture test, from electron-app run
-`node scripts/capture-mac.cjs` in an interactive session with recording permission.
+The standard check leaves full screen before changing size. The stress check
+resizes during full screen, then closes and reopens the display. Keep the reports
+from both. Neither tests the real Escape key.

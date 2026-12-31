@@ -8,21 +8,14 @@ import {
 } from "./audio-output-graph";
 import { bindMediaSession } from "./media-session";
 import { createPcmCollector } from "./pcm-collector";
-import { type PcmFormat, readInterleavedPcm } from "./pcm-playback";
 import {
-	createRecoveryTracker,
-	DEFAULT_TARGET_DELAY_SECONDS,
-	getQueuedBufferSeconds,
-	type RecoveryEvent,
-} from "./playback-buffer";
-import {
-	type AudioQualityMetrics,
-	createPlaybackHealth,
-	hasVisibleQualityChange,
-	INITIAL_QUALITY_METRICS,
-	LINK_STALL_WARNING_MS,
-} from "./playback-health";
+	getQueuedSeconds,
+	type PcmFormat,
+	readInterleavedPcm,
+} from "./pcm-playback";
+import { createPlaybackHealth, LINK_STALL_WARNING_MS } from "./playback-health";
 import type { PlaybackSyncState } from "./playback-sync-state";
+import { createRecoveryTracker } from "./recovery-tracker";
 import {
 	createSourceScheduler,
 	type SourceScheduler,
@@ -36,9 +29,9 @@ import {
 	createChunkAccumulator,
 	type TimelineChunk,
 } from "./timeline-chunk-accumulator";
+import { TARGET_DELAY_SECONDS } from "./timeline-plan";
 import { createTimelineSync } from "./timeline-sync";
 
-const TARGET_DELAY_SECONDS = DEFAULT_TARGET_DELAY_SECONDS;
 // Audio waiting for a full chunk plays once packets stop for this long. Waiting for
 // the next packet could be too late: it may not come until the host's app next plays.
 const PENDING_AUDIO_FLUSH_MS = 200;
@@ -47,7 +40,6 @@ const UNTIMED_FLUSH_THRESHOLD_FRAMES = 480; // ~10ms at 48kHz - small enough for
 const UNTIMED_LEAD_SECONDS = 0.02;
 const OUTPUT_STOPPED_GRACE_MS = 2000;
 const UNDERRUN_TOLERANCE_SECONDS = 0.05;
-const QUALITY_REPORT_INTERVAL_PACKETS = 20;
 const PACKET_LOG_INTERVAL = 50;
 const OUTPUT_VOLUME = 0.8;
 // Packets from a host on a large audio buffer can reach a listener on one at the
@@ -56,9 +48,8 @@ const OUTPUT_VOLUME = 0.8;
 // over the whole period.
 const CONTEXT_CLOCK_SAMPLE_MS = 10;
 
-interface PlaybackSnapshot {
+export interface PlaybackSnapshot {
 	isPlaying: boolean;
-	quality: AudioQualityMetrics;
 	sync: AudioSyncMetrics;
 }
 
@@ -137,7 +128,6 @@ export function createPlaybackEngine({
 	let outputStoppedAtMs: number | null = null;
 	let snapshot: PlaybackSnapshot = {
 		isPlaying,
-		quality: INITIAL_QUALITY_METRICS,
 		sync: createInitialSyncMetrics(),
 	};
 
@@ -152,12 +142,6 @@ export function createPlaybackEngine({
 		isTimelineCalibrated: () => clockEstimate !== null,
 		publish: (metrics) => publish({ sync: metrics }),
 	});
-
-	function publishQuality() {
-		const quality = health.qualityMetrics();
-		if (!hasVisibleQualityChange(snapshot.quality, quality)) return;
-		publish({ quality });
-	}
 
 	function ensureOutput(): ActiveOutput {
 		if (active) {
@@ -221,7 +205,6 @@ export function createPlaybackEngine({
 	function resync() {
 		clearPlayback({ fadeOut: true, keepRecoveryHistory: false });
 		health.reset();
-		publishQuality();
 		sync.transition({ type: "resync" }, 0);
 	}
 
@@ -231,8 +214,8 @@ export function createPlaybackEngine({
 		sync.transition({ type: "recover" }, 0);
 	}
 
-	function recordRecoverableFailure(type: RecoveryEvent["type"]) {
-		if (!recovery.recordFailure(type, performance.now())) return false;
+	function recordRecoverableFailure() {
+		if (!recovery.recordFailure(performance.now())) return false;
 		recoverAutomatically();
 		return true;
 	}
@@ -279,13 +262,6 @@ export function createPlaybackEngine({
 		);
 	}
 
-	function recordPacketHealth(frames: number) {
-		health.recordPacket(frames / format.sampleRate, performance.now());
-		if (health.packetsReceived % QUALITY_REPORT_INTERVAL_PACKETS === 0) {
-			publishQuality();
-		}
-	}
-
 	function handleUnderrun(currentTime: number) {
 		const hasFallenBehind =
 			nextPlayTime > 0 &&
@@ -295,11 +271,11 @@ export function createPlaybackEngine({
 		nextPlayTime = 0;
 		health.recordUnderrun();
 		sync.transition({ type: "recover" });
-		return recordRecoverableFailure("underrun");
+		return recordRecoverableFailure();
 	}
 
 	function queuedAudioSeconds(currentTime: number, pendingSampleCount: number) {
-		return getQueuedBufferSeconds(
+		return getQueuedSeconds(
 			currentTime,
 			nextPlayTime,
 			pendingSampleCount,
@@ -357,7 +333,7 @@ export function createPlaybackEngine({
 		health.recordLateChunk();
 		scheduleEndOfStallWarning();
 		sync.transition({ type: "recover" });
-		return recordRecoverableFailure("timeline_miss") ? "reset" : "dropped";
+		return recordRecoverableFailure() ? "reset" : "dropped";
 	}
 
 	function scheduleTimelineChunk(
@@ -488,7 +464,7 @@ export function createPlaybackEngine({
 
 		const frames = samples.length / format.channels;
 		logPacketProgress(frames, active.graph.ctx);
-		recordPacketHealth(frames);
+		health.recordPacket(frames / format.sampleRate, performance.now());
 		if (handleUnderrun(active.graph.ctx.currentTime)) return;
 
 		if (timeline && clockEstimate) {

@@ -5,7 +5,7 @@ import {
 	needsAudioRepair,
 	recordingAction,
 	waitingHint,
-} from "./recording-setup";
+} from "./recording-action";
 import { SystemSettingsExample } from "./SystemSettingsExample";
 
 export function RecordingAccessPanel({

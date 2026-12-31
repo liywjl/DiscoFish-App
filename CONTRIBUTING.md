@@ -53,7 +53,7 @@ the approach:
 | Job | Start at |
 | --- | --- |
 | Keep Android playing in the background | [`mobile-app`](mobile-app/README.md#known-v1-limitations) |
-| Share a single app on Windows | [`recorders/windows.ts`](electron-app/src/main/recorders/windows.ts) and [`windows-loopback-capture.ts`](electron-app/src/renderer/host/inputs/windows-loopback-capture.ts) |
+| Share a single app on Windows | [`windows-recorder.ts`](electron-app/src/main/recorders/windows-recorder.ts) and [`windows-loopback-capture.ts`](electron-app/src/renderer/host/inputs/windows-loopback-capture.ts) |
 | Flatpak, AppImage or `.deb` for Linux, and ARM builds | [`forge.config.ts`](electron-app/forge.config.ts) |
 | Several channels from the terminal host | [`cli-host.ts`](electron-app/src/main/cli/cli-host.ts) |
 | Translations, which have no support yet | [`src/renderer`](electron-app/src/renderer) |
@@ -84,7 +84,7 @@ before you push:
 | --- | --- |
 | Anything | `pnpm check` |
 | `electron-app` | `pnpm --filter ./electron-app test` |
-| `mobile-app` | `pnpm --filter ./mobile-app run test:backend` |
+| `mobile-app` | `pnpm --filter ./mobile-app test` |
 | `packages/protocol` | `pnpm --filter ./packages/protocol test`, then the two rows above |
 | `transport/iroh` | `pnpm --filter ./transport/iroh test` |
 
@@ -97,16 +97,20 @@ before you push:
 - When a structure check fails, simplify the code. The exceptions in `.fallowrc.json` are
   older code waiting for a cleanup: remove them as you go, and don't add more.
 - To run `pnpm check` before every push: `git config core.hooksPath scripts/git-hooks`
-- To run one test: `pnpm --filter ./electron-app exec vitest run src/main/recorders/swift-recorder.test.ts`
+- To run one test: `pnpm --filter ./electron-app exec vitest run src/main/recorders/mac-recorder.test.ts`
 
 For changes to pages or playback, also run the end-to-end tests. They start the
-desktop app, so quit DiscoFish first:
+desktop app hidden, so quit DiscoFish first:
 
 ```sh
 pnpm --filter ./electron-app run build
 pnpm --filter ./electron-app exec playwright install chromium
 pnpm --filter ./electron-app run test:e2e
 ```
+
+- Add a file name to run one: `pnpm --filter ./electron-app run test:e2e api.spec.ts`
+- `test:e2e:headed` shows the browser.
+- These tests don't capture real audio. See [Mac testing](electron-app/TESTING-MAC.md).
 
 ## Open a pull request
 
@@ -132,9 +136,9 @@ changed:
 
 ## More guides
 
-- Testing: [desktop](electron-app/TESTING.md), [Mac](electron-app/TESTING-MAC.md), [Linux](electron-app/LINUX.md), [Windows](electron-app/WINDOWS.md)
+- Platform guides: [Mac](electron-app/TESTING-MAC.md), [Linux](electron-app/LINUX.md), [Windows](electron-app/WINDOWS.md)
 - Reproducing a fault: [local verification lab](scripts/verification/README.md)
 - Speed and load: [performance baseline](scripts/performance/README.md), [listener capacity](scripts/capacity/README.md)
 - Controlling a running app: [command line and MCP](electron-app/AUTOMATION.md)
 - Internet transport preview: [Iroh](transport/iroh/README.md)
-- Releases, built and checked by maintainers: [release checks](electron-app/RELEASING.md), [release scripts](scripts/release/README.md)
+- [Making a release](scripts/release/README.md), for maintainers

@@ -6,7 +6,7 @@ export type StreamEvent =
 	| { type: "open" }
 	| { type: "control"; message: ControlMessage }
 	| { type: "clock_sample"; sample: ClockSyncSample }
-	| { type: "audio"; audio: ArrayBuffer; metadata?: TimelineAudioMetadata }
+	| { type: "audio"; audio: ArrayBuffer; metadata: TimelineAudioMetadata }
 	| { type: "codec_failed"; reason: string }
 	| { type: "closed"; code: number }
 	| { type: "error" }

@@ -45,7 +45,7 @@ export function telemetryRoutes({
 		for (const channel of state.channels.values()) {
 			levels[channel.id] = Math.max(
 				0,
-				...channel.streamIds.map((streamId) => streamLevels[streamId] || 0),
+				...channel.inputs.map(({ streamId }) => streamLevels[streamId] || 0),
 			);
 		}
 		return levels;
@@ -85,7 +85,7 @@ export function telemetryRoutes({
 			...metrics.snapshot(),
 			users: { count: clients.length, clients },
 			resources: resources(),
-			helperConnected: state.helperConnected,
+			helperConnected: state.recorderConnected,
 		};
 		res.json(payload);
 	});

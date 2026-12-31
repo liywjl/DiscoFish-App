@@ -1,7 +1,7 @@
 import { createDiagnostics } from "@discofish/protocol";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useListenerReport } from "../../../mobile-app/lib/listener-report";
+import { useListenerReport } from "../../../mobile-app/hooks/useListenerReport";
 
 afterEach(() => vi.useRealTimers());
 

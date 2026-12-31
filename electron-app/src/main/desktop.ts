@@ -8,8 +8,9 @@ import { loopbackOrigin } from "../shared/loopback";
 import { DEFAULT_HOST_PORT, VITE_DEV_PORT } from "../shared/ports";
 import { registerAutomation } from "./automation/setup";
 import { createHostRuntime, type HostRuntime } from "./host-runtime";
-import { type CaptureBackend, createCaptureBackend } from "./recorders";
-import { resolveSwiftHelperPath } from "./recorders/swift-recorder";
+import { createRecorder, type Recorder } from "./recorders";
+import { resolveMacRecorderPath } from "./recorders/mac-recorder";
+import { allowWindowsLoopbackCapture } from "./recorders/windows-recorder";
 import { isInBackground } from "./window/background-mode";
 import { registerControlTokenIpc } from "./window/control-token-ipc";
 import { createHostIpc } from "./window/host-ipc";
@@ -66,25 +67,25 @@ let hostReady = false;
 let isQuitting = false;
 const keepsRunningWithoutWindows = process.platform === "darwin";
 
-function createDesktopCapture(): CaptureBackend {
-	const capture = createCaptureBackend({
+function createDesktopRecorder(): Recorder {
+	const recorder = createRecorder({
 		serverPort: SERVER_PORT,
 		controlToken: CONTROL_TOKEN,
 		defaultHelperPath: () =>
-			resolveSwiftHelperPath({
+			resolveMacRecorderPath({
 				appPath: app.getAppPath(),
 				resourcesPath: process.resourcesPath,
 				isPackaged: app.isPackaged,
 			}),
 	});
-	capture.on("error", () => diagnostics.record("helper.failure"));
-	capture.on("restarting", (attempt, delayMs) => {
+	recorder.on("error", () => diagnostics.record("helper.failure"));
+	recorder.on("restarting", (attempt, delayMs) => {
 		diagnostics.record("helper.restarting", { attempt, delayMs });
 		console.log(
 			`[main] capture helper restarting (attempt ${attempt}, delay ${delayMs}ms)`,
 		);
 	});
-	return capture;
+	return recorder;
 }
 
 function setDockIcon() {
@@ -104,8 +105,8 @@ async function bootstrap() {
 
 	// Set CSP headers before any window is created
 	setContentSecurityPolicy();
-	const capture = createDesktopCapture();
-	capture.prepareDesktopSession();
+	const recorder = createDesktopRecorder();
+	if (process.platform === "win32") allowWindowsLoopbackCapture();
 	setDockIcon();
 
 	runtime = createHostRuntime({
@@ -113,7 +114,7 @@ async function bootstrap() {
 		port: SERVER_PORT,
 		controlToken: CONTROL_TOKEN,
 		configDirectory: app.getPath("userData"),
-		capture,
+		recorder,
 		p2p: true,
 		iroh: {
 			executable: resolveIrohBinary(app.getAppPath(), {
@@ -122,7 +123,7 @@ async function bootstrap() {
 			}),
 		},
 		devOrigins: DEV_ORIGINS,
-		onCaptureRequested: () => diagnostics.record("helper.requested"),
+		onRecorderNeeded: () => diagnostics.record("helper.requested"),
 		onError: (code, message) => {
 			console.error(`[main] ${code}:`, message);
 			runtime?.server.broadcastError(code, message);
@@ -135,7 +136,7 @@ async function bootstrap() {
 		hostIpc,
 		port: SERVER_PORT,
 		controlToken: CONTROL_TOKEN,
-		sourceKinds: capture.capabilities.sourceKinds,
+		sourceKinds: recorder.capabilities.sourceKinds,
 	});
 
 	// If P2P mode was on when the app last quit, come back up announced on the

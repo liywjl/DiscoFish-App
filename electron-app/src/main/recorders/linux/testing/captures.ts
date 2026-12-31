@@ -5,7 +5,7 @@ import { LinuxCaptures } from "../captures";
 import * as installedApps from "../installed-apps";
 import * as pipewire from "../pipewire";
 import * as processes from "../processes";
-import * as recorder from "../recorder";
+import * as recorder from "../pw-record";
 import * as runningApps from "../running-apps";
 
 export type FakeRecorder = {
@@ -28,7 +28,7 @@ export function createCaptures() {
 
 export function fakeRecorders(): FakeRecorder[] {
 	const recorders: FakeRecorder[] = [];
-	vi.spyOn(recorder, "startRecorder").mockImplementation(
+	vi.spyOn(recorder, "startPwRecord").mockImplementation(
 		({ serial, onAudio }) => {
 			let hasReceivedAudio = false;
 			const fake: FakeRecorder = {

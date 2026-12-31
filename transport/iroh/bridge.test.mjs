@@ -10,8 +10,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { HelperFrameKind } from "@discofish/protocol";
 import { OpusDecoder } from "opus-decoder";
 import WebSocket from "ws";
-import { startBridge } from "../../mobile-app/backend/bridge.mjs";
-import { IrohBridge } from "./adapter.mjs";
+import { startBridge } from "../../mobile-app/worklet/bridge.mjs";
+import { IrohDevProcess } from "./adapter.mjs";
 
 const require = createRequire(import.meta.url);
 const {
@@ -84,8 +84,7 @@ test("Iroh and installed-mobile HyperDHT bridge share unchanged HTTP/audio and a
 	server.state.channels.set("test", {
 		id: "test",
 		name: "Test",
-		inputs: ["app_1"],
-		streamIds: ["app_1"],
+		inputs: [{ name: "Test", pid: 1, streamId: "app_1" }],
 		clients: new Set(),
 	});
 	const samples = Buffer.alloc(8 + 960 * 2 * 4);
@@ -119,8 +118,8 @@ test("Iroh and installed-mobile HyperDHT bridge share unchanged HTTP/audio and a
 		createDht: () => testnet.createNode({ firewalled: false }),
 	});
 	t.after(() => legacy.close());
-	const host = new IrohBridge();
-	const clients = new IrohBridge();
+	const host = new IrohDevProcess();
+	const clients = new IrohDevProcess();
 	t.after(() => clients.close());
 	t.after(() => host.close());
 	const relayOnly = process.env.DISCOFISH_TEST_RELAY === "1";
@@ -177,8 +176,8 @@ test("invalid tickets are rejected and EOF closes active streams without an orph
 	echo.listen(0, "127.0.0.1");
 	await once(echo, "listening");
 	t.after(() => new Promise((resolve) => echo.close(resolve)));
-	const host = new IrohBridge();
-	const clients = new IrohBridge();
+	const host = new IrohDevProcess();
+	const clients = new IrohDevProcess();
 	t.after(() => host.close());
 	t.after(() => clients.close());
 	await assert.rejects(clients.client("bad"), /version/);
@@ -207,20 +206,20 @@ test("invalid tickets are rejected and EOF closes active streams without an orph
 test("oversized private commands close the owner process", {
 	timeout: 10000,
 }, async () => {
-	const bridge = new IrohBridge();
-	bridge.child.stdin.write("x".repeat(65537));
-	await bridge.exited;
-	assert.equal(bridge.child.exitCode, 0);
-	await assert.rejects(bridge.request("stats"), /closed/);
+	const sidecar = new IrohDevProcess();
+	sidecar.child.stdin.write("x".repeat(65537));
+	await sidecar.exited;
+	assert.equal(sidecar.child.exitCode, 0);
+	await assert.rejects(sidecar.request("stats"), /closed/);
 });
 
 test("unexpected sidecar exit rejects its owner requests", {
 	timeout: 10000,
 }, async () => {
-	const bridge = new IrohBridge();
-	await bridge.request("stats");
-	bridge.child.kill("SIGKILL");
-	await bridge.exited;
-	await assert.rejects(bridge.request("stats"), /closed/);
-	await bridge.close();
+	const sidecar = new IrohDevProcess();
+	await sidecar.request("stats");
+	sidecar.child.kill("SIGKILL");
+	await sidecar.exited;
+	await assert.rejects(sidecar.request("stats"), /closed/);
+	await sidecar.close();
 });

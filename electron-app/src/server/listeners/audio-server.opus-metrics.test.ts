@@ -11,6 +11,7 @@ import * as frequencyAnalysis from "../audio/audio-fft";
 import { TimelineOpusEncoder } from "../audio/opus-encoder";
 import { createAudioServer } from "../audio-server";
 import type { ServerApi } from "../server-state";
+import { testChannel } from "../testing/channel";
 
 const TOKEN = "opus-metrics-test";
 let server: ServerApi;
@@ -48,19 +49,19 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 });
 
-async function updateChannels(ids: string[], streamIds = ["app_1"]) {
-	const response = await fetch(`http://127.0.0.1:${port}/api/host/channels`, {
-		method: "POST",
-		headers: { "x-control-token": TOKEN, "Content-Type": "application/json" },
-		body: JSON.stringify({
-			channels: ids.map((id) => ({
-				id,
-				name: id,
-				inputs: streamIds,
-				streamIds,
-			})),
-		}),
-	});
+function addChannel(id: string, streamIds = ["app_1"]) {
+	server.state.channels.set(id, testChannel(id, streamIds));
+}
+
+async function changeChannel(command: object) {
+	const response = await fetch(
+		`http://127.0.0.1:${port}/api/host/channel-command`,
+		{
+			method: "POST",
+			headers: { "x-control-token": TOKEN, "Content-Type": "application/json" },
+			body: JSON.stringify(command),
+		},
+	);
 	expect(response.status).toBe(200);
 }
 
@@ -123,7 +124,7 @@ async function readMetrics() {
 }
 
 it("measures one actual encode per timeline and reports the rolling maximum", async () => {
-	await updateChannels(["music"]);
+	addChannel("music");
 	const opusListeners = await Promise.all([
 		connectListener(),
 		connectListener(),
@@ -158,7 +159,7 @@ it("measures one actual encode per timeline and reports the rolling maximum", as
 });
 
 it("does not report PCM forwarding as Opus encoding", async () => {
-	await updateChannels(["music"]);
+	addChannel("music");
 	const listener = await connectListener();
 	await subscribe(listener, "music", false);
 	const encode = vi.spyOn(TimelineOpusEncoder.prototype, "encodePacket");
@@ -176,19 +177,19 @@ it("releases deleted channel encoders and retains encoders for unchanged channel
 	const destroy = vi.spyOn(TimelineOpusEncoder.prototype, "destroy");
 	for (let index = 0; index < 3; index++) {
 		const id = `music-${index}`;
-		await updateChannels([id]);
+		addChannel(id);
 		await subscribe(listener, id);
 		await sendAudio([listener]);
-		await updateChannels([id]);
+		await changeChannel({ action: "update", id, name: "Renamed" });
 		expect(destroy).toHaveBeenCalledTimes(index);
-		await updateChannels([]);
+		await changeChannel({ action: "remove", id });
 		expect(destroy).toHaveBeenCalledTimes(index + 1);
 		expect((await readMetrics()).resources.timelineCounters).toBe(0);
 	}
 });
 
 it("forwards audio without FFT work until meters are read and releases meters on disconnect", async () => {
-	await updateChannels(["music"]);
+	addChannel("music");
 	const listener = await connectListener();
 	await subscribe(listener, "music", false);
 	const analyze = vi.spyOn(frequencyAnalysis, "computeFrequencyBands");
@@ -212,7 +213,7 @@ it("forwards audio without FFT work until meters are read and releases meters on
 	const closed = once(helper, "close");
 	helper.close();
 	await closed;
-	await vi.waitFor(() => expect(server.state.helperConnected).toBe(false));
+	await vi.waitFor(() => expect(server.state.recorderConnected).toBe(false));
 	expect((await readMetrics()).resources).toMatchObject({
 		audioLevelStreams: 0,
 	});
@@ -228,7 +229,7 @@ it("delivers 20 ms mixed packets to existing Opus and legacy PCM listeners", asy
 		}),
 	);
 	await vi.waitFor(() => expect(server.state.streams.has("app_2")).toBe(true));
-	await updateChannels(["mix"], ["app_1", "app_2"]);
+	addChannel("mix", ["app_1", "app_2"]);
 	const opus = await connectListener();
 	const pcm = await connectListener();
 	await subscribe(opus, "mix");

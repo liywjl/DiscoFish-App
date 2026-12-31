@@ -16,11 +16,7 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 	const blocked = permissions?.blocked ?? false;
 	const refreshKey = permissions?.refreshKey ?? 0;
 	const reportError = permissions?.reportError;
-	const {
-		availableApps,
-		isLoadingInputs,
-		refreshApps: refreshInputs,
-	} = useAvailableApps({
+	const { availableApps, isLoadingApps, refreshApps } = useAvailableApps({
 		blocked,
 		refreshKey,
 		reportError,
@@ -31,47 +27,41 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 		error,
 		dismissError,
 		listenerCount,
-		availableInputOptions,
+		appOptions,
 		isLoadingChannels,
 		addChannel,
 		ensureChannel,
 		removeChannel,
 		renameChannel,
 		setChannelTheme,
-		addInput: addAppInput,
+		addInput: startInput,
 		removeInput,
 		setInputDevice,
 		addMicrophone,
 	} = useChannels(availableApps);
 
 	const addInput = useCallback(
-		async (channelId: string, sourceId: string) => {
+		async (channelId: string, appId: string) => {
 			if (blocked) return;
 			try {
-				await addAppInput(channelId, sourceId);
+				await startInput(channelId, appId);
 			} catch (failure) {
 				reportError?.(
 					errorMessage(failure, "Could not start capture. Try again."),
 				);
 			}
 		},
-		[blocked, addAppInput, reportError],
+		[blocked, startInput, reportError],
 	);
 
 	const state = useMemo<ChannelsState>(
 		() => ({
 			channels,
 			listenerCount,
-			availableInputOptions,
-			isLoadingInputs: isLoadingInputs || isLoadingChannels,
+			appOptions,
+			isLoadingApps: isLoadingApps || isLoadingChannels,
 		}),
-		[
-			channels,
-			listenerCount,
-			availableInputOptions,
-			isLoadingInputs,
-			isLoadingChannels,
-		],
+		[channels, listenerCount, appOptions, isLoadingApps, isLoadingChannels],
 	);
 
 	const actions = useMemo<ChannelActions>(
@@ -81,7 +71,7 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 			removeChannel,
 			renameChannel,
 			setChannelTheme,
-			refreshInputs,
+			refreshApps,
 			addInput,
 			removeInput,
 			setInputDevice,
@@ -93,7 +83,7 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 			removeChannel,
 			renameChannel,
 			setChannelTheme,
-			refreshInputs,
+			refreshApps,
 			addInput,
 			removeInput,
 			setInputDevice,

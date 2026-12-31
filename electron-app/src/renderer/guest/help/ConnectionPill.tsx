@@ -1,5 +1,5 @@
 import type { ConnectionStatus } from "../connection/listener-connection";
-import type { AudioQualityMetrics } from "../playback/useAudioPlayer";
+import type { ConnectionQuality } from "../playback/playback-health";
 
 type ConnectionLevel = "ok" | "warn" | "alert" | "idle";
 
@@ -12,7 +12,7 @@ interface ConnectionState {
 interface ConnectionPillProps {
 	status: ConnectionStatus;
 	isPlaying: boolean;
-	quality: AudioQualityMetrics;
+	connectionQuality: ConnectionQuality;
 }
 
 const LEVEL_STYLES: Record<
@@ -44,7 +44,7 @@ const LEVEL_STYLES: Record<
 function assessConnection({
 	status,
 	isPlaying,
-	quality,
+	connectionQuality,
 }: ConnectionPillProps): ConnectionState {
 	if (status === "connecting")
 		return {
@@ -58,14 +58,14 @@ function assessConnection({
 			label: "Ready",
 			message: "Tap play to start listening.",
 		};
-	if (quality.quality === "critical")
+	if (connectionQuality === "critical")
 		return {
 			level: "alert",
 			label: "Poor connection",
 			message:
 				"Audio may stutter. Check your connection and ask the host to check theirs.",
 		};
-	if (quality.quality === "warning")
+	if (connectionQuality === "warning")
 		return {
 			level: "warn",
 			label: "Some latency",

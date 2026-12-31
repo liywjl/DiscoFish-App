@@ -1,37 +1,18 @@
-import {
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import type {
 	CapturePermissionStatus,
 	SettingsDestination,
 } from "../../../shared/permissions";
 import { getHostBridge } from "../../server-api/host-api";
 import { errorMessage } from "../requests/read-error";
-import { usePolling } from "../requests/usePolling";
 import { type SystemInfo, useSystemInfo } from "../requests/useSystemInfo";
-import {
-	fetchPermissionStatus,
-	sameStatus,
-	unavailableStatus,
-} from "./permissions-api";
 import {
 	PermissionsContext,
 	type PermissionsState,
 } from "./permissions-context";
-import {
-	readRecordingRequested,
-	rememberRecordingRequested,
-} from "./recording-requested-storage";
+import { useRecordingCheck } from "./useRecordingCheck";
 
-const PERMISSION_POLL_MS = 4000;
 const FIRST_MACOS_WITH_SYSTEM_AUDIO_RECORDING = 14;
-
-type CheckReason = "poll" | "manual" | "request";
 
 function recordingSettingsTitle(info: SystemInfo | null) {
 	const olderMacOS =
@@ -46,106 +27,28 @@ function isBlocked(checking: boolean, status: CapturePermissionStatus) {
 }
 
 export function PermissionsProvider({ children }: { children: ReactNode }) {
-	const [status, setStatus] = useState<CapturePermissionStatus>(() =>
-		unavailableStatus(),
-	);
-	const [checking, setChecking] = useState(true);
-	const [busy, setBusy] = useState(false);
-	const [requested, setRequested] = useState(readRecordingRequested);
 	const [settingsOpened, setSettingsOpened] = useState(false);
 	const [issue, setIssue] = useState<string | null>(null);
-	const [refreshKey, setRefreshKey] = useState(0);
 	const [setupOpen, setSetupOpen] = useState(true);
 	const systemInfo = useSystemInfo();
-	const lastRecording = useRef<string | null>(null);
-	const inFlight = useRef<Promise<void> | null>(null);
-	const actionPending = useRef(false);
-	const mounted = useRef(true);
 
-	useEffect(() => {
-		mounted.current = true;
-		return () => {
-			mounted.current = false;
-		};
-	}, []);
+	const showSetup = useCallback(() => setSetupOpen(true), []);
+	const closeSetup = useCallback(() => setSetupOpen(false), []);
+	const clearIssue = useCallback(() => setIssue(null), []);
 
-	const showStatus = useCallback((next: CapturePermissionStatus) => {
-		setStatus((previous) => (sameStatus(previous, next) ? previous : next));
-	}, []);
-
-	const applyReading = useCallback(
-		(next: CapturePermissionStatus) => {
-			if (next.recording === "missing" && lastRecording.current === "granted")
-				setSetupOpen(true);
-			lastRecording.current = next.recording;
-			showStatus(next);
-		},
-		[showStatus],
-	);
-
-	const runCheck = useCallback(
-		async (reason: CheckReason) => {
-			try {
-				const reading = await fetchPermissionStatus({
-					request: reason === "request",
-				});
-				if (!mounted.current) return;
-				applyReading(reading.status);
-				if (reason === "poll") return;
-				if (reason === "request" && reading.ok) {
-					setRequested(true);
-					rememberRecordingRequested();
-				}
-				setIssue(null);
-				setRefreshKey((key) => key + 1);
-			} catch (error) {
-				if (mounted.current)
-					showStatus(
-						unavailableStatus(
-							errorMessage(error, "Could not check recording access."),
-						),
-					);
-			}
-		},
-		[applyReading, showStatus],
-	);
-
-	const check = useCallback(
-		function check({ reason }: { reason: CheckReason }): Promise<void> {
-			if (!mounted.current) return Promise.resolve();
-			const running = inFlight.current;
-			if (running && reason === "poll") return running;
-			if (running) return running.then(() => check({ reason }));
-			const pending = runCheck(reason).finally(() => {
-				inFlight.current = null;
-				if (mounted.current) setChecking(false);
-			});
-			inFlight.current = pending;
-			return pending;
-		},
-		[runCheck],
-	);
-
-	usePolling(() => check({ reason: "poll" }), {
-		intervalMs: PERMISSION_POLL_MS,
-		pauseWhenHidden: true,
-		refreshOnFocus: true,
+	const {
+		status,
+		checking,
+		busy,
+		requested,
+		refreshKey,
+		recheck,
+		refresh,
+		request,
+	} = useRecordingCheck({
+		onAccessRevoked: showSetup,
+		onUserCheck: clearIssue,
 	});
-
-	const runCheckAction = useCallback(
-		async (reason: CheckReason) => {
-			if (actionPending.current) return;
-			actionPending.current = true;
-			setBusy(true);
-			try {
-				await check({ reason });
-			} finally {
-				actionPending.current = false;
-				if (mounted.current) setBusy(false);
-			}
-		},
-		[check],
-	);
 
 	const openSettings = useCallback(async (destination: SettingsDestination) => {
 		try {
@@ -179,16 +82,9 @@ export function PermissionsProvider({ children }: { children: ReactNode }) {
 			if (!status.supported) return;
 			setIssue(message);
 			setSetupOpen(true);
-			void check({ reason: "poll" });
+			void recheck();
 		},
-		[check, status.supported],
-	);
-	const showSetup = useCallback(() => setSetupOpen(true), []);
-	const closeSetup = useCallback(() => setSetupOpen(false), []);
-	const refresh = useCallback(() => runCheckAction("manual"), [runCheckAction]);
-	const request = useCallback(
-		() => runCheckAction("request"),
-		[runCheckAction],
+		[recheck, status.supported],
 	);
 
 	const value = useMemo<PermissionsState>(

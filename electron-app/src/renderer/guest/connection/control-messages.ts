@@ -1,0 +1,66 @@
+import type { ControlMessage } from "../../../shared/listener-messages";
+
+type ControlMessageType = ControlMessage["type"];
+type JsonObject = Record<string, unknown>;
+
+function isJsonObject(value: unknown): value is JsonObject {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+	return typeof value === "number" && Number.isFinite(value);
+}
+
+function isOptionalString(value: unknown) {
+	return value === undefined || typeof value === "string";
+}
+
+function isServerConfig(value: unknown) {
+	return (
+		isJsonObject(value) &&
+		isFiniteNumber(value.sampleRate) &&
+		isFiniteNumber(value.channels)
+	);
+}
+
+const CONTROL_MESSAGE_VALIDATORS: Record<
+	ControlMessageType,
+	(message: JsonObject) => boolean
+> = {
+	listener_settings: (message) => typeof message.animatedThemes === "boolean",
+	channels: (message) =>
+		Array.isArray(message.channels) &&
+		(message.config === undefined || isServerConfig(message.config)),
+	subscribed: (message) =>
+		typeof message.channelId === "string" &&
+		typeof message.channelName === "string" &&
+		isOptionalString(message.codec),
+	debug_tone_started: (message) => typeof message.label === "string",
+	debug_tone_ended: () => true,
+	clock_sync_request: (message) => isFiniteNumber(message.clientTimeMs),
+	clock_sync_response: (message) =>
+		isFiniteNumber(message.clientTimeMs) &&
+		isFiniteNumber(message.serverTimeMs),
+	server_error: (message) =>
+		typeof message.code === "string" &&
+		typeof message.message === "string" &&
+		isOptionalString(message.channelId),
+};
+
+function isControlMessageType(type: unknown): type is ControlMessageType {
+	return (
+		typeof type === "string" && Object.hasOwn(CONTROL_MESSAGE_VALIDATORS, type)
+	);
+}
+
+export function parseControlMessage(data: string): ControlMessage | null {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(data);
+	} catch {
+		return null;
+	}
+	if (!isJsonObject(parsed) || !isControlMessageType(parsed.type)) return null;
+	const isValid = CONTROL_MESSAGE_VALIDATORS[parsed.type](parsed);
+	return isValid ? (parsed as ControlMessage) : null;
+}

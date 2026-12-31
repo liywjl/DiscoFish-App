@@ -33,7 +33,7 @@ On another computer, build the same checkout and save the copied ticket in a pri
 pnpm listen:iroh --ticket-file /path/to/ticket.txt --network direct
 ```
 
-Open the returned local URL. For Internet hosts, use `--network internet`; `--relay-only` forces the relay path for qualification. Stop the bridge with Ctrl+C. This client is a desktop/terminal bridge, not a native mobile integration.
+Open the returned local URL. For Internet hosts, use `--network internet`; `--relay-only` forces the relay path for qualification. Stop the client with Ctrl+C. This is a desktop/terminal client, not a native mobile integration.
 
 ## Identity and compatibility
 
@@ -53,10 +53,9 @@ node --test transport/iroh/bridge.test.mjs transport/iroh/migration.test.mjs tra
 DISCOFISH_TEST_RELAY=1 node --test transport/iroh/migration.test.mjs
 pnpm --filter ./electron-app run package
 DISCOFISH_SMOKE_IROH=1 node electron-app/scripts/smoke-desktop.cjs electron-app/out/DiscoFish-linux-x64
-node transport/iroh/capacity.mjs /absolute/path/to/baseline-checkout
 ```
 
-The relay test makes one small request through the default public relay service; capacity tests use private loopback networking. Build the baseline's main process first. The 600-listener runner changes only the baseline's in-memory admission constant from 512 to 600, records that override, and uses the same six-channel/18-input generator for both transports. It alternates order, retains failures and compares combined host CPU/RSS. It does not measure audible latency or physical Wi-Fi/NAT performance.
+The relay test makes one small request through the default public relay service; capacity tests use private loopback networking.
 
 One Rust worker is the initial default. `DISCOFISH_IROH_THREADS=1..8` permits explicit comparisons; additional workers traded higher CPU for faster delivery in the short local tuning runs. Channel, listener and aggregate Iroh connection/tunnel counts have no fixed admission cap. Host warnings appear for larger setups; capacity depends on the machine, active inputs and network. Per-peer protection remains: 16 streams per connection, 8 connections per endpoint, 128 concurrent pending handshakes (released after authentication; once all are taken, an address that proved itself takes the oldest from a sender holding more), one stream and the 33-byte join message before authentication, new handshakes past 64 a second (after a burst of 1,024) asked to prove their address, 16 a second per proven address after a burst of 256, an address refused after 8 handshakes that never join, counting proven handshakes whose place was taken (one more every ten seconds), 32 private commands, 64 KiB command lines and ten-second connection/setup deadlines. EOF or app shutdown closes owned endpoints; no detached daemon is used.
 

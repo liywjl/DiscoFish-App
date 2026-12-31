@@ -166,19 +166,16 @@ describe("openListenerStreamSession", () => {
 		]);
 	});
 
-	it("delivers pcm and legacy packets without decoding", () => {
+	it("delivers pcm packets without decoding", () => {
 		const { socket, events } = openSession();
-		const legacy = new Float32Array([0.1, 0.2]).buffer;
 
 		socket.receive(pcmPacket([0.5, -0.5]));
-		socket.receive(legacy);
 
-		const [pcm, raw] = audioEvents(events);
+		const [pcm] = audioEvents(events);
 		expect(pcm).toMatchObject({
 			metadata: timelineMetadata({ frameCount: 1 }),
 		});
 		expect(Array.from(new Float32Array(pcm.audio))).toEqual([0.5, -0.5]);
-		expect(raw).toEqual({ type: "audio", audio: legacy });
 	});
 
 	it("drops invalid timeline packets instead of throwing", () => {

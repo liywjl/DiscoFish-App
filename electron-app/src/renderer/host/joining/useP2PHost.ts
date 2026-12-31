@@ -16,6 +16,8 @@ async function postP2P(path: string, fallback: string, body?: unknown) {
 	return (await res.json()) as P2PStatus;
 }
 
+export type P2PHost = ReturnType<typeof useP2PHost>;
+
 export function useP2PHost(active: boolean) {
 	const [status, setStatus] = useState<P2PStatus | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -24,34 +26,34 @@ export function useP2PHost(active: boolean) {
 	const statusVersion = useRef(0);
 	const hostEnabled = status?.host?.enabled ?? false;
 
-	useEffect(() => {
-		let cancelled = false;
-		(async () => {
-			try {
-				const res = await hostFetch("/api/host/p2p");
-				if (!res.ok) throw new Error(`API request failed: ${res.status}`);
-				const next = (await res.json()) as P2PStatus;
-				if (!cancelled) setStatus(next);
-			} catch (e: unknown) {
-				if (!cancelled) setError(errorMessage(e, "Failed to load P2P state"));
-			}
-		})();
-		return () => {
-			cancelled = true;
-		};
+	const readStatus = useCallback(async (signal?: AbortSignal) => {
+		const startedAtVersion = statusVersion.current;
+		const res = await hostFetch("/api/host/p2p", { signal });
+		if (!res.ok) throw new Error(`API request failed: ${res.status}`);
+		const next = (await res.json()) as P2PStatus;
+		// A read that began before an action can carry a pairing code just revoked.
+		const isOutdated = startedAtVersion !== statusVersion.current;
+		if (!signal?.aborted && !isOutdated) setStatus(next);
 	}, []);
 
-	usePolling(
-		async (signal) => {
-			const startedAtVersion = statusVersion.current;
-			const res = await hostFetch("/api/host/p2p", { signal });
-			if (!res.ok || signal.aborted) return;
-			const polled = (await res.json()) as P2PStatus;
-			// A poll that began before an action can carry a pairing code just revoked.
-			if (startedAtVersion === statusVersion.current) setStatus(polled);
-		},
-		{ intervalMs: PEER_POLL_MS, enabled: hostEnabled, runImmediately: false },
-	);
+	const reload = useCallback(async () => {
+		setError(null);
+		try {
+			await readStatus();
+		} catch (e: unknown) {
+			setError(errorMessage(e, "Failed to load P2P state"));
+		}
+	}, [readStatus]);
+
+	useEffect(() => {
+		void reload();
+	}, [reload]);
+
+	usePolling(readStatus, {
+		intervalMs: PEER_POLL_MS,
+		enabled: hostEnabled,
+		runImmediately: false,
+	});
 
 	const runAction = useCallback(
 		async (action: () => Promise<P2PStatus>, fallback: string) => {
@@ -98,5 +100,5 @@ export function useP2PHost(active: boolean) {
 		if (status.supported && !status.host?.enabled) void toggleHost(true);
 	}, [active, status, busy, toggleHost]);
 
-	return { status, busy, error, hostEnabled, toggleHost, resetCode };
+	return { status, busy, error, hostEnabled, reload, toggleHost, resetCode };
 }

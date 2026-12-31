@@ -4,19 +4,8 @@
 /node_modules
 /.pnpm-store/
 
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
 # testing
 /coverage
-
-# production
-/build
 
 # misc
 .DS_Store
@@ -35,8 +24,6 @@ p2p.json
 
 # debug
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
@@ -50,13 +37,9 @@ electron-app/node_modules
 electron-app/swift-helper/.build
 electron-app/swift-helper/AudioCapture
 electron-app/dist
-electron-app/build
 electron-app/out
 electron-app/.vite
-electron-app/.turbo
 electron-app/*.log
-*storybook.log
-storybook-static
 
 # playwright
 playwright-report

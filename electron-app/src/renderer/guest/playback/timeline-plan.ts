@@ -3,9 +3,10 @@ import {
 	type DriftUpdateResult,
 	updateDriftController,
 } from "./drift-controller";
-import { getMonotonicTimelineStartTime } from "./playback-buffer";
 
-const LATE_CHUNK_THRESHOLD_SECONDS = 0.25;
+export const TARGET_DELAY_SECONDS = 1.5;
+export const LATE_CHUNK_THRESHOLD_SECONDS = 0.25;
+const MAX_CONTIGUOUS_GAP_SECONDS = 0.25;
 
 export interface TimelinePlanInput {
 	currentTime: number;
@@ -28,6 +29,23 @@ export type TimelinePlan = TimelineTiming &
 		| { kind: "resync"; drift: DriftUpdateResult }
 		| { kind: "schedule"; startTime: number; drift: DriftUpdateResult }
 	);
+
+export function getMonotonicTimelineStartTime(
+	currentTime: number,
+	targetTime: number,
+	nextPlayTime: number,
+): number {
+	// Once buffered, append sample-contiguously. Reapplying a moving clock
+	// target to every chunk inserts tiny silent gaps whenever it moves forward.
+	// The drift controller adjusts duration gradually to follow that target.
+	// A target far past the queue is a real break in the audio: let the queue
+	// play out and leave the silence on the timeline.
+	const isQueued = Number.isFinite(nextPlayTime) && nextPlayTime > currentTime;
+	if (isQueued && targetTime - nextPlayTime <= MAX_CONTIGUOUS_GAP_SECONDS) {
+		return nextPlayTime;
+	}
+	return Math.max(...[currentTime, targetTime].filter(Number.isFinite));
+}
 
 export function planTimelineChunk({
 	currentTime,

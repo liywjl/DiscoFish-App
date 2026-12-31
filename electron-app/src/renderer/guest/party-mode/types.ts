@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { ChannelInfo } from "../../../shared/listener-messages";
 
-export interface PartyModeProps {
+export interface PartyViewProps {
 	channel: ChannelInfo;
 	channels: ChannelInfo[];
 	statusText: string;
@@ -12,7 +12,7 @@ export interface PartyModeProps {
 	onClose: () => void;
 }
 
-export type PartyDisplayProps = Omit<PartyModeProps, "channels"> & {
+export type PartyDisplayProps = Omit<PartyViewProps, "channels"> & {
 	themeName: string;
 	background: string;
 	foreground: string;

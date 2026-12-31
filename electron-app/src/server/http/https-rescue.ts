@@ -2,8 +2,8 @@ import fs from "node:fs";
 import type http from "node:http";
 import https from "node:https";
 import type { Socket } from "node:net";
-import path from "node:path";
 import tls from "node:tls";
+import { writeSettingsFile } from "../settings-file";
 import { configureRequestLimits } from "./request-limits";
 
 /**
@@ -48,17 +48,12 @@ function readCertificate(file: string | undefined): CertificatePems | null {
 function saveCertificate(
 	file: string | undefined,
 	{ private: key, cert }: CertificatePems,
-	log: Pick<Console, "warn">,
 ) {
 	if (!file) return;
 	try {
-		fs.mkdirSync(path.dirname(file), { recursive: true });
-		fs.writeFileSync(file, JSON.stringify({ private: key, cert }), {
-			mode: 0o600,
-		});
-		fs.chmodSync(file, 0o600);
+		writeSettingsFile(file, { private: key, cert });
 	} catch (err) {
-		log.warn("[https-rescue] could not save the certificate:", err);
+		console.warn("[https-rescue] could not save the certificate:", err);
 	}
 }
 
@@ -85,9 +80,8 @@ export type UpgradeHandler = (
  */
 export function createTlsRescue(
 	requestListener: http.RequestListener,
-	onUpgrade?: UpgradeHandler,
-	log: Pick<Console, "log" | "warn"> = console,
-	certificateFile?: string,
+	onUpgrade: UpgradeHandler,
+	certificateFile: string | undefined,
 ): TlsRescue {
 	let server: https.Server | null = null;
 	let closed = false;
@@ -101,13 +95,15 @@ export function createTlsRescue(
 		configureRequestLimits(server, requestListener, {
 			connectionEvent: "secureConnection",
 		});
-		if (onUpgrade) server.on("upgrade", onUpgrade);
+		server.on("upgrade", onUpgrade);
 		// Browsers probing then abandoning the handshake are routine;
 		// never let them surface as uncaught errors.
 		server.on("tlsClientError", (_err, tlsSocket) => {
 			tlsSocket.destroy();
 		});
-		log.log("[https-rescue] ready: https listeners get the full app over TLS");
+		console.log(
+			"[https-rescue] ready: https listeners get the full app over TLS",
+		);
 	}
 
 	void (async () => {
@@ -123,15 +119,16 @@ export function createTlsRescue(
 				{ days: 3650, keySize: 2048, algorithm: "sha256" },
 				(err, pems) => {
 					if (err || closed) {
-						if (err) log.warn("[https-rescue] cert generation failed:", err);
+						if (err)
+							console.warn("[https-rescue] cert generation failed:", err);
 						return;
 					}
-					saveCertificate(certificateFile, pems, log);
+					saveCertificate(certificateFile, pems);
 					serve(pems);
 				},
 			);
 		} catch (err) {
-			log.warn(
+			console.warn(
 				"[https-rescue] unavailable (selfsigned not installed?):",
 				err instanceof Error ? err.message : err,
 			);

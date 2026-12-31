@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChannelInput } from "../../shared/channel-input";
 import type { CaptureSource } from "../../shared/recorder-messages";
+import { testChannel } from "../testing/channel";
 import { resumeChannelCaptures } from "./capture-resume";
 
 const appInput: ChannelInput = {
@@ -26,17 +27,8 @@ function setup(inputs: ChannelInput[]) {
 	const startCapture = vi.fn(async (_source: CaptureSource) => "app_7");
 	const broadcastError = vi.fn();
 	const deps = {
-		channels: [
-			{
-				id: "red",
-				name: "Red",
-				inputs: [],
-				streamIds: inputs.map((input) => input.streamId),
-				inputDetails: inputs,
-				clients: new Set<never>(),
-			},
-		],
-		gateway: { startCapture },
+		channels: [{ ...testChannel("red"), inputs }],
+		startCapture,
 		isCaptureInUse: () => true,
 		broadcastError,
 	};

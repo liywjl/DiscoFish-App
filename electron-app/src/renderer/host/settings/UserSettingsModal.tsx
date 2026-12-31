@@ -8,16 +8,12 @@ import { AppInfoCard } from "./AppInfoCard";
 import { AutomationSettings } from "./AutomationSettings";
 import { UpdatesCard } from "./UpdatesCard";
 
-export interface UserSettingsModalProps {
-	onClose: () => void;
-}
-
 const SETTINGS_PANEL =
 	"w-[min(980px,92vw)] h-[min(620px,86vh)] max-w-none max-h-none open:flex flex-col rounded-xl border border-outline-variant/15 bg-surface-low overflow-hidden shadow-lg backdrop:bg-black/60";
 const CLOSE_BUTTON =
 	"rounded-xl border border-white/10 bg-white/10 hover:bg-white/15 px-3 py-2 text-on-surface-variant hover:text-on-surface transition-colors";
 
-export function UserSettingsModal({ onClose }: UserSettingsModalProps) {
+export function UserSettingsModal({ onClose }: { onClose: () => void }) {
 	const [automationPage, setAutomationPage] = useState(false);
 	const appMeta = useAppMeta();
 

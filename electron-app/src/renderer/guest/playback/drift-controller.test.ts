@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	createDriftControllerState,
-	DEFAULT_DRIFT_CONFIG,
 	type DriftControllerState,
+	MAX_RATE_SKEW,
 	updateDriftController,
 } from "./drift-controller";
 
@@ -43,16 +43,9 @@ describe("drift-controller", () => {
 	it("clamps the rate skew to ±maxRateSkew", () => {
 		const fast = run(Array(30).fill(240));
 		const slow = run(Array(30).fill(-240));
-		expect(fast.playbackRate).toBeLessThanOrEqual(
-			1 + DEFAULT_DRIFT_CONFIG.maxRateSkew,
-		);
-		expect(slow.playbackRate).toBeGreaterThanOrEqual(
-			1 - DEFAULT_DRIFT_CONFIG.maxRateSkew,
-		);
-		expect(fast.playbackRate).toBeCloseTo(
-			1 + DEFAULT_DRIFT_CONFIG.maxRateSkew,
-			6,
-		);
+		expect(fast.playbackRate).toBeLessThanOrEqual(1 + MAX_RATE_SKEW);
+		expect(slow.playbackRate).toBeGreaterThanOrEqual(1 - MAX_RATE_SKEW);
+		expect(fast.playbackRate).toBeCloseTo(1 + MAX_RATE_SKEW, 6);
 	});
 
 	it("keeps correcting until the error falls below the release band (hysteresis)", () => {
@@ -98,7 +91,6 @@ describe("drift-controller", () => {
 		const result = updateDriftController(state, 400);
 		expect(result.shouldHardResync).toBe(true);
 		// State resets after requesting a resync.
-		expect(result.state.consecutiveLargeErrors).toBe(0);
 		expect(result.state.smoothedErrorMs).toBe(0);
 		expect(result.state.correcting).toBe(false);
 	});

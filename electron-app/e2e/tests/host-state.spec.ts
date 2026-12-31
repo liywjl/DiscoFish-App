@@ -55,7 +55,7 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 	await expect(choices.nth(0)).toHaveAttribute("aria-pressed", "false");
 	await choices.nth(0).click();
 	await page.getByTestId("done-button").click();
-	await expect.poll(() => channels.list()[0]?.streamIds.length).toBe(2);
+	await expect.poll(() => channels.list()[0]?.inputs.length).toBe(2);
 	expect(captures).toEqual([22, 11]);
 	await page.reload();
 	await expect(card.getByTestId("channel-name-input")).toHaveValue("Music");
@@ -68,7 +68,7 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 	await page.getByRole("button", { name: "3–4", exact: true }).click();
 	await page.getByTestId("apply-audio-settings").click();
 	await expect
-		.poll(() => channels.list()[0]?.streamIds)
+		.poll(() => channels.list()[0]?.inputs.map((input) => input.streamId))
 		.toContain("device_interface_3");
 	await page.getByTestId("done-button").click();
 	await page.reload();

@@ -16,8 +16,8 @@ function localPeers() {
 }
 
 async function irohPeers(port) {
-	const { IrohBridge } = await import("../../transport/iroh/adapter.mjs");
-	const iroh = new IrohBridge();
+	const { IrohDevProcess } = await import("../../transport/iroh/adapter.mjs");
+	const iroh = new IrohDevProcess();
 	const ready = await iroh.request("host", { port });
 	return {
 		ready,

@@ -1,3 +1,4 @@
+import { appStreamId } from "../../../shared/channel-input";
 import type {
 	CapturableApp,
 	RecorderEvent,
@@ -50,7 +51,7 @@ export class LinuxCaptures {
 	}
 
 	start(id: number, name: string): Promise<string> {
-		const streamId = `app_${id}`;
+		const streamId = appStreamId({ id });
 		if (this.captures.has(streamId)) return Promise.resolve(streamId);
 		const current = this.starting.get(streamId);
 		if (current) {

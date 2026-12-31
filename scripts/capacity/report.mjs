@@ -1,7 +1,6 @@
 import { writeFileSync } from "node:fs";
 import os from "node:os";
 import { capacityAssertions } from "./assertions.mjs";
-import { isCoordinatedShard } from "./coordinated-host.mjs";
 import { reportableRecord } from "./listeners.mjs";
 import {
 	subscriptionCount,
@@ -11,18 +10,6 @@ import {
 
 const scope =
 	"Synthetic capture-helper audio; host process-tree CPU/RSS includes live sidecars and excludes the load generator; summed RSS double-counts shared pages; separate host/client processes; loopback network. P2P mode uses distinct HyperDHT nodes and encrypted tunnels on a private DHT; Iroh mode uses distinct direct-loopback QUIC endpoints with connection reuse and no relays/discovery; no physical network, NAT traversal or phone playback.";
-
-function admissionDetails(options) {
-	return {
-		listenerLimitRemoved: options.admission === "unlimited",
-		channelsConfiguredDirectly: true,
-		irohLoadTestBinary: process.env.DISCOFISH_IROH_BINARY ?? null,
-		irohWorkers:
-			process.env.DISCOFISH_HOST_IROH_THREADS ??
-			process.env.DISCOFISH_IROH_THREADS ??
-			"1",
-	};
-}
 
 function environment() {
 	return {
@@ -57,7 +44,6 @@ export function buildCapacityReport({
 	return {
 		createdAt: new Date().toISOString(),
 		options,
-		admission: admissionDetails(options),
 		startup,
 		environment: environment(),
 		scope,
@@ -65,9 +51,7 @@ export function buildCapacityReport({
 		healthy,
 		slow: summarizeListeners(slowRecords),
 		host,
-		packetDelivery: delivery.summary({
-			includeHistogram: isCoordinatedShard(),
-		}),
+		packetDelivery: delivery.summary(),
 		transitions: transitionSummaries(records),
 		generator,
 		failures,

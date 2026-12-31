@@ -10,14 +10,14 @@ import { controlTokensMatch, isLoopbackAddress } from "./control-auth";
 import type { UpgradeHandler } from "./https-rescue";
 
 const LISTENER_SOCKET_PATH = "/api/stream-ws";
-const HELPER_SOCKET_PATH = "/api/audio-input";
+const RECORDER_SOCKET_PATH = "/api/audio-input";
 
 type UpgradeRouterDeps = {
 	allowedHostNames: ReadonlySet<string>;
 	devOrigins: readonly string[];
 	controlToken: string;
 	listeners: WebSocketServer;
-	helpers: WebSocketServer;
+	recorders: WebSocketServer;
 	hostEvents: WebSocketServer;
 };
 
@@ -61,7 +61,7 @@ export function createUpgradeRouter({
 	devOrigins,
 	controlToken,
 	listeners,
-	helpers,
+	recorders,
 	hostEvents,
 }: UpgradeRouterDeps): UpgradeHandler {
 	const routes = new Map<string, UpgradeRoute>([
@@ -82,9 +82,9 @@ export function createUpgradeRouter({
 			},
 		],
 		[
-			HELPER_SOCKET_PATH,
+			RECORDER_SOCKET_PATH,
 			{
-				// The capture helper is always local and dials in with the launch
+				// The recorder is always local and dials in with the launch
 				// token on its URL. Require both: loopback keeps LAN devices out; the
 				// token keeps out P2P peers, who also appear as 127.0.0.1 because the
 				// host pipes them there. Without this, anything on the network could
@@ -93,7 +93,7 @@ export function createUpgradeRouter({
 				admits: (req, url) =>
 					isLoopbackAddress(req.socket.remoteAddress) &&
 					controlTokensMatch(controlToken, url.searchParams.get("token")),
-				server: helpers,
+				server: recorders,
 			},
 		],
 		[

@@ -5,12 +5,7 @@ device through Windows loopback audio, with no virtual audio driver required.
 
 ## Development
 
-Use Node 24 and the pnpm version pinned in the root `package.json`:
-
-```powershell
-pnpm install --frozen-lockfile
-pnpm dev
-```
+See [Get it running](../CONTRIBUTING.md#get-it-running).
 
 Choose **System Audio** as a channel input. It includes every sound sent to the
 current Windows output device, including notifications. Per-application and
@@ -32,19 +27,22 @@ the host registers a stream and receives non-zero audio samples. It does not
 verify the packaged renderer. Build outputs are under
 `electron-app/out/make/`:
 
-- `squirrel.windows/x64/DiscoFish-1.0.6 Setup.exe` is the shareable installer.
-- `zip/win32/x64/DiscoFish-win32-x64-1.0.6.zip` is the portable build.
+- `squirrel.windows/x64/DiscoFish-VERSION Setup.exe` is the installer.
+- `zip/win32/x64/DiscoFish-win32-x64-VERSION.zip` is the portable build.
 
-Before publishing, quit the development app and install the generated installer.
-Open DiscoFish from its installed shortcut and confirm the host screen appears.
-Select System Audio and confirm the meter responds to playing audio. Repeat the
-startup check with the portable build. Development mode does not exercise the
-unresolved renderer imports that shipped in Windows 1.0.5.
+## Check the build
 
-The installer is currently unsigned, so Windows SmartScreen may warn on first
-download. Code-sign it before promoting the Windows download broadly.
+Development mode doesn't exercise the packaged pages, so check the built app:
 
-## Building from macOS
+1. Quit the development app and run the installer.
+2. Open DiscoFish from its shortcut and check the host screen appears.
+3. Select **System Audio** and check the meter moves while audio plays.
+4. Join from a second device, then pause, resume and restart.
+5. Repeat the startup check with the portable build.
+
+The installer is not signed, so Windows SmartScreen may warn on first download.
+
+## Building from macOS or Linux
 
 The Windows x64 application can be packaged on macOS:
 
@@ -59,9 +57,13 @@ host or in a Linux environment. See the
 [installer documentation](https://github.com/electron/windows-installer).
 Building an installer does not verify native Windows startup or audio capture.
 
-## Publishing
+With electron-winstaller 5.4.4, Squirrel under Mono may fail with
+`ShellExecuteEx failed: File not found`. Run this from the repository root and
+retry; reinstalling removes the copies:
 
-Publish the installer as `DiscoFish-VERSION-windows-x64.exe` and register a
-`windows` release whose download URL is
-`https://discofishapp.com/releases/windows/VERSION/DiscoFish-VERSION-windows-x64.exe`.
-The website download card and desktop update check already use that platform id.
+```sh
+cp node_modules/electron-winstaller/vendor/7z-x64.exe node_modules/electron-winstaller/vendor/7z.exe
+cp node_modules/electron-winstaller/vendor/7z-x64.dll node_modules/electron-winstaller/vendor/7z.dll
+```
+
+To publish, see [Making a release](../scripts/release/README.md#windows).
