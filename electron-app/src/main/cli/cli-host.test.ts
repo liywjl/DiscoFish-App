@@ -7,7 +7,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import { createAudioServer } from "../../server/audio-server";
-import { P2PManager } from "../remote-access/p2p";
+import { P2PHost } from "../remote-access/p2p-host";
 import { startCliHost } from "./cli-host";
 import { parseCliOptions } from "./cli-options";
 
@@ -174,12 +174,10 @@ describe("terminal host runtime", () => {
 
 	it("enables P2P only when requested and cleans up a failed announcement", async () => {
 		const port = await availablePort();
-		const enable = vi
-			.spyOn(P2PManager.prototype, "enableHost")
-			.mockResolvedValue({
-				host: { enabled: true, pairingCode: "test-pairing", connectedPeers: 0 },
-			});
-		const destroy = vi.spyOn(P2PManager.prototype, "destroy");
+		const enable = vi.spyOn(P2PHost.prototype, "enableHost").mockResolvedValue({
+			host: { enabled: true, pairingCode: "test-pairing", connectedPeers: 0 },
+		});
+		const destroy = vi.spyOn(P2PHost.prototype, "destroy");
 		const options = parseCliOptions([
 			"--source",
 			"123",
@@ -314,7 +312,7 @@ describe("terminal host runtime", () => {
 
 	it("stops capture at once when aborted during a slow network enable", async () => {
 		const port = await availablePort();
-		vi.spyOn(P2PManager.prototype, "enableHost").mockReturnValue(
+		vi.spyOn(P2PHost.prototype, "enableHost").mockReturnValue(
 			new Promise(() => undefined),
 		);
 		const controller = new AbortController();
@@ -338,7 +336,7 @@ describe("terminal host runtime", () => {
 			{ timeout: 5000 },
 		);
 		await vi.waitFor(() =>
-			expect(P2PManager.prototype.enableHost).toHaveBeenCalled(),
+			expect(P2PHost.prototype.enableHost).toHaveBeenCalled(),
 		);
 
 		controller.abort();

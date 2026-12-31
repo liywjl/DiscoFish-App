@@ -2,7 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { type P2PAddress, type P2PDht, P2PManager } from "./p2p";
+import type { P2PAddress, P2PDht } from "./p2p/hyperdht";
+import { P2PHost } from "./p2p-host";
 
 afterEach(() => {
 	vi.useRealTimers();
@@ -42,7 +43,7 @@ it("announces again when the host's public address changes", async () => {
 		host: "44.88.0.1",
 		port: 4101,
 	});
-	const manager = new P2PManager({
+	const manager = new P2PHost({
 		serverPort: 0,
 		configDir: fs.mkdtempSync(path.join(os.tmpdir(), "p2p-address-")),
 		deps: {

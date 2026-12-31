@@ -7,7 +7,7 @@ import path from "node:path";
 import HyperDHT from "hyperdht";
 import { afterEach, expect, it } from "vitest";
 import z32 from "z32";
-import { P2PManager } from "./p2p";
+import { P2PHost } from "./p2p-host";
 
 const require = createRequire(import.meta.url);
 const createTestnet = require("hyperdht/testnet");
@@ -38,7 +38,7 @@ async function startPublicHost() {
 		audioServer.close();
 	});
 	let hostNode: DhtNode | undefined;
-	const manager = new P2PManager({
+	const manager = new P2PHost({
 		serverPort: (audioServer.address() as net.AddressInfo).port,
 		configDir: fs.mkdtempSync(path.join(os.tmpdir(), "discofish-p2p-")),
 		deps: {

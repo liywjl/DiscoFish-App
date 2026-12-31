@@ -11,12 +11,8 @@ import z32 from "z32";
 import { createHttpApp } from "../../server/http/http-app";
 import { configureRequestLimits } from "../../server/http/request-limits";
 import { createTransport } from "../../server/http/transport";
-import {
-	type P2PDht,
-	type P2PDhtServer,
-	type P2PKeyPair,
-	P2PManager,
-} from "./p2p";
+import type { P2PDht, P2PDhtServer, P2PKeyPair } from "./p2p/hyperdht";
+import { P2PHost } from "./p2p-host";
 
 // Deterministic stand-in for HyperDHT.keyPair: publicKey = sha256(seed).
 function fakeKeyPairFromSeed(seed: Buffer): P2PKeyPair {
@@ -75,7 +71,7 @@ function createFakeDht(): FakeDht {
 }
 
 function makeManager(configDir: string, dht: FakeDht, serverPort = 0) {
-	return new P2PManager({
+	return new P2PHost({
 		serverPort,
 		configDir,
 		deps: {
@@ -85,10 +81,10 @@ function makeManager(configDir: string, dht: FakeDht, serverPort = 0) {
 	});
 }
 
-describe("P2PManager", () => {
+describe("P2PHost", () => {
 	let configDir: string;
 	let dht: FakeDht;
-	let manager: P2PManager | null;
+	let manager: P2PHost | null;
 
 	beforeEach(() => {
 		configDir = fs.mkdtempSync(path.join(os.tmpdir(), "p2p-test-"));
@@ -534,7 +530,7 @@ describe("P2PManager", () => {
 
 		function managerMovingTo(busy: FakeDht, fresh: FakeDht) {
 			const dhts = [busy, fresh];
-			return new P2PManager({
+			return new P2PHost({
 				serverPort: 0,
 				configDir,
 				deps: {

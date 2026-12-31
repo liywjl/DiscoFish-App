@@ -6,6 +6,14 @@ import type { IrohNetwork, IrohStatus } from "../../shared/iroh";
 import { createSerialQueue } from "./serial-queue";
 
 const STATS_POLL_MS = 1_000;
+const NOT_HOSTING = {
+	enabled: false,
+	ticket: null,
+	endpointId: null,
+	connectedPeers: 0,
+	directPeers: 0,
+	relayedPeers: 0,
+};
 
 export class IrohHost {
 	private process: IrohProcess | null = null;
@@ -25,14 +33,9 @@ export class IrohHost {
 	) {
 		this.settingsPath = path.join(options.configDirectory, "iroh.json");
 		this.status = {
+			...NOT_HOSTING,
 			available: !!options.executable,
-			enabled: false,
 			network: "direct",
-			ticket: null,
-			endpointId: null,
-			connectedPeers: 0,
-			directPeers: 0,
-			relayedPeers: 0,
 			error: null,
 		};
 	}
@@ -64,15 +67,7 @@ export class IrohHost {
 		clearInterval(this.poll);
 		const child = this.process;
 		this.process = null;
-		this.status = {
-			...this.status,
-			enabled: false,
-			ticket: null,
-			endpointId: null,
-			connectedPeers: 0,
-			directPeers: 0,
-			relayedPeers: 0,
-		};
+		this.status = { ...this.status, ...NOT_HOSTING };
 		await child?.close();
 	}
 	private handleUnexpectedStop(child: IrohProcess) {

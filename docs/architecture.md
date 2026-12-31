@@ -54,7 +54,7 @@ The phone app doesn't have a player of its own:
 2. The app opens an encrypted tunnel to that key, in [`mobile-app/worklet/bridge.mjs`](../mobile-app/worklet/bridge.mjs).
 3. It loads the host's own guest page through the tunnel, so app and browser guests run the same code.
 
-[`main/remote-access/p2p.ts`](../electron-app/src/main/remote-access/p2p.ts) is the host's end of the
+[`main/remote-access/p2p-host.ts`](../electron-app/src/main/remote-access/p2p-host.ts) is the host's end of the
 tunnel. [Iroh](../transport/iroh/README.md) is an optional second transport,
 switched off by default.
 

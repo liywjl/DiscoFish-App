@@ -18,8 +18,8 @@ const {
 	createAudioServer,
 } = require("../../electron-app/dist/main/server/audio-server.js");
 const {
-	P2PManager,
-} = require("../../electron-app/dist/main/main/remote-access/p2p.js");
+	P2PHost,
+} = require("../../electron-app/dist/main/main/remote-access/p2p-host.js");
 const {
 	decodeTimelineAudioPacket,
 } = require("../../electron-app/dist/main/shared/timeline-protocol.js");
@@ -103,7 +103,7 @@ test("Iroh and installed-mobile HyperDHT bridge share unchanged HTTP/audio and a
 	t.after(() => rm(directory, { recursive: true, force: true }));
 	const testnet = await require("hyperdht/testnet")(3);
 	t.after(() => testnet.destroy());
-	const legacyHost = new P2PManager({
+	const legacyHost = new P2PHost({
 		serverPort: port,
 		configDir: directory,
 		deps: {
