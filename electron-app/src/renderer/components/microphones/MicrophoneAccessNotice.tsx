@@ -1,4 +1,4 @@
-import type { MicrophoneAccess } from "../../../shared/channel-input";
+import type { MicrophoneAccess } from "../../../shared/recorder-messages";
 
 interface MicrophoneAccessNoticeProps {
 	permission?: MicrophoneAccess;

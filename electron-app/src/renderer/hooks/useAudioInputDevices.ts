@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AudioInputDevice } from "../../shared/channel-input";
+import type { AudioInputDevice } from "../../shared/recorder-messages";
 import { hostFetch } from "../lib/host-api";
 import { errorMessage } from "../lib/read-error";
 

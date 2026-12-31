@@ -2,6 +2,13 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { WebSocket } from "ws";
 import {
+	type RecorderInstruction,
+	type RecorderRequest,
+	recorderInstruction,
+	recorderRequest,
+	type WindowInfo,
+} from "../../shared/recorder-messages";
+import {
 	AudioFrameAssembler,
 	CHANNELS,
 	frameHasSound,
@@ -287,12 +294,7 @@ function parseMessage(raw: string): Record<string, unknown> | null {
 	}
 }
 
-function readChannelInputs(channels: unknown): string[][] {
-	if (!Array.isArray(channels)) return [];
-	return channels.map((streamIds) =>
-		Array.isArray(streamIds) ? streamIds.map(String) : [],
-	);
-}
+type PendingStart = { isCancelled: boolean; finished: Promise<string> };
 
 /**
  * Linux counterpart to SwiftHelperManager. Rather than a separate binary, this
@@ -314,9 +316,7 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 	private ws: WebSocket | null = null;
 	private captures = new Map<string, Capture>();
 	/** Stream ids whose capture is mid-startup, reserved before the first await. */
-	private starting = new Set<string>();
-	/** Stream ids stopped while still starting, which must not go on to record. */
-	private cancelledStarts = new Set<string>();
+	private readonly starting = new Map<string, PendingStart>();
 	private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 	private restartCheckAtMs = 0;
 	private pollTimer: ReturnType<typeof setInterval> | null = null;
@@ -401,12 +401,6 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 
 		ws.on("open", () => {
 			console.log("[linux] connected to audio server");
-			this.send({
-				type: "config",
-				sampleRate: SAMPLE_RATE,
-				channels: CHANNELS,
-				format: "float32",
-			});
 			this.emit("started");
 		});
 
@@ -582,113 +576,138 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 	}
 
 	private async handleMessage(raw: string): Promise<void> {
-		const msg = parseMessage(raw);
-		switch (msg?.type) {
-			/**
-			 * Linux has no per-window audio: PipeWire scopes audio to a stream, not
-			 * a window. But the host UI builds its input picker solely from this
-			 * list, so each capturable input is surfaced as a "window" — otherwise
-			 * nothing is selectable at all.
-			 */
-			case "list_windows":
-				return this.sendWindowsList();
-			case "start_window_capture":
-				return this.startRequestedCapture(msg.windowID, msg.ownerAppName);
-			case "stop_capture":
-				return this.stopRequestedCapture(msg.streamId);
-			case "channel_inputs":
-				return this.placeCaptures(msg.channels);
+		const message = parseMessage(raw);
+		const instruction = recorderInstruction.safeParse(message).data;
+		if (instruction) return this.follow(instruction);
+		const request = recorderRequest.safeParse(message).data;
+		if (request) await this.answer(request, message?.requestId);
+	}
+
+	private async follow(instruction: RecorderInstruction): Promise<void> {
+		if (instruction.type === "stop_capture") {
+			this.stopRequestedCapture(instruction.streamId);
+			return;
 		}
-	}
-
-	private async sendWindowsList(): Promise<void> {
-		const inputs = await this.listInputs();
-		this.send({
-			type: "windows_list",
-			windows: inputs.map((i) => ({
-				windowID: i.id,
-				title: i.title,
-				ownerPID: i.id,
-				ownerAppName: i.appName,
-				icon: i.icon,
-			})),
-		});
-	}
-
-	private async startRequestedCapture(
-		rawId: unknown,
-		rawName: unknown,
-	): Promise<void> {
-		const id = Number(rawId);
-		if (!Number.isInteger(id)) return;
-		await this.startCapture(id, String(rawName ?? "Unknown"));
-	}
-
-	private async placeCaptures(channels: unknown): Promise<void> {
-		this.channelInputs = readChannelInputs(channels);
+		this.channelInputs = instruction.channels;
 		if (this.captures.size > 0) await this.pollCaptures();
 	}
 
-	private stopRequestedCapture(streamId: unknown): void {
-		if (!streamId) {
-			this.stopAllCaptures();
-			return;
+	private async answer(
+		request: RecorderRequest,
+		requestId: unknown,
+	): Promise<void> {
+		try {
+			const answer = await this.carryOut(request);
+			this.send({ type: "answer", requestId, ...answer });
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			console.warn(`[linux] ${request.type} failed: ${message}`);
+			this.send({
+				type: "answer",
+				requestId,
+				code: "capture_failed",
+				error: message,
+			});
 		}
-		const id = String(streamId);
-		if (this.starting.has(id)) this.cancelledStarts.add(id);
-		this.stopCapture(id);
 	}
 
-	private async startCapture(id: number, name: string): Promise<void> {
-		if (this.stopped) return;
-		const streamId = `window_${id}`;
-		if (this.starting.has(streamId)) {
-			// Asked to run again before a cancelled start finished: the start wins.
-			this.cancelledStarts.delete(streamId);
-			return;
+	/**
+	 * Linux has no per-window audio: PipeWire scopes audio to a stream, not
+	 * a window. But the host UI builds its input picker solely from this
+	 * list, so each capturable input is surfaced as a "window" — otherwise
+	 * nothing is selectable at all.
+	 */
+	private async carryOut(request: RecorderRequest): Promise<object> {
+		if (request.type === "list_windows")
+			return { windows: await this.listWindows() };
+		if (request.type === "start_capture" && request.source.kind === "window") {
+			const { windowID, ownerAppName } = request.source;
+			return { streamId: await this.startCapture(windowID, ownerAppName) };
 		}
-		if (this.captures.has(streamId)) return;
+		throw new Error("Linux can only capture apps and system audio.");
+	}
+
+	private async listWindows(): Promise<WindowInfo[]> {
+		const inputs = await this.listInputs();
+		return inputs.map((input) => ({
+			windowID: input.id,
+			title: input.title,
+			ownerPID: input.id,
+			ownerAppName: input.appName,
+			icon: input.icon,
+		}));
+	}
+
+	private stopRequestedCapture(streamId: string): void {
+		const start = this.starting.get(streamId);
+		if (start) start.isCancelled = true;
+		this.stopCapture(streamId);
+	}
+
+	private startCapture(id: number, name: string): Promise<string> {
+		const streamId = `window_${id}`;
+		if (this.captures.has(streamId)) return Promise.resolve(streamId);
+		const current = this.starting.get(streamId);
+		if (current) {
+			// Asked to run again before a cancelled start finished: the start wins.
+			current.isCancelled = false;
+			return current.finished;
+		}
 		// Reserve the id before the first await: `captures` is only populated once
 		// the app is resolved, so without this a second start for the same input
 		// (double-click, or the server re-sending) would race past the guard and
 		// leave duplicate recorders feeding one stream — only the last of which
 		// stopCapture could ever kill.
-		this.starting.add(streamId);
-		const capture = await this.registerWhenResolved(id, streamId, name);
-		if (!capture) return;
+		const start: PendingStart = {
+			isCancelled: false,
+			finished: Promise.resolve(streamId),
+		};
+		this.starting.set(streamId, start);
+		start.finished = this.openCapture(id, name, start);
+		return start.finished;
+	}
 
+	private async openCapture(
+		id: number,
+		name: string,
+		start: PendingStart,
+	): Promise<string> {
+		const capture = await this.registerWhenResolved(id, name, start);
 		await this.pollCaptures();
-		if (capture.stopping) return;
-
-		console.log(
-			`[linux] capturing ${capture.label} as ${streamId}` +
-				(capture.child ? "" : " (waiting for audio)"),
-		);
+		if (!capture.stopping) {
+			console.log(
+				`[linux] capturing ${capture.label} as ${capture.streamId}` +
+					(capture.child ? "" : " (waiting for audio)"),
+			);
+		}
+		return capture.streamId;
 	}
 
 	private async registerWhenResolved(
 		id: number,
-		streamId: string,
 		name: string,
-	): Promise<Capture | null> {
+		start: PendingStart,
+	): Promise<Capture> {
+		const streamId = `window_${id}`;
 		const generation = this.captureGeneration;
 		try {
 			const target = await this.resolveCaptureTarget(id, name);
 			const isCancelled =
-				this.cancelledStarts.has(streamId) ||
+				this.stopped ||
+				start.isCancelled ||
 				generation !== this.captureGeneration;
-			if (!target || isCancelled) return null;
+			if (isCancelled)
+				throw new Error("The capture was stopped before it started.");
 			return this.registerCapture(id, streamId, target);
 		} finally {
 			this.starting.delete(streamId);
-			this.cancelledStarts.delete(streamId);
 		}
 	}
 
 	private async resolveCaptureTarget(
 		id: number,
 		name: string,
-	): Promise<CaptureTarget | null> {
+	): Promise<CaptureTarget> {
 		const input = decodeInput(id);
 		if (input.kind === "system") {
 			return {
@@ -703,7 +722,7 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 			const app =
 				apps.find((a) => a.pid === input.pid) ??
 				apps.find((a) => a.name === name);
-			if (!app) return this.reportUnavailable(`${name} is no longer running.`);
+			if (!app) throw new Error(`${name} is no longer running.`);
 			return {
 				label: `${app.name} - ${APP_AUDIO_TITLE}`,
 				app,
@@ -714,20 +733,12 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 		// plays — so unlike an app, it can't be armed ahead of time.
 		const streams = await dumpAppStreams();
 		const target = streams.find((s) => s.serial === input.serial);
-		if (!target) {
-			return this.reportUnavailable(`${name} is no longer playing audio.`);
-		}
+		if (!target) throw new Error(`${name} is no longer playing audio.`);
 		return {
 			label: `${name} - ${target.title}`,
 			app: null,
 			boundSerial: target.serial,
 		};
-	}
-
-	private reportUnavailable(message: string): null {
-		console.warn(`[linux] ${message}`);
-		this.emit("error", message);
-		return null;
 	}
 
 	private registerCapture(
@@ -775,8 +786,6 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 			streamId,
 			appName: capture.label,
 			appPid: id,
-			windowID: id,
-			isWindowCapture: true,
 		});
 		return capture;
 	}

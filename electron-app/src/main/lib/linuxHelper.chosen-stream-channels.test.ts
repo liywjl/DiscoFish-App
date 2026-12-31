@@ -40,12 +40,15 @@ async function api(path: string, body: unknown) {
 }
 
 function addRow(channelId: string, windowID: number) {
-	return api("start-window", {
-		windowID,
-		windowTitle: "Audio",
-		ownerPID: APP_PID,
-		ownerAppName: "Player",
+	return api("start-capture", {
 		channelId,
+		source: {
+			kind: "window",
+			windowID,
+			title: "Audio",
+			ownerPID: APP_PID,
+			ownerAppName: "Player",
+		},
 	});
 }
 

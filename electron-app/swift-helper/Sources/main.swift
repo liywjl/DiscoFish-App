@@ -9,17 +9,15 @@ func requireRecordingAccess() throws {
     }
 }
 
-func invalidCaptureRequest(_ request: [String: Any]) -> [String: Any] {
-    [
-        "type": "capture_error",
-        "code": "invalid_request",
-        "error": "The capture request is missing required fields.",
-        "requestId": request["requestId"] ?? ""
-    ]
+func invalidCaptureRequest() -> NSError {
+    NSError(domain: "DiscoFishRequest", code: 1, userInfo: [NSLocalizedDescriptionKey: "The capture request is missing required fields."])
 }
 
 func captureFailure(_ error: Error) -> [String: Any] {
     let native = error as NSError
+    if native.domain == "MicrophoneCapture" || native.domain == "DeviceCapture" {
+        return inputDeviceFailure(native)
+    }
     let denied = native.domain == "DiscoFishPermission" ||
         (native.domain == SCStreamErrorDomain && native.code == SCStreamError.Code.userDeclined.rawValue)
     return [
@@ -27,9 +25,17 @@ func captureFailure(_ error: Error) -> [String: Any] {
         "code": denied ? "recording_permission_missing" : "capture_failed",
         "error": denied
             ? "Enable DiscoFish in System Settings. Access is checked automatically."
-            : "Audio capture failed. Retry audio setup or restart DiscoFish.",
-        "nativeDomain": native.domain,
-        "nativeCode": native.code
+            : "Audio capture failed. Retry audio setup or restart DiscoFish."
+    ]
+}
+
+private func inputDeviceFailure(_ error: NSError) -> [String: Any] {
+    let access = microphoneAccessStatus()
+    let denied = access == "denied" || access == "restricted"
+    return [
+        "type": "capture_error",
+        "code": denied ? "microphone_permission_missing" : "capture_failed",
+        "error": error.localizedDescription
     ]
 }
 
@@ -228,9 +234,8 @@ class AudioCaptureManager {
         }
     }
 
-    func startWindowCapture(windowID: CGWindowID, windowTitle: String, ownerPID: pid_t, ownerAppName: String) async throws {
+    func startWindowCapture(_ window: CapturedWindow) async throws {
         try requireRecordingAccess()
-        let window = CapturedWindow(id: windowID, title: windowTitle, ownerPID: ownerPID, ownerAppName: ownerAppName)
         let capture = ScreenAudioCapture(window: window, webSocket: webSocket)
         capture.onStoppedWithError = { [screenCaptures] capture in
             screenCaptures.forget(capture)
@@ -274,15 +279,8 @@ class AudioCaptureApp {
     func run() {
         captureManager = AudioCaptureManager(webSocket: webSocket)
         
-        webSocket.onConnect = { [weak self] in
+        webSocket.onConnect = {
             print("Connected to server")
-            // Send initial config
-            self?.webSocket.sendJSON([
-                "type": "config",
-                "sampleRate": 48000,
-                "channels": 2,
-                "format": "float32"
-            ])
         }
         
         webSocket.onMessage = { [weak self] message in
@@ -328,100 +326,94 @@ class AudioCaptureApp {
               let type = json["type"] as? String else {
             return
         }
-        
+
         Task {
-            do {
-                switch type {
-                case "permission_status", "request_permission":
-                    if type == "request_permission" {
-                        _ = await MainActor.run { CGRequestScreenCaptureAccess() }
-                    }
-                    webSocket.sendJSON([
-                        "type": "permission_status",
-                        "requestId": json["requestId"] ?? "",
-                        "recording": CGPreflightScreenCaptureAccess() ? "granted" : "missing"
-                    ])
-                case "connected":
-                    print("✅ Server acknowledged connection")
-
-                case "list_microphones", "start_microphone_capture":
-                    var response: [String: Any] = ["type": "microphone_response", "requestId": json["requestId"] as? String ?? ""]
-                    do {
-                        if type == "list_microphones" {
-                            response["devices"] = CaptureDevice.list().filter { !$0.isVirtual }.map { $0.json }
-                            response["activeStreamIds"] = await microphones.activeStreamIds()
-                        } else if let uid = json["deviceUID"] as? String, let channel = json["channel"] as? Int {
-                            response["streamId"] = try await microphones.start(uid: uid, channel: channel)
-                        }
-                    } catch {
-                        response["error"] = error.localizedDescription
-                        let access = microphoneAccessStatus()
-                        response["code"] = (access == "denied" || access == "restricted") ? "microphone_permission_missing" : "microphone_capture_failed"
-                    }
-                    response["permission"] = microphoneAccessStatus()
-                    webSocket.sendJSON(response)
-
-                case "list_audio_devices", "start_device_capture":
-                    var response: [String: Any] = ["type": "device_response", "requestId": json["requestId"] as? String ?? ""]
-                    do {
-                        if type == "list_audio_devices" {
-                            response["devices"] = CaptureDevice.list().filter { $0.channelCount >= 2 }.map { $0.json }
-                        } else if let uid = json["deviceUID"] as? String, let first = json["firstChannel"] as? Int {
-                            response["streamId"] = try await captureManager?.startDeviceCapture(uid: uid, firstChannel: first)
-                        }
-                    } catch { response["error"] = error.localizedDescription }
-                    webSocket.sendJSON(response)
-                
-                case "list_windows":
-                    let windows = try await captureManager?.listWindows() ?? []
-                    webSocket.sendJSON([
-                        "type": "windows_list",
-                        "requestId": json["requestId"] ?? "",
-                        "windows": windows
-                    ])
-                
-                case "start_window_capture":
-                    guard let windowID = json["windowID"] as? Int,
-                          let windowTitle = json["windowTitle"] as? String,
-                          let ownerPID = json["ownerPID"] as? Int,
-                          let ownerAppName = json["ownerAppName"] as? String else {
-                        webSocket.sendJSON(invalidCaptureRequest(json))
-                        return
-                    }
-                    print("🎬 Starting window capture for \(ownerAppName) - \(windowTitle) (WindowID: \(windowID))")
-                    try await captureManager?.startWindowCapture(
-                        windowID: CGWindowID(windowID),
-                        windowTitle: windowTitle,
-                        ownerPID: pid_t(ownerPID),
-                        ownerAppName: ownerAppName
-                    )
-                    webSocket.sendJSON(["type": "capture_started", "requestId": json["requestId"] ?? ""])
-                
-                case "stop_capture":
-                    if let streamId = json["streamId"] as? String {
-                        // Check if it's a window capture (starts with "window_")
-                        if streamId.hasPrefix("microphone_") {
-                            await microphones.stop(streamId: streamId)
-                        } else if streamId.hasPrefix("device_") {
-                            captureManager?.stopDeviceCapture(streamId: streamId)
-                        } else {
-                            print("⏹️ Stopping capture for \(streamId)")
-                            await captureManager?.stopCapture(streamId: streamId)
-                        }
-                    } else {
-                        print("⏹️ Stopping all captures")
-                        await microphones.stopAll()
-                        await captureManager?.stopAllCaptures()
-                    }
-                
-                default:
-                    print("⚠️ Unknown message type: \(type)")
-                }
-            } catch {
-                var response = captureFailure(error)
-                response["requestId"] = json["requestId"] ?? ""
-                webSocket.sendJSON(response)
+            if type == "stop_capture" {
+                await stopCapture(streamId: json["streamId"] as? String)
+                return
             }
+            guard let requestId = json["requestId"] as? String else { return }
+            var answer = await answerRequest(type, json)
+            answer["type"] = "answer"
+            answer["requestId"] = requestId
+            webSocket.sendJSON(answer)
+        }
+    }
+
+    private func answerRequest(_ type: String, _ request: [String: Any]) async -> [String: Any] {
+        do {
+            switch type {
+            case "permission_status":
+                return recordingAccess()
+            case "request_permission":
+                _ = await MainActor.run { CGRequestScreenCaptureAccess() }
+                return recordingAccess()
+            case "list_windows":
+                return ["windows": try await captureManager?.listWindows() ?? []]
+            case "list_microphones":
+                return [
+                    "devices": CaptureDevice.list().filter { !$0.isVirtual }.map { $0.json },
+                    "activeStreamIds": await microphones.activeStreamIds(),
+                    "permission": microphoneAccessStatus()
+                ]
+            case "list_audio_devices":
+                return ["devices": CaptureDevice.list().filter { $0.channelCount >= 2 }.map { $0.json }]
+            case "start_capture":
+                return ["streamId": try await startCapture(request["source"] as? [String: Any] ?? [:])]
+            default:
+                throw invalidCaptureRequest()
+            }
+        } catch {
+            return captureFailure(error)
+        }
+    }
+
+    private func recordingAccess() -> [String: Any] {
+        ["recording": CGPreflightScreenCaptureAccess() ? "granted" : "missing"]
+    }
+
+    private func startCapture(_ source: [String: Any]) async throws -> String {
+        guard let captureManager else { throw invalidCaptureRequest() }
+        switch source["kind"] as? String {
+        case "window":
+            return try await startWindowCapture(source, with: captureManager)
+        case "microphone":
+            guard let uid = source["deviceUID"] as? String, let channel = source["channel"] as? Int else {
+                throw invalidCaptureRequest()
+            }
+            return try await microphones.start(uid: uid, channel: channel)
+        case "device":
+            guard let uid = source["deviceUID"] as? String, let firstChannel = source["firstChannel"] as? Int else {
+                throw invalidCaptureRequest()
+            }
+            return try await captureManager.startDeviceCapture(uid: uid, firstChannel: firstChannel)
+        default:
+            throw invalidCaptureRequest()
+        }
+    }
+
+    private func startWindowCapture(_ source: [String: Any], with captureManager: AudioCaptureManager) async throws -> String {
+        guard let windowID = source["windowID"] as? Int,
+              let title = source["title"] as? String,
+              let ownerPID = source["ownerPID"] as? Int,
+              let ownerAppName = source["ownerAppName"] as? String else {
+            throw invalidCaptureRequest()
+        }
+        print("🎬 Starting window capture for \(ownerAppName) - \(title) (WindowID: \(windowID))")
+        let window = CapturedWindow(id: CGWindowID(windowID), title: title, ownerPID: pid_t(ownerPID), ownerAppName: ownerAppName)
+        try await captureManager.startWindowCapture(window)
+        return window.streamId
+    }
+
+    private func stopCapture(streamId: String?) async {
+        guard let streamId else { return }
+        print("⏹️ Stopping capture for \(streamId)")
+        if streamId.hasPrefix("microphone_") {
+            await microphones.stop(streamId: streamId)
+        } else if streamId.hasPrefix("device_") {
+            captureManager?.stopDeviceCapture(streamId: streamId)
+        } else {
+            await captureManager?.stopCapture(streamId: streamId)
         }
     }
 }

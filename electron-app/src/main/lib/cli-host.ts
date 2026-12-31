@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveIrohBinary } from "discofish-iroh-transport";
-import type { WindowInfo } from "../../shared/host-payloads";
+import { windowSource } from "../../shared/channel-input";
+import type { WindowInfo } from "../../shared/recorder-messages";
 import {
 	type CaptureBackend,
 	type CaptureBackendOptions,
@@ -152,20 +153,14 @@ export async function startCliHost(
 	async function hostSource(windows: WindowInfo[]) {
 		const source = findSource(windows, options.sourceId);
 		const streamId = `window_${source.windowID}`;
-		await request("channels", {
-			channels: [
-				{
-					id: CLI_CHANNEL_ID,
-					name: options.name,
-					inputs: [`${source.ownerAppName} - ${source.title}`],
-					streamIds: [streamId],
-				},
-			],
+		await request("channel-command", {
+			action: "create",
+			id: CLI_CHANNEL_ID,
+			name: options.name,
 		});
-		await request("start-window", {
-			...source,
-			windowTitle: source.title,
+		await request("start-capture", {
 			channelId: CLI_CHANNEL_ID,
+			source: windowSource(source),
 		});
 		await waitForCapture(
 			() => runtime.server.state.streams.has(streamId),

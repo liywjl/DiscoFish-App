@@ -61,9 +61,9 @@ describe("macOS permission host API", () => {
 					permission: "not-determined",
 					activeStreamIds: [],
 				};
-			if (message.type === "start_microphone_capture") {
+			if (message.type === "start_capture") {
 				reply = granted
-					? { streamId: `microphone_7_${message.channel}` }
+					? { streamId: `microphone_7_${message.source.channel}` }
 					: {
 							code: "microphone_permission_missing",
 							error: "Enable microphone access.",
@@ -72,7 +72,7 @@ describe("macOS permission host API", () => {
 			if (reply)
 				socket.send(
 					JSON.stringify({
-						type: "microphone_response",
+						type: "answer",
 						requestId: message.requestId,
 						...reply,
 					}),
@@ -81,7 +81,7 @@ describe("macOS permission host API", () => {
 		await once(socket, "open");
 		expect((await fetch(`${base}/api/host/microphones`)).status).toBe(403);
 		expect(
-			(await fetch(`${base}/api/host/start-microphone`, { method: "POST" }))
+			(await fetch(`${base}/api/host/start-capture`, { method: "POST" }))
 				.status,
 		).toBe(403);
 		expect(await (await call("microphones")).json()).toMatchObject({
@@ -100,18 +100,27 @@ describe("macOS permission host API", () => {
 				streamIds: [],
 				clients: new Set(),
 			});
-		const start = { channelId: "one", deviceUID: "usb", channel: 1 };
+		const microphone = { kind: "microphone", deviceUID: "usb", channel: 1 };
+		const start = { channelId: "one", source: microphone };
 		expect(
-			(await call("start-microphone", { ...start, channel: 0 })).status,
+			(
+				await call("start-capture", {
+					...start,
+					source: { ...microphone, channel: 0 },
+				})
+			).status,
 		).toBe(400);
-		expect((await call("start-microphone", start)).status).toBe(403);
+		expect((await call("start-capture", start)).status).toBe(403);
 		expect(server.state.channels.get("one")?.streamIds).toEqual([]);
 		granted = true;
-		expect(await (await call("start-microphone", start)).json()).toEqual({
+		expect(await (await call("start-capture", start)).json()).toEqual({
 			streamId: "microphone_7_1",
 		});
-		await call("start-microphone", { ...start, channel: 2 });
-		await call("start-microphone", { ...start, channelId: "two" });
+		await call("start-capture", {
+			...start,
+			source: { ...microphone, channel: 2 },
+		});
+		await call("start-capture", { ...start, channelId: "two" });
 		expect(server.state.channels.get("one")?.streamIds).toEqual([
 			"microphone_7_1",
 			"microphone_7_2",
@@ -121,7 +130,7 @@ describe("macOS permission host API", () => {
 			pid: 0,
 			streamId: "microphone_7_1",
 			sourceId: "microphone:usb:1",
-			microphone: { deviceUID: "usb", channel: 1 },
+			source: microphone,
 		};
 		await call("channels", {
 			channels: ["one", "two"].map((id) => ({
@@ -160,18 +169,23 @@ describe("macOS permission host API", () => {
 			) {
 				socket.send(
 					JSON.stringify({
+						type: "answer",
 						requestId: msg.requestId,
 						recording: granted ? "granted" : "missing",
 					}),
 				);
-			} else if (msg.type === "start_window_capture") {
+			} else if (msg.type === "start_capture") {
 				socket.send(
 					JSON.stringify(
 						granted
-							? { requestId: msg.requestId, type: "capture_started" }
+							? {
+									type: "answer",
+									requestId: msg.requestId,
+									streamId: "window_7",
+								}
 							: {
 									requestId: msg.requestId,
-									type: "capture_error",
+									type: "answer",
 									code: "recording_permission_missing",
 									error: "Enable recording access.",
 								},
@@ -192,8 +206,17 @@ describe("macOS permission host API", () => {
 			streamIds: [],
 			clients: new Set(),
 		});
-		const body = { windowID: 7, ownerPID: 8, channelId: "ch" };
-		expect((await call("start-window", body)).status).toBe(403);
+		const body = {
+			channelId: "ch",
+			source: {
+				kind: "window",
+				windowID: 7,
+				title: "Mix",
+				ownerPID: 8,
+				ownerAppName: "Player",
+			},
+		};
+		expect((await call("start-capture", body)).status).toBe(403);
 		expect(server.state.channels.get("ch")?.streamIds).toEqual([]);
 		await call("permissions/request", {});
 		expect(
@@ -204,7 +227,7 @@ describe("macOS permission host API", () => {
 			"recording",
 			"granted",
 		);
-		expect((await call("start-window", body)).status).toBe(200);
+		expect((await call("start-capture", body)).status).toBe(200);
 		expect(server.state.channels.get("ch")?.streamIds).toEqual(["window_7"]);
 	});
 

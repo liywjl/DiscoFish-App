@@ -47,7 +47,7 @@ async function renderChannels() {
 }
 
 it("leaves microphone failures to the picker that reports them", async () => {
-	hostRefusing("start-microphone", "Allow microphone access.");
+	hostRefusing("start-capture", "Allow microphone access.");
 	const { result } = await renderChannels();
 	await act(() =>
 		expect(result.current.addMicrophone("music", microphone)).rejects.toThrow(
@@ -58,7 +58,7 @@ it("leaves microphone failures to the picker that reports them", async () => {
 });
 
 it("leaves capture device failures to the settings that report them", async () => {
-	hostRefusing("start-device", "Device is busy.");
+	hostRefusing("start-capture", "Device is busy.");
 	const { result } = await renderChannels();
 	await act(() =>
 		expect(

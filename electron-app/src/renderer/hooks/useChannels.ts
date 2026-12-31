@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-	AudioInputDevice,
-	ChannelInput,
+import {
+	type ChannelInput,
+	type StartCaptureBody,
+	windowSource,
 } from "../../shared/channel-input";
 import { getChannelTheme } from "../../shared/channel-themes";
+import type { ChannelSnapshot, HostChannel } from "../../shared/host-payloads";
 import type {
-	ChannelSnapshot,
-	HostChannel,
+	AudioInputDevice,
 	WindowInfo,
-} from "../../shared/host-payloads";
+} from "../../shared/recorder-messages";
 import { hostFetch } from "../lib/host-api";
 import { errorMessage } from "../lib/read-error";
 import { keepEqualItems } from "../lib/structural-equal";
@@ -23,16 +24,11 @@ const REQUEST_TIMEOUT_MS = 10000;
 // waits 60 seconds for. Giving up sooner reports a failure while the host carries
 // on and attaches the input anyway.
 const CAPTURE_START_TIMEOUT_MS = 65_000;
-const CAPTURE_START_ENDPOINTS = new Set([
-	"start-window",
-	"start-microphone",
-	"start-device",
-]);
-
 async function request(endpoint: string, body?: unknown, signal?: AbortSignal) {
-	const timeoutMs = CAPTURE_START_ENDPOINTS.has(endpoint)
-		? CAPTURE_START_TIMEOUT_MS
-		: REQUEST_TIMEOUT_MS;
+	const timeoutMs =
+		endpoint === "start-capture"
+			? CAPTURE_START_TIMEOUT_MS
+			: REQUEST_TIMEOUT_MS;
 	const response = await hostFetch(`/api/host/${endpoint}`, {
 		method: body === undefined ? "GET" : "POST",
 		headers: { "content-type": "application/json" },
@@ -45,6 +41,10 @@ async function request(endpoint: string, body?: unknown, signal?: AbortSignal) {
 	if (!response.ok)
 		throw new Error(result.error ?? "Could not update channels.");
 	return result;
+}
+
+function startCapture(body: StartCaptureBody): Promise<{ streamId: string }> {
+	return request("start-capture", body);
 }
 
 function isKnownAppName(app: string | undefined): app is string {
@@ -69,16 +69,6 @@ function matchesSource(input: ChannelInput, sourceId: string) {
 		(input.sourceId ?? input.streamId) === sourceId ||
 		input.streamId === sourceId
 	);
-}
-
-function startWindowBody(channelId: string, win: WindowInfo) {
-	return {
-		channelId,
-		windowID: win.windowID,
-		windowTitle: win.title,
-		ownerPID: win.ownerPID,
-		ownerAppName: win.ownerAppName,
-	};
 }
 
 function windowLabel(win: WindowInfo): string {
@@ -253,7 +243,7 @@ export function useChannels(availableWindows: WindowInfo[]) {
 			);
 			if (!win) return;
 			await mutate(() =>
-				request("start-window", startWindowBody(channelId, win)),
+				startCapture({ channelId, source: windowSource(win) }),
 			);
 		},
 		[mutate],
@@ -262,10 +252,13 @@ export function useChannels(availableWindows: WindowInfo[]) {
 		(channelId: string, device: AudioInputDevice, inputChannel = 1) =>
 			mutate(
 				() =>
-					request("start-microphone", {
+					startCapture({
 						channelId,
-						deviceUID: device.uid,
-						channel: inputChannel,
+						source: {
+							kind: "microphone",
+							deviceUID: device.uid,
+							channel: inputChannel,
+						},
 						displayName:
 							device.channelCount > 1
 								? `${device.name} · Input ${inputChannel}`
@@ -306,14 +299,13 @@ export function useChannels(availableWindows: WindowInfo[]) {
 						(input) => (input.sourceId ?? input.streamId) === sourceId,
 					);
 				const data = device
-					? await request("start-device", {
+					? await startCapture({
 							channelId,
-							deviceUID: device.uid,
-							firstChannel,
+							source: { kind: "device", deviceUID: device.uid, firstChannel },
 							sourceId,
 							displayName: `${device.name} · ${firstChannel}–${firstChannel + 1}`,
 						})
-					: await request("start-window", startWindowBody(channelId, win));
+					: await startCapture({ channelId, source: windowSource(win) });
 				if (previous && previous.streamId !== data.streamId)
 					await request("stop", { channelId, streamId: previous.streamId });
 			}, "caller"),

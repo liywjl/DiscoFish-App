@@ -2,7 +2,7 @@ import type http from "node:http";
 import type { Diagnostics } from "@discofish/protocol";
 import type WebSocket from "ws";
 import type { ChannelInput } from "../../../shared/channel-input";
-import type { P2PHostStatus, WindowInfo } from "../../../shared/host-payloads";
+import type { P2PHostStatus } from "../../../shared/host-payloads";
 import type { AudioProcessing } from "./audio-processing";
 import type { ChannelMap } from "./channel-map";
 import type { TimelineCounter } from "./timeline";
@@ -26,7 +26,6 @@ export type ChannelState = {
 
 export type ServerState = {
 	port: number;
-	windowsCache: WindowInfo[];
 	helperConnected: boolean;
 	streams: Map<string, StreamState>;
 	channels: ChannelMap;
@@ -38,7 +37,6 @@ export type ServerApi = {
 	state: ServerState;
 	httpServer: http.Server;
 	close: () => Promise<void>;
-	sendToHelper: (message: unknown) => void;
 	broadcastError: (code: string, message: string) => void;
 	/** The loopback port tunnels dial, once listening. */
 	tunnelPort: () => number | undefined;

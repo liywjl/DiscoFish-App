@@ -1,27 +1,20 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { test } from "../fixtures/host-browser";
 
 const BASE_URL = "http://127.0.0.1:5173";
 
+async function openHostWithoutChannels(page: Page) {
+	await page.goto(`${BASE_URL}/host/advanced`);
+	const cards = page.getByTestId("channel-card");
+	await expect(cards).toHaveCount(1);
+	await cards.first().hover();
+	await cards.first().getByTestId("remove-channel-button").click();
+	await expect(cards).toHaveCount(0);
+}
+
 test.describe("Channel Management Flows", () => {
 	test.beforeEach(async ({ page }) => {
-		await page.goto(`${BASE_URL}/host/advanced`);
-		await page.waitForLoadState("domcontentloaded");
-
-		await expect(page.getByTestId("channel-card").first()).toBeVisible();
-
-		// Clean up any existing channels first
-		const existingChannels = page.locator('[data-testid="channel-card"]');
-		const count = await existingChannels.count();
-		for (let i = 0; i < count; i++) {
-			const card = page.locator('[data-testid="channel-card"]').first();
-			await card.hover();
-			const removeBtn = card.locator('[data-testid="remove-channel-button"]');
-			if (await removeBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
-				await removeBtn.click();
-				await page.waitForTimeout(200);
-			}
-		}
+		await openHostWithoutChannels(page);
 	});
 
 	test("create a new channel with default name", async ({ page }) => {
@@ -155,23 +148,7 @@ test.describe("Channel Management Flows", () => {
 
 test.describe("Input Selection Flows", () => {
 	test.beforeEach(async ({ page }) => {
-		await page.goto(`${BASE_URL}/host/advanced`);
-		await page.waitForLoadState("domcontentloaded");
-
-		await expect(page.getByTestId("channel-card").first()).toBeVisible();
-
-		// Clean up any existing channels first
-		const existingChannels = page.locator('[data-testid="channel-card"]');
-		const count = await existingChannels.count();
-		for (let i = 0; i < count; i++) {
-			const card = page.locator('[data-testid="channel-card"]').first();
-			await card.hover();
-			const removeBtn = card.locator('[data-testid="remove-channel-button"]');
-			if (await removeBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
-				await removeBtn.click();
-				await page.waitForTimeout(200);
-			}
-		}
+		await openHostWithoutChannels(page);
 
 		// Create a channel for testing
 		await page.locator('[data-testid="add-channel-button"]').click();

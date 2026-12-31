@@ -124,9 +124,15 @@ describe("server reconnect", () => {
 			});
 			socket.send(
 				JSON.stringify({
-					type: "start_window_capture",
-					windowID: SYSTEM_AUDIO_ID,
-					ownerAppName: "System Audio",
+					type: "start_capture",
+					requestId: "start",
+					source: {
+						kind: "window",
+						windowID: SYSTEM_AUDIO_ID,
+						title: "",
+						ownerPID: 0,
+						ownerAppName: "System Audio",
+					},
 				}),
 			);
 		});
@@ -209,7 +215,7 @@ describe("capture shutdown", () => {
 				binary: null,
 			},
 		]);
-		await pending;
+		await expect(pending).rejects.toThrow("stopped before it started");
 		expect(capture.captures.size).toBe(0);
 		expect(attach).not.toHaveBeenCalled();
 		expect(vi.getTimerCount()).toBe(0);

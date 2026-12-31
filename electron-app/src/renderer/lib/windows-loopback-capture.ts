@@ -1,6 +1,14 @@
-export const SYSTEM_AUDIO_ID = 1;
-export const SYSTEM_AUDIO_NAME = "System Audio";
+import type { WindowInfo } from "../../shared/recorder-messages";
+
+const SYSTEM_AUDIO_ID = 1;
+const SYSTEM_AUDIO_NAME = "System Audio";
 const SYSTEM_AUDIO_STREAM_ID = `window_${SYSTEM_AUDIO_ID}`;
+export const SYSTEM_AUDIO_WINDOW: WindowInfo = {
+	windowID: SYSTEM_AUDIO_ID,
+	title: "Everything playing on this computer",
+	ownerPID: SYSTEM_AUDIO_ID,
+	ownerAppName: SYSTEM_AUDIO_NAME,
+};
 
 const LOOPBACK_PROCESSOR = "discofish-loopback";
 const LOOPBACK_WORKLET_URL = "/windows-audio-worklet.js";
@@ -11,7 +19,7 @@ const FRAME_VERSION = 1;
 // 20ms frames: anything shorter silently sends every listener raw PCM.
 const FRAME_SAMPLES = 1920;
 
-export type HelperMessage = {
+export type RecorderMessage = {
 	type?: string;
 	requestId?: string;
 };
@@ -22,7 +30,7 @@ export interface LoopbackTransport {
 }
 
 export interface LoopbackCapture {
-	start: () => Promise<void>;
+	start: () => Promise<string>;
 	stop: () => Promise<void>;
 }
 
@@ -32,14 +40,7 @@ interface CaptureResources {
 	processor?: AudioWorkletNode;
 }
 
-export class CaptureCancelledError extends Error {
-	constructor() {
-		super("System audio capture was stopped before it started.");
-		this.name = "CaptureCancelledError";
-	}
-}
-
-export function parseHelperMessage(data: string): HelperMessage | null {
+export function parseRecorderMessage(data: string): RecorderMessage | null {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(data);
@@ -98,13 +99,14 @@ export function createLoopbackCapture(
 	transport: LoopbackTransport,
 ): LoopbackCapture {
 	let capture: Required<CaptureResources> | null = null;
-	let starting: Promise<void> | null = null;
+	let starting: Promise<string> | null = null;
 	let latestAttemptId = 0;
 
 	async function open(attemptId: number) {
 		const resources: CaptureResources = {};
 		const assertCurrent = () => {
-			if (attemptId !== latestAttemptId) throw new CaptureCancelledError();
+			if (attemptId !== latestAttemptId)
+				throw new Error("System audio capture was stopped before it started.");
 		};
 		let opened = false;
 		try {
@@ -146,13 +148,14 @@ export function createLoopbackCapture(
 				appPid: SYSTEM_AUDIO_ID,
 				appName: SYSTEM_AUDIO_NAME,
 			});
+			return SYSTEM_AUDIO_STREAM_ID;
 		} finally {
 			if (!opened) await releaseResources(resources);
 		}
 	}
 
 	function start() {
-		if (capture) return Promise.resolve();
+		if (capture) return Promise.resolve(SYSTEM_AUDIO_STREAM_ID);
 		if (starting) return starting;
 		latestAttemptId += 1;
 		const attempt = open(latestAttemptId).finally(() => {

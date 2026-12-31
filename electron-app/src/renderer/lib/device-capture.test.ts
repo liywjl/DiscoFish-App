@@ -16,7 +16,11 @@ describe("stereoPairStarts", () => {
 });
 
 describe("hasCaptureChange", () => {
-	const applied = { deviceUID: "interface", firstChannel: 3 };
+	const applied = {
+		kind: "device" as const,
+		deviceUID: "interface",
+		firstChannel: 3,
+	};
 
 	it("treats returning to application audio as a change only when a pair is applied", () => {
 		expect(hasCaptureChange(applied, { deviceMode: false, pair: 1 })).toBe(
@@ -48,11 +52,19 @@ it("changes the settings key whenever the applied capture changes", () => {
 		name: "App",
 		pid: 1,
 		streamId: "device_1_3",
-		deviceCapture: { deviceUID: "interface", firstChannel: 3 },
+		source: {
+			kind: "device" as const,
+			deviceUID: "interface",
+			firstChannel: 3,
+		},
 	};
 	const moved = {
 		...detail,
-		deviceCapture: { deviceUID: "interface", firstChannel: 5 },
+		source: {
+			kind: "device" as const,
+			deviceUID: "interface",
+			firstChannel: 5,
+		},
 	};
 	expect(appliedCaptureKey("window_1", detail)).not.toBe(
 		appliedCaptureKey("window_1", moved),

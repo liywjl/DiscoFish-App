@@ -231,14 +231,19 @@ it("discovers sources, starts capture with server metadata and preserves capture
 	const helper = new WebSocket(
 		`ws://127.0.0.1:${port}/api/audio-input?token=host-only-token`,
 	);
-	const messages: Array<{ type: string; streamId?: string }> = [];
+	const messages: Array<{
+		type: string;
+		requestId?: string;
+		streamId?: string;
+	}> = [];
 	helper.on("message", (bytes) => {
 		const message = JSON.parse(bytes.toString());
 		messages.push(message);
 		if (message.type === "list_windows")
 			helper.send(
 				JSON.stringify({
-					type: "windows_list",
+					type: "answer",
+					requestId: message.requestId,
 					windows: [
 						{
 							windowID: 123,
@@ -249,13 +254,12 @@ it("discovers sources, starts capture with server metadata and preserves capture
 					],
 				}),
 			);
-		if (message.type === "start_window_capture")
+		if (message.type === "start_capture")
 			helper.send(
 				JSON.stringify({
-					type: "register_stream",
+					type: "answer",
+					requestId: message.requestId,
 					streamId: "window_123",
-					appName: "Fixture",
-					appPid: 9,
 				}),
 			);
 	});
@@ -263,9 +267,6 @@ it("discovers sources, starts capture with server metadata and preserves capture
 	cleanup.push(async () => {
 		helper.terminate();
 	});
-	host.state.windowsCache = [
-		{ windowID: 123, title: "Music", ownerPID: 9, ownerAppName: "Fixture" },
-	];
 	const call = (command: Parameters<typeof callAutomation>[0]) =>
 		callAutomation(command, connection);
 	expect(await call({ command: "sources.list", args: {} })).toMatchObject({

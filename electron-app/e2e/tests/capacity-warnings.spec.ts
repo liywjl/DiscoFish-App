@@ -9,8 +9,7 @@ test("large setups remain editable and warnings fit desktop and phone layouts", 
 	await page.route("**/api/**", async (route) => {
 		const path = new URL(route.request().url()).pathname;
 		let json: unknown = channels.handle(path, route.request()) ?? {};
-		if (path === "/api/host/windows")
-			json = { windows: [], helperConnected: true };
+		if (path === "/api/host/windows") json = { windows: [] };
 		else if (path === "/api/host/permissions")
 			json = { supported: false, recording: "granted" };
 		else if (path === "/api/host/info")

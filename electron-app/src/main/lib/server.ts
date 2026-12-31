@@ -5,11 +5,7 @@ import { createDiagnostics } from "@discofish/protocol";
 import { WebSocketServer } from "ws";
 import { createAudioPipeline } from "./server/audio-pipeline";
 import { defaultAudioProcessing } from "./server/audio-processing";
-import {
-	type CaptureGateway,
-	legacyCaptureGateway,
-	permissionedCaptureGateway,
-} from "./server/capture-gateway";
+import { createCaptureGateway } from "./server/capture-gateway";
 import { resumeChannelCaptures } from "./server/capture-resume";
 import { ChannelMap, StreamChannelIndex } from "./server/channel-map";
 import { createHelperConnection } from "./server/helper-connection";
@@ -74,7 +70,6 @@ export function createAudioServer({
 }: CreateAudioServerOptions): ServerApi {
 	const state: ServerState = {
 		port,
-		windowsCache: [],
 		helperConnected: false,
 		streams: new Map(),
 		channels: new ChannelMap(),
@@ -136,14 +131,12 @@ export function createAudioServer({
 		isCaptureInUse,
 		broadcastError: broadcasts.error,
 		diagnostics,
-		deviceCapture,
 		onNeedHelper,
 		onHelperDisconnected,
-		onHelperConnected: (link) => {
+		onHelperConnected: () => {
 			void resumeChannelCaptures({
 				channels: state.channels.values(),
 				gateway,
-				helper: link,
 				isCaptureInUse,
 				broadcastError: broadcasts.error,
 			});
@@ -167,9 +160,10 @@ export function createAudioServer({
 		broadcasts.channelList();
 		announceChannelInputs();
 	};
-	const gateway: CaptureGateway = macosPermissions
-		? permissionedCaptureGateway(helper.link)
-		: legacyCaptureGateway(helper.link, () => state.windowsCache);
+	const gateway = createCaptureGateway(helper.link, {
+		macosPermissions,
+		deviceCapture,
+	});
 	const protocol = createListenerProtocol({
 		sessions,
 		debugTones,
@@ -289,7 +283,6 @@ export function createAudioServer({
 		ready,
 		state,
 		httpServer,
-		sendToHelper: helper.link.send,
 		broadcastError: broadcasts.error,
 		tunnelPort: () => transport.tunnelPort(),
 		close: () => {

@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { windowSource } from "../../../shared/channel-input";
+import type { ChannelSnapshot } from "../../../shared/host-payloads";
 import type {
-	ChannelSnapshot,
+	CaptureSource,
 	WindowInfo,
-} from "../../../shared/host-payloads";
+} from "../../../shared/recorder-messages";
 import { SOURCE_KINDS, type SourceKind } from "../capture/backend";
 import { createHostApiClient, HostApiError } from "../host-api-client";
 
@@ -161,7 +163,6 @@ type CommandArgs<Name extends CommandName> = z.infer<Commands[Name]["schema"]>;
 type CommandHandlers = {
 	[Name in CommandName]: (args: CommandArgs<Name>) => Promise<unknown>;
 };
-type CaptureTarget = { endpoint: string; body: Record<string, unknown> };
 
 function runCommand<Name extends CommandName>(
 	handlers: CommandHandlers,
@@ -218,30 +219,21 @@ export function createCommandService({
 			);
 		return window;
 	}
-	async function resolveCaptureTarget(
+	async function resolveSource(
 		args: CommandArgs<"capture.start">,
-	): Promise<CaptureTarget> {
-		if (args.source) {
-			const window = await findWindow(args.source);
+	): Promise<CaptureSource> {
+		if (args.source) return windowSource(await findWindow(args.source));
+		const input = Number(args.input);
+		if (args.microphone)
 			return {
-				endpoint: "start-window",
-				body: {
-					windowID: window.windowID,
-					windowTitle: window.title,
-					ownerPID: window.ownerPID,
-					ownerAppName: window.ownerAppName,
-				},
+				kind: "microphone",
+				deviceUID: args.microphone,
+				channel: input,
 			};
-		}
-		if (args.microphone) {
-			return {
-				endpoint: "start-microphone",
-				body: { deviceUID: args.microphone, channel: Number(args.input) },
-			};
-		}
 		return {
-			endpoint: "start-device",
-			body: { deviceUID: args.device, firstChannel: Number(args.input) },
+			kind: "device",
+			deviceUID: String(args.device),
+			firstChannel: input,
 		};
 	}
 	async function listSources({ kind }: CommandArgs<"sources.list">) {
@@ -252,13 +244,9 @@ export function createCommandService({
 			);
 		if (kind !== "windows")
 			return host(kind === "devices" ? "audio-devices" : kind);
-		const result = await host<{
-			windows?: WindowInfo[];
-			helperConnected?: boolean;
-		}>("windows");
+		const { windows } = await host<{ windows: WindowInfo[] }>("windows");
 		return {
-			helperConnected: result.helperConnected,
-			sources: (result.windows ?? []).map((window) => ({
+			sources: windows.map((window) => ({
 				id: `window_${window.windowID}`,
 				name: `${window.ownerAppName} - ${window.title}`,
 			})),
@@ -296,8 +284,11 @@ export function createCommandService({
 			host("channel-command", { action: "remove", ...args }),
 		"capture.start": async (args) => {
 			await requireChannel(args.channel);
-			const { endpoint, body } = await resolveCaptureTarget(args);
-			const result = await host(endpoint, { channelId: args.channel, ...body });
+			const source = await resolveSource(args);
+			const result = await host("start-capture", {
+				channelId: args.channel,
+				source,
+			});
 			return { ...result, state: "requested" };
 		},
 		"capture.stop": async (args) => {

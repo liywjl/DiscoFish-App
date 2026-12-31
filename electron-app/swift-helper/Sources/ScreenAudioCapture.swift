@@ -19,9 +19,7 @@ struct CapturedWindow {
             "type": "register_stream",
             "streamId": streamId,
             "appName": "\(ownerAppName) - \(title)",
-            "appPid": ownerPID,
-            "windowID": id,
-            "isWindowCapture": true
+            "appPid": ownerPID
         ]
     }
 

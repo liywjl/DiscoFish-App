@@ -1,10 +1,16 @@
-import type { WindowInfo } from "../../../shared/host-payloads";
+import type {
+	CaptureSource,
+	RecorderAnswer,
+} from "../../../shared/recorder-messages";
 import type { HelperLink } from "./helper-connection";
-import type { JsonRecord } from "./json-record";
+import { HelperRequestError } from "./helper-requests";
 
-const HELPER_LIST_TIMEOUT_MS = 3000;
-const CAPTURE_START_TIMEOUT_MS = 20_000;
 const PERMISSION_PROMPT_TIMEOUT_MS = 60_000;
+const START_TIMEOUT_MS: Record<CaptureSource["kind"], number> = {
+	window: 20_000,
+	device: PERMISSION_PROMPT_TIMEOUT_MS,
+	microphone: PERMISSION_PROMPT_TIMEOUT_MS,
+};
 
 const PERMISSIONS_NOT_REQUIRED = {
 	supported: false,
@@ -16,23 +22,33 @@ const MICROPHONES_UNSUPPORTED = {
 	activeStreamIds: [],
 };
 
-export type PermissionReport = { supported: boolean; recording: unknown };
-
-type MicrophoneCapture = {
-	start(deviceUID: string, channel: number): Promise<JsonRecord>;
+type CaptureCapabilities = {
+	macosPermissions: boolean;
+	deviceCapture: boolean;
 };
 
-export type CaptureGateway = {
-	permissions(): Promise<PermissionReport>;
-	requestPermission(): Promise<PermissionReport>;
-	listWindows(requestClosed: AbortSignal): Promise<JsonRecord | null>;
-	listMicrophones(): Promise<JsonRecord>;
-	microphoneCapture: MicrophoneCapture | null;
-	startCapture(command: JsonRecord): Promise<void>;
-};
+type RecordingAccess = RecorderAnswer<"request_permission">;
 
-export function permissionedCaptureGateway(helper: HelperLink): CaptureGateway {
-	let permissionRequest: Promise<JsonRecord> | null = null;
+export type CaptureGateway = ReturnType<typeof createCaptureGateway>;
+
+export function createCaptureGateway(
+	helper: Pick<HelperLink, "request">,
+	{ macosPermissions, deviceCapture }: CaptureCapabilities,
+) {
+	const isSupported: Record<CaptureSource["kind"], boolean> = {
+		window: true,
+		device: deviceCapture,
+		microphone: macosPermissions,
+	};
+	let permissionRequest: Promise<RecordingAccess> | null = null;
+
+	function requireSupport(kind: CaptureSource["kind"]) {
+		if (isSupported[kind]) return;
+		throw new HelperRequestError(
+			"unsupported_source",
+			"Microphone and device capture are available on macOS.",
+		);
+	}
 
 	function promptForPermission() {
 		permissionRequest ??= helper
@@ -45,74 +61,32 @@ export function permissionedCaptureGateway(helper: HelperLink): CaptureGateway {
 
 	return {
 		async permissions() {
-			const reply = await helper.request({ type: "permission_status" });
-			return { supported: true, recording: reply.recording };
+			if (!macosPermissions) return PERMISSIONS_NOT_REQUIRED;
+			const { recording } = await helper.request({ type: "permission_status" });
+			return { supported: true, recording };
 		},
 		async requestPermission() {
-			const reply = await promptForPermission();
-			return { supported: true, recording: reply.recording };
+			if (!macosPermissions) return PERMISSIONS_NOT_REQUIRED;
+			const { recording } = await promptForPermission();
+			return { supported: true, recording };
 		},
-		async listWindows() {
-			const reply = await helper.request({ type: "list_windows" });
-			return { windows: reply.windows, helperConnected: true };
-		},
+		listWindows: () => helper.request({ type: "list_windows" }),
 		async listMicrophones() {
-			const reply = await helper.request({ type: "list_microphones" });
-			return {
-				supported: true,
-				devices: reply.devices,
-				permission: reply.permission,
-				activeStreamIds: reply.activeStreamIds,
-			};
+			if (!macosPermissions) return MICROPHONES_UNSUPPORTED;
+			const microphones = await helper.request({ type: "list_microphones" });
+			return { supported: true, ...microphones };
 		},
-		microphoneCapture: {
-			start: (deviceUID, channel) =>
-				helper.request(
-					{ type: "start_microphone_capture", deviceUID, channel },
-					PERMISSION_PROMPT_TIMEOUT_MS,
-				),
+		async listAudioDevices() {
+			requireSupport("device");
+			return helper.request({ type: "list_audio_devices" });
 		},
-		async startCapture(command) {
-			await helper.request(command, CAPTURE_START_TIMEOUT_MS);
-		},
-	};
-}
-
-export function legacyCaptureGateway(
-	helper: HelperLink,
-	cachedWindows: () => WindowInfo[],
-): CaptureGateway {
-	// Always request fresh data from helper - the user might have opened new windows
-	async function awaitFreshWindows(requestClosed: AbortSignal) {
-		const reply = helper.nextReply("windows_list", {
-			timeoutMs: HELPER_LIST_TIMEOUT_MS,
-			signal: requestClosed,
-		});
-		helper.send({ type: "list_windows" });
-		await reply;
-	}
-
-	return {
-		permissions: async () => PERMISSIONS_NOT_REQUIRED,
-		requestPermission: async () => PERMISSIONS_NOT_REQUIRED,
-		async listWindows(requestClosed) {
-			helper.wake();
-			if (helper.isConnected()) await awaitFreshWindows(requestClosed);
-			if (requestClosed.aborted) return null;
-			return {
-				windows: cachedWindows(),
-				helperConnected: helper.isConnected(),
-			};
-		},
-		listMicrophones: async () => MICROPHONES_UNSUPPORTED,
-		microphoneCapture: null,
-		async startCapture(command) {
-			// A send with no helper is dropped: the input would join its channel and
-			// the request succeed, with nothing ever captured.
-			if (!helper.isConnected()) {
-				throw new Error("The audio helper is still starting. Try again.");
-			}
-			helper.send(command);
+		async startCapture(source: CaptureSource): Promise<string> {
+			requireSupport(source.kind);
+			const { streamId } = await helper.request(
+				{ type: "start_capture", source },
+				START_TIMEOUT_MS[source.kind],
+			);
+			return streamId;
 		},
 	};
 }

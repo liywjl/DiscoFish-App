@@ -34,7 +34,10 @@ describe("helper requests", () => {
 		const requests = new HelperRequests();
 		const send = vi.fn();
 		requests.connect(send);
-		const denied = requests.request({ type: "start_window_capture" });
+		const denied = requests.request({
+			type: "start_capture",
+			source: { kind: "microphone", deviceUID: "usb", channel: 1 },
+		});
 		requests.receive({
 			requestId: send.mock.calls[0][0].requestId,
 			code: "recording_permission_missing",
@@ -47,5 +50,19 @@ describe("helper requests", () => {
 		const pending = requests.request({ type: "permission_status" });
 		requests.disconnect();
 		await expect(pending).rejects.toHaveProperty("code", "helper_unavailable");
+	});
+
+	it("rejects an answer that isn't what was asked for", async () => {
+		const requests = new HelperRequests();
+		const send = vi.fn();
+		requests.connect(send);
+		const listing = requests.request({ type: "list_windows" });
+
+		requests.receive({
+			requestId: send.mock.calls[0][0].requestId,
+			recording: "granted",
+		});
+
+		await expect(listing).rejects.toHaveProperty("code", "invalid_answer");
 	});
 });

@@ -9,7 +9,11 @@ import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyChannelCommand } from "../../main/lib/server/channel-command";
 import type { ChannelState } from "../../main/lib/server/state-types";
-import type { ChannelInput } from "../../shared/channel-input";
+import {
+	type ChannelInput,
+	microphoneSourceId,
+	type StartCaptureBody,
+} from "../../shared/channel-input";
 import { getChannelTheme } from "../../shared/channel-themes";
 import { CHANNEL_POLL_MS } from "../hooks/useChannels";
 import { ChannelsProvider } from "./channels-context";
@@ -31,19 +35,7 @@ type SavedChannel = {
 	inputDetails: ChannelInput[];
 	listenerCount: number;
 };
-type FakeHostRequest = {
-	channelId: string;
-	windowID: number;
-	windowTitle: string;
-	ownerAppName: string;
-	ownerPID: number;
-	deviceUID: string;
-	firstChannel: number;
-	channel: number;
-	displayName: string;
-	sourceId: string;
-	streamId: string;
-};
+type FakeHostRequest = StartCaptureBody & { streamId: string };
 let saved: SavedChannel[];
 const windows = [
 	{ windowID: 11, ownerPID: 101, ownerAppName: "AU Lab", title: "Untitled" },
@@ -84,46 +76,55 @@ function addInput(channel: SavedChannel, input: ChannelInput) {
 	return Response.json({ streamId: input.streamId });
 }
 
+function startedInput({
+	source,
+	sourceId,
+	displayName = "",
+}: StartCaptureBody): ChannelInput {
+	if (source.kind === "window")
+		return {
+			streamId: `window_${source.windowID}`,
+			name: `${source.ownerAppName} - ${source.title}`,
+			pid: source.ownerPID,
+			source,
+		};
+	if (source.kind === "microphone")
+		return {
+			streamId: `microphone_${source.deviceUID}_${source.channel}`,
+			sourceId: microphoneSourceId(source.deviceUID, source.channel),
+			name: displayName,
+			pid: 0,
+			source,
+		};
+	return {
+		streamId: `device_9_${source.firstChannel}`,
+		sourceId,
+		name: displayName,
+		pid: 0,
+		source,
+	};
+}
+
+function isDeniedMicrophone({ source }: StartCaptureBody) {
+	return source.kind === "microphone" && source.deviceUID === "denied";
+}
+
 const inputRoutes: Record<
 	string,
 	(channel: SavedChannel, body: FakeHostRequest) => Response
 > = {
-	"/api/host/start-window": (channel, body) => {
-		const input = {
-			streamId: `window_${body.windowID}`,
-			name: `${body.ownerAppName} - ${body.windowTitle}`,
-			pid: body.ownerPID,
-		};
+	"/api/host/start-capture": (channel, body) => {
+		if (isDeniedMicrophone(body))
+			return Response.json(
+				{ error: "Microphone access denied" },
+				{ status: 403 },
+			);
+		const input = startedInput(body);
 		channel.inputDetails = channel.inputDetails.filter(
 			(item) => item.streamId !== input.streamId,
 		);
 		return addInput(channel, input);
 	},
-	"/api/host/start-microphone": (channel, body) => {
-		if (body.deviceUID === "denied")
-			return Response.json(
-				{ error: "Microphone access denied" },
-				{ status: 403 },
-			);
-		return addInput(channel, {
-			streamId: `microphone_${body.deviceUID}_${body.channel}`,
-			sourceId: `microphone:${body.deviceUID}:${body.channel}`,
-			name: body.displayName,
-			pid: 0,
-			microphone: { deviceUID: body.deviceUID, channel: body.channel },
-		});
-	},
-	"/api/host/start-device": (channel, body) =>
-		addInput(channel, {
-			streamId: "device_9_3",
-			sourceId: body.sourceId,
-			name: body.displayName,
-			pid: 0,
-			deviceCapture: {
-				deviceUID: body.deviceUID,
-				firstChannel: body.firstChannel,
-			},
-		}),
 	"/api/host/stop": (channel, body) => {
 		channel.inputDetails = channel.inputDetails.filter(
 			(input) => input.streamId !== body.streamId,
@@ -136,8 +137,7 @@ beforeEach(() => {
 	saved = [];
 	request.mockReset();
 	request.mockImplementation(async (url, init) => {
-		if (url === "/api/host/windows")
-			return Response.json({ windows, helperConnected: true });
+		if (url === "/api/host/windows") return Response.json({ windows });
 		if (url === "/api/host/channels") return Response.json({ channels: saved });
 		const body: FakeHostRequest = JSON.parse(String(init?.body ?? "{}"));
 		if (url === "/api/host/channel-command") applySavedCommand(body);
@@ -213,7 +213,7 @@ describe("channel selection and restoration", () => {
 			inputs: [{ streamId: "window_22" }],
 		});
 		expect(
-			request.mock.calls.some(([url]) => url === "/api/host/start-window"),
+			request.mock.calls.some(([url]) => url === "/api/host/start-capture"),
 		).toBe(false);
 	});
 	it("migrates saved plain colours to available themes without changing channel identity", async () => {
@@ -289,7 +289,8 @@ describe("channel selection and restoration", () => {
 		await waitFor(() =>
 			expect(restored.result.current.channels[0]?.inputs).toHaveLength(3),
 		);
-		expect(restored.result.current.channels[0].inputs[2].microphone).toEqual({
+		expect(restored.result.current.channels[0].inputs[2].source).toEqual({
+			kind: "microphone",
 			deviceUID: "two",
 			channel: 2,
 		});
@@ -309,7 +310,7 @@ describe("channel selection and restoration", () => {
 		await act(() => result.current.addInput(channelId, "window_22"));
 		expect(result.current.channels[0].inputs[0].pid).toBe(202);
 		expect(request).toHaveBeenCalledWith(
-			"/api/host/start-window",
+			"/api/host/start-capture",
 			expect.objectContaining({
 				body: expect.stringContaining('"windowID":22'),
 			}),
@@ -357,7 +358,8 @@ describe("channel selection and restoration", () => {
 		});
 		expect(
 			request.mock.calls.some(
-				([url]) => url === "/api/host/start-window" || url === "/api/host/stop",
+				([url]) =>
+					url === "/api/host/start-capture" || url === "/api/host/stop",
 			),
 		).toBe(false);
 		expect(
@@ -376,9 +378,7 @@ describe("channel selection and restoration", () => {
 		request.mockImplementation((url) =>
 			url === "/api/host/channels"
 				? pending
-				: Promise.resolve(
-						Response.json({ windows: [], helperConnected: true }),
-					),
+				: Promise.resolve(Response.json({ windows: [] })),
 		);
 		const view = renderHook(useChannelsContext, { wrapper });
 		expect(posts()).toHaveLength(0);
@@ -409,7 +409,7 @@ it("replaces a source with a device pair and removes it through the original til
 		{
 			streamId: "device_9_3",
 			sourceId: "window_22",
-			deviceCapture: { deviceUID: "interface", firstChannel: 3 },
+			source: { kind: "device", deviceUID: "interface", firstChannel: 3 },
 		},
 	]);
 	expect(saved[0].inputDetails).toMatchObject([

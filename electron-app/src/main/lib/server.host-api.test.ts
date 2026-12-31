@@ -53,11 +53,6 @@ describe("host control API responses", () => {
 		expect(await getJson("/api/host/app-meta")).toHaveProperty("version");
 	});
 
-	it("GET /api/host/windows returns an array of windows", async () => {
-		const body = await getJson("/api/host/windows");
-		expect(Array.isArray(body.windows)).toBe(true);
-	});
-
 	it("GET /api/host/streams returns an array of streams", async () => {
 		const body = await getJson("/api/host/streams");
 		expect(Array.isArray(body.streams)).toBe(true);
@@ -95,8 +90,8 @@ describe("host control API request validation", () => {
 		expect(await postEmpty("/api/host/stop")).toBe(400);
 	});
 
-	it("rejects a window capture start with no windowID", async () => {
-		expect(await postEmpty("/api/host/start-window")).toBe(400);
+	it("rejects a capture start with no source", async () => {
+		expect(await postEmpty("/api/host/start-capture")).toBe(400);
 	});
 });
 
@@ -243,11 +238,11 @@ it("discovers device pairs, preserves routing, and stops shared capture only aft
 		if (message.type === "stop_capture") stops.push(message.streamId);
 		if (
 			message.type === "list_audio_devices" ||
-			message.type === "start_device_capture"
+			message.type === "start_capture"
 		) {
 			helper.send(
 				JSON.stringify({
-					type: "device_response",
+					type: "answer",
 					requestId: message.requestId,
 					...(message.type === "list_audio_devices"
 						? {
@@ -260,7 +255,7 @@ it("discovers device pairs, preserves routing, and stops shared capture only aft
 									},
 								],
 							}
-						: { streamId: `device_99_${message.firstChannel}` }),
+						: { streamId: `device_99_${message.source.firstChannel}` }),
 				}),
 			);
 		}
@@ -284,7 +279,7 @@ it("discovers device pairs, preserves routing, and stops shared capture only aft
 			pid: 1,
 			sourceId: "window_11",
 			streamId: "device_99_3",
-			deviceCapture: { deviceUID: "interface", firstChannel: 3 },
+			source: { kind: "device", deviceUID: "interface", firstChannel: 3 },
 		};
 		await post("/api/host/channels", {
 			channels: ["one", "two"].map((id) => ({
@@ -300,17 +295,15 @@ it("discovers device pairs, preserves routing, and stops shared capture only aft
 		).toEqual([input]);
 		expect(
 			(
-				await post("/api/host/start-device", {
+				await post("/api/host/start-capture", {
 					channelId: "one",
-					deviceUID: "interface",
-					firstChannel: 2,
+					source: { ...input.source, firstChannel: 2 },
 				})
 			).status,
 		).toBe(400);
-		const started = await post("/api/host/start-device", {
+		const started = await post("/api/host/start-capture", {
 			channelId: "one",
-			deviceUID: "interface",
-			firstChannel: 3,
+			source: input.source,
 		});
 		expect(await started.json()).toEqual({ streamId: input.streamId });
 		await post("/api/host/stop", {
@@ -343,7 +336,7 @@ it("refuses device requests when the capture backend cannot capture devices", as
 			headers: auth,
 		});
 		expect(response.status).toBe(503);
-		expect((await response.json()).error).toMatch(/unavailable/);
+		expect((await response.json()).error).toMatch(/macOS/);
 	} finally {
 		helper.close();
 		await deviceless.close();

@@ -31,7 +31,7 @@ describe("LinuxHelperManager capture startup", () => {
 		const starting = helper.startCapture(1234, "Player");
 		helper.stopRequestedCapture("window_1234");
 		apps.resolve([{ pid: 1234, name: "Player", binary: "player" }]);
-		await starting;
+		await expect(starting).rejects.toThrow("stopped before it started");
 		const running = [...helper.captures.keys()];
 		manager.stop();
 

@@ -24,7 +24,7 @@ const HOST_ENDPOINTS = [
 	{ method: "GET", path: "/api/host/perf" },
 	{ method: "GET", path: "/api/host/p2p" },
 	{ method: "POST", path: "/api/host/stop" },
-	{ method: "POST", path: "/api/host/start-window" },
+	{ method: "POST", path: "/api/host/start-capture" },
 	{ method: "POST", path: "/api/host/p2p" },
 	{ method: "POST", path: "/api/host/p2p/reset-code" },
 ] as const;

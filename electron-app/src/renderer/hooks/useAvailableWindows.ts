@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { WindowInfo } from "../../shared/host-payloads";
+import type { WindowInfo } from "../../shared/recorder-messages";
 import { readAvailableWindows } from "../lib/available-windows";
 import { keepEqualItems } from "../lib/structural-equal";
 import { usePolling } from "./usePolling";

@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TimelineOpusEncoder } from "../../main/lib/server/opus-encoder";
 import {
-	CaptureCancelledError,
 	createLoopbackCapture,
 	encodeLoopbackFrame,
-	parseHelperMessage,
+	parseRecorderMessage,
 } from "./windows-loopback-capture";
 
 function deferred<T>() {
@@ -138,7 +137,7 @@ describe("createLoopbackCapture", () => {
 		await capture.stop();
 		pending.resolve(media);
 
-		await expect(starting).rejects.toBeInstanceOf(CaptureCancelledError);
+		await expect(starting).rejects.toThrow("stopped before it started");
 		expectAllStopped(media);
 		expect(FakeAudioContext.instances).toHaveLength(0);
 		expect(transport.sendJson).not.toHaveBeenCalled();
@@ -159,7 +158,7 @@ describe("createLoopbackCapture", () => {
 		await capture.stop();
 		loading.resolve(undefined);
 
-		await expect(starting).rejects.toBeInstanceOf(CaptureCancelledError);
+		await expect(starting).rejects.toThrow("stopped before it started");
 		expect(FakeAudioContext.instances[0].close).toHaveBeenCalledOnce();
 		expectAllStopped(media);
 		expect(FakeWorkletNode.instances).toHaveLength(0);
@@ -206,8 +205,8 @@ describe("createLoopbackCapture", () => {
 		const restarted = capture.start();
 		stale.resolve(fakeMedia());
 
-		await expect(cancelled).rejects.toBeInstanceOf(CaptureCancelledError);
-		await expect(restarted).resolves.toBeUndefined();
+		await expect(cancelled).rejects.toThrow("stopped before it started");
+		await expect(restarted).resolves.toBe("window_1");
 		expect(sentTypes(transport)).toEqual(["register_stream"]);
 	});
 
@@ -309,19 +308,19 @@ describe("encodeLoopbackFrame", () => {
 	});
 });
 
-describe("parseHelperMessage", () => {
+describe("parseRecorderMessage", () => {
 	it("reads the message type and request id", () => {
 		expect(
-			parseHelperMessage('{"type":"list_windows","requestId":"r1"}'),
+			parseRecorderMessage('{"type":"list_windows","requestId":"r1"}'),
 		).toEqual({ type: "list_windows", requestId: "r1" });
 	});
 
 	it.each(["not json", "[]", "null", "42"])("rejects %s", (data) => {
-		expect(parseHelperMessage(data)).toBeNull();
+		expect(parseRecorderMessage(data)).toBeNull();
 	});
 
 	it("drops fields with the wrong type", () => {
-		expect(parseHelperMessage('{"type":7,"requestId":["r1"]}')).toEqual({
+		expect(parseRecorderMessage('{"type":7,"requestId":["r1"]}')).toEqual({
 			type: undefined,
 			requestId: undefined,
 		});

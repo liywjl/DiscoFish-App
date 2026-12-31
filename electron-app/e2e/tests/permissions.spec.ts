@@ -32,7 +32,7 @@ test("recording setup guides denial and recovery in both host views", async ({
 			json = { supported: true, recording };
 		else if (path.endsWith("/windows")) {
 			sourceReads++;
-			json = { windows: [], helperConnected: true };
+			json = { windows: [] };
 		} else if (path.endsWith("/info"))
 			json = { ip: "", devUiPort: 5173, prodUiPort: 3456 };
 		await route.fulfill({ json });

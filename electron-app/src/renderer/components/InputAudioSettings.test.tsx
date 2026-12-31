@@ -58,7 +58,7 @@ it("keeps a missing saved device explicit and allows returning to application au
 				name: "Missing",
 				pid: 1,
 				streamId: "device_12_3",
-				deviceCapture: { deviceUID: device.uid, firstChannel: 3 },
+				source: { kind: "device", deviceUID: device.uid, firstChannel: 3 },
 			}}
 			onSetInputDevice={apply}
 		/>,

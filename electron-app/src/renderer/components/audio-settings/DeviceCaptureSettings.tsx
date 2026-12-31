@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAudioInputDevices } from "../../hooks/useAudioInputDevices";
-import { hasCaptureChange } from "../../lib/device-capture";
+import { deviceSourceOf, hasCaptureChange } from "../../lib/device-capture";
 import { errorMessage } from "../../lib/read-error";
 import { CaptureError } from "./CaptureError";
 import { CaptureScopeNotes } from "./CaptureScopeNotes";
@@ -15,7 +15,7 @@ export function DeviceCaptureSettings({
 	detail,
 	onSetInputDevice,
 }: InputAudioSettingsProps) {
-	const applied = detail?.deviceCapture;
+	const applied = deviceSourceOf(detail);
 	const [deviceMode, setDeviceMode] = useState(Boolean(applied));
 	const [deviceUID, setDeviceUID] = useState(applied?.deviceUID ?? "");
 	const [pair, setPair] = useState(applied?.firstChannel ?? 1);

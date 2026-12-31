@@ -1,8 +1,6 @@
 import { useState } from "react";
-import type {
-	AudioInputDevice,
-	ChannelInput,
-} from "../../shared/channel-input";
+import type { ChannelInput } from "../../shared/channel-input";
+import type { AudioInputDevice } from "../../shared/recorder-messages";
 import {
 	type MicrophoneList,
 	useMicrophoneList,
