@@ -3,6 +3,18 @@
 Run these from the repository root. Each script stops at the first failure and
 says what to run next. Nothing is published until a step says `--upload`.
 
+## Version numbers
+
+DiscoFish is in alpha, so versions are `0.MINOR.PATCH`.
+
+- Raise `MINOR` for a new feature, or for anything that changes or breaks what people already use.
+- Raise `PATCH` when a release only fixes things.
+- Every release has notes, a Git tag and a GitHub release. Alphas are marked as pre-releases.
+- Never reuse a number, even for a build that was pulled.
+- 1.0.0 to 1.0.9 came before the alpha numbering and count as older than every `0.` version.
+  The first stable release is therefore 1.1.0.
+- The phone app keeps its own number, because the app stores only accept higher ones.
+
 ## On the Mac
 
 1. Write `electron-app/release-notes/VERSION.md`. Its first paragraph is the

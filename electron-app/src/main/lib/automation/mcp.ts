@@ -3,6 +3,7 @@ import net from "node:net";
 import type { Readable } from "node:stream";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { resolveAppVersion } from "../server/app-version";
 import {
 	type CommandName,
 	type CommandRequest,
@@ -14,7 +15,10 @@ import {
 export function createMcpServer(
 	call: (request: CommandRequest) => Promise<CommandResult>,
 ) {
-	const server = new McpServer({ name: "discofish", version: "1.0.0" });
+	const server = new McpServer({
+		name: "discofish",
+		version: resolveAppVersion(),
+	});
 	for (const [name, command] of Object.entries(commands)) {
 		server.registerTool(
 			name.replaceAll(".", "_"),

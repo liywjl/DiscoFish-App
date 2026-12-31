@@ -56,7 +56,9 @@ trap 'rm -f "$notes"' EXIT
   echo
   echo "Linux is distributed as an x64 ZIP and requires PipeWire tools."
 } > "$notes"
-gh release create "linux-v$version" --repo "$repository" --target "$commit" --latest=false \
+stage=(--latest=false)
+is_alpha "$version" && stage=(--prerelease)
+gh release create "linux-v$version" --repo "$repository" --target "$commit" "${stage[@]}" \
   --title "DiscoFish $version for Linux" --notes-file "$notes" \
   "$output/DiscoFish-$version-linux-x64.zip" "$output/release-linux.json" "$output/SHA256SUMS"
 echo "Created: https://github.com/$repository/releases/tag/linux-v$version"

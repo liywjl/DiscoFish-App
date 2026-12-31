@@ -7,6 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, expect, it } from "vitest";
 import { createAudioServer } from "../server";
+import { resolveAppVersion } from "../server/app-version";
 import { runAutomationCli } from "./cli";
 import { createCommandService, parseCommand } from "./commands";
 import { callAutomation } from "./connection";
@@ -171,6 +172,7 @@ it("serves MCP tools through the same authenticated connection", async () => {
 	await mcp.connect(serverTransport);
 	await client.connect(clientTransport);
 	cleanup.push(() => client.close());
+	expect(client.getServerVersion()?.version).toBe(resolveAppVersion());
 	const list = await client.listTools();
 	expect(
 		list.tools.find((tool) => tool.name === "channels_list")?.annotations

@@ -10,10 +10,16 @@ interface AppInfoCardProps {
 
 const PENDING_VALUE = "…";
 
+function describeVersion(version: string) {
+	return version.startsWith("0.") ? `${version} (alpha)` : version;
+}
+
 export function AppInfoCard({ meta, loading, onRefresh }: AppInfoCardProps) {
 	const updates = useUpdates();
 	const awaitingMeta = loading && !meta;
-	const version = awaitingMeta ? PENDING_VALUE : meta?.version || "—";
+	const version = awaitingMeta
+		? PENDING_VALUE
+		: describeVersion(meta?.version || "—");
 	const lastCheck = awaitingMeta
 		? PENDING_VALUE
 		: formatDateTime(
