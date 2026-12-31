@@ -14,7 +14,6 @@ interface FakeAudioOptions {
 const CLOCK_ESTIMATE = {
 	serverOffsetMs: 0,
 	rttMs: 1,
-	clientMidpointMs: 1000,
 };
 
 const FRAMES_PER_SECOND = 48000;
@@ -22,6 +21,7 @@ const FRAMES_PER_SECOND = 48000;
 function timelinePacket(firstFrameIndex: number, frameCount: number) {
 	const timeline: TimelineAudioMetadata = {
 		timelineKind: "channel",
+		codec: "pcm",
 		timelineId: "tone",
 		firstFrameIndex,
 		frameCount,
@@ -102,7 +102,6 @@ describe("useAudioPlayer sync state", () => {
 
 		expect(result.current.sync.state).toBe("idle");
 		expect(result.current.sync.health).toBe("idle");
-		expect(result.current.sync.targetDelaySeconds).toBe(1.5);
 		expect(result.current.sync.canResync).toBe(false);
 		expect(result.current.sync.isTimelineCalibrated).toBe(false);
 		expect(result.current.sync.timelineMisses).toBe(0);
@@ -112,7 +111,7 @@ describe("useAudioPlayer sync state", () => {
 		const { result } = renderHook(() => useAudioPlayer());
 
 		act(() => {
-			result.current.resyncAudio();
+			result.current.resync();
 		});
 
 		expect(result.current.sync.state).toBe("buffering");
@@ -134,7 +133,7 @@ describe("useAudioPlayer sync state", () => {
 
 		act(() => result.current.togglePlay());
 		act(() => result.current.togglePlay());
-		act(() => result.current.resetAudio());
+		act(() => result.current.reset());
 
 		expect(result.current.sync.state).toBe("paused");
 	});
@@ -148,8 +147,8 @@ describe("useAudioPlayer timeline scheduling", () => {
 		const second = timelinePacket(4800, 4800);
 
 		act(() => {
-			result.current.processAudioData(first.data, first.timeline);
-			result.current.processAudioData(second.data, second.timeline);
+			result.current.push(first.data, first.timeline);
+			result.current.push(second.data, second.timeline);
 		});
 
 		const [firstSource, secondSource] = audio.startedSources();
@@ -161,15 +160,11 @@ describe("useAudioPlayer timeline scheduling", () => {
 		const audio = installFakeAudio();
 		const { result } = renderPlayingTimelinePlayer();
 		const beforeGap = timelinePacket(0, 4800);
-		act(() =>
-			result.current.processAudioData(beforeGap.data, beforeGap.timeline),
-		);
+		act(() => result.current.push(beforeGap.data, beforeGap.timeline));
 
 		audio.advance(3);
 		const afterGap = timelinePacket(3 * FRAMES_PER_SECOND, 4800);
-		act(() =>
-			result.current.processAudioData(afterGap.data, afterGap.timeline),
-		);
+		act(() => result.current.push(afterGap.data, afterGap.timeline));
 
 		expect(audio.startedSources().map((source) => source.at)).toEqual([
 			11.5, 14.5,
@@ -183,9 +178,7 @@ describe("useAudioPlayer timeline scheduling", () => {
 		const sendPackets = (firstFrameIndex: number) => {
 			for (let index = 0; index < 5; index++) {
 				const packet = timelinePacket(firstFrameIndex + index * 960, 960);
-				act(() =>
-					result.current.processAudioData(packet.data, packet.timeline),
-				);
+				act(() => result.current.push(packet.data, packet.timeline));
 			}
 		};
 
@@ -206,8 +199,8 @@ describe("useAudioPlayer timeline scheduling", () => {
 		const skippedAhead = timelinePacket(FRAMES_PER_SECOND, 960);
 
 		act(() => {
-			result.current.processAudioData(first.data, first.timeline);
-			result.current.processAudioData(skippedAhead.data, skippedAhead.timeline);
+			result.current.push(first.data, first.timeline);
+			result.current.push(skippedAhead.data, skippedAhead.timeline);
 		});
 
 		expect(audio.startedSources()).toEqual([{ at: 11.5, frames: 960 }]);
@@ -221,7 +214,7 @@ describe("useAudioPlayer packet handling", () => {
 		const { result } = renderPlayingTimelinePlayer();
 
 		expect(() =>
-			act(() => result.current.processAudioData(new ArrayBuffer(6))),
+			act(() => result.current.push(new ArrayBuffer(6))),
 		).not.toThrow();
 		expect(audio.startedSources()).toHaveLength(0);
 		expect(warn).toHaveBeenCalledWith("[useAudioPlayer] Invalid audio frame:", {
@@ -238,7 +231,7 @@ describe("useAudioPlayer packet handling", () => {
 
 		for (let index = 0; index < 10; index++) {
 			const packet = timelinePacket(index * 960, 960);
-			act(() => result.current.processAudioData(packet.data, packet.timeline));
+			act(() => result.current.push(packet.data, packet.timeline));
 		}
 
 		expect(audio.ctx.resume).toHaveBeenCalledOnce();
@@ -262,17 +255,17 @@ describe("useAudioPlayer packet handling", () => {
 		);
 	});
 
-	it("keeps the quality snapshot while its visible values are unchanged", () => {
+	it("keeps the sync snapshot while its visible values are unchanged", () => {
 		installFakeAudio();
 		const { result } = renderHook(() => useAudioPlayer());
 		act(() => result.current.togglePlay());
-		const initialQuality = result.current.quality;
+		const initialSync = result.current.sync;
 
 		for (let index = 0; index < 40; index++) {
-			act(() => result.current.processAudioData(new Float32Array(960).buffer));
+			act(() => result.current.push(new Float32Array(960).buffer));
 		}
 
-		expect(result.current.quality).toBe(initialQuality);
+		expect(result.current.sync).toBe(initialSync);
 	});
 });
 
@@ -309,14 +302,14 @@ describe("useAudioPlayer output controls", () => {
 	it("keeps control identities stable across renders", () => {
 		installFakeAudio();
 		const { result, rerender } = renderHook(() => useAudioPlayer());
-		const { togglePlay, ensureAudio, processAudioData } = result.current;
+		const { togglePlay, ensureOutput, push } = result.current;
 
 		act(() => togglePlay());
 		rerender();
 
 		expect(result.current.togglePlay).toBe(togglePlay);
-		expect(result.current.ensureAudio).toBe(ensureAudio);
-		expect(result.current.processAudioData).toBe(processAudioData);
+		expect(result.current.ensureOutput).toBe(ensureOutput);
+		expect(result.current.push).toBe(push);
 	});
 
 	it("does not re-render for every packet while sync status is unchanged", () => {
@@ -334,7 +327,7 @@ describe("useAudioPlayer output controls", () => {
 
 		for (let index = 0; index < 30; index++) {
 			const packet = timelinePacket(index * 4800, 4800);
-			act(() => result.current.processAudioData(packet.data, packet.timeline));
+			act(() => result.current.push(packet.data, packet.timeline));
 		}
 
 		expect(renders - rendersBeforePackets).toBeLessThan(5);

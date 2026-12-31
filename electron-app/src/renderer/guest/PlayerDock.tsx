@@ -1,36 +1,45 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
+import type { getChannelAppearance } from "../../shared/channel-colours";
+import type { ChannelTheme } from "../../shared/channel-themes";
+import type { ChannelInfo } from "../../shared/listener-messages";
 import { MaterialIcon } from "../ui/MaterialIcon";
+import { NowPlayingTile } from "./NowPlayingTile";
 import { PlayPauseButton } from "./PlayPauseButton";
 
 interface PlayerDockProps {
-	title: string;
-	tile: ReactNode;
-	colour?: string;
+	channel: ChannelInfo | undefined;
+	appearance: ReturnType<typeof getChannelAppearance> | undefined;
+	artwork: ChannelTheme | undefined;
 	statusText: string;
 	statusDotClass: string;
 	isPlaying: boolean;
 	canPlay: boolean;
-	canShowColour: boolean;
 	canResync: boolean;
 	onTogglePlay: () => void;
 	onShowColour: () => void;
 	onResync: () => void;
 }
 
+function nowPlayingTitle(channel: ChannelInfo | undefined, canPlay: boolean) {
+	if (channel) return channel.name;
+	return canPlay ? "Pick a channel" : "Nothing playing";
+}
+
 export function PlayerDock({
-	title,
-	tile,
-	colour,
+	channel,
+	appearance,
+	artwork,
 	statusText,
 	statusDotClass,
 	isPlaying,
 	canPlay,
-	canShowColour,
 	canResync,
 	onTogglePlay,
 	onShowColour,
 	onResync,
 }: PlayerDockProps) {
+	const title = nowPlayingTitle(channel, canPlay);
+	const colour = appearance?.value;
 	const channelColour = colour
 		? ({ "--channel": colour } as CSSProperties)
 		: undefined;
@@ -43,7 +52,7 @@ export function PlayerDock({
 			data-testid="player-dock"
 		>
 			<div className="flex items-center gap-3">
-				{tile}
+				<NowPlayingTile colour={colour} theme={artwork} />
 				<div className="min-w-0 flex-1">
 					<p
 						className="line-clamp-2 font-display text-base font-semibold leading-snug text-on-surface [overflow-wrap:anywhere]"
@@ -71,7 +80,7 @@ export function PlayerDock({
 				<button
 					type="button"
 					onClick={onShowColour}
-					disabled={!canShowColour}
+					disabled={!channel}
 					className="dock-action"
 					data-testid="show-channel-colour"
 				>

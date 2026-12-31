@@ -15,11 +15,10 @@ async function shareNatively(shareUrl: string) {
 	}
 }
 
-export function ShareLink({ shareUrl }: { shareUrl: string | null }) {
+export function ShareLink({ shareUrl }: { shareUrl: string }) {
 	const [copied, setCopied] = useCopiedFeedback();
 
 	async function share() {
-		if (!shareUrl) return;
 		if (await shareNatively(shareUrl)) return;
 		try {
 			await navigator.clipboard.writeText(shareUrl);
@@ -32,13 +31,12 @@ export function ShareLink({ shareUrl }: { shareUrl: string | null }) {
 	return (
 		<div className="min-w-0 flex-1 flex flex-col gap-2">
 			<div className="text-[11px] font-mono text-on-surface-variant break-all select-text">
-				{shareUrl || "Pairing link unavailable"}
+				{shareUrl}
 			</div>
 			<button
 				type="button"
 				onClick={share}
-				disabled={!shareUrl}
-				className="btn-primary text-xs px-3 py-2 disabled:opacity-50"
+				className="btn-primary text-xs px-3 py-2"
 				data-testid="share-link-button"
 			>
 				{copied ? "Copied!" : "Share link"}

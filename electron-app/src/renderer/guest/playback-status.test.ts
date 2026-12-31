@@ -1,22 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { AudioSyncMetrics } from "./playback/sync-reporter";
 import {
 	describeSyncStatus,
 	isWaitingForInputs,
 	playbackNotice,
 	statusDotClass,
-} from "./listen-status";
-import type {
-	AudioQualityMetrics,
-	AudioSyncMetrics,
-} from "./playback/useAudioPlayer";
-
-const quality: AudioQualityMetrics = {
-	bufferUnderruns: 0,
-	totalPacketsReceived: 0,
-	averageLatencyMs: 42,
-	maxLatencyMs: 0,
-	quality: "good",
-};
+} from "./playback-status";
 
 const sync = {
 	state: "playing",
@@ -24,15 +13,14 @@ const sync = {
 	label: "Playing",
 	message: "Audio is synced.",
 	canResync: true,
-	isAudible: true,
-	targetDelaySeconds: 1.5,
 	queuedSeconds: 1.25,
-	averageJitterMs: 0,
+	averageJitterMs: 42,
 	maxJitterMs: 0,
+	connectionQuality: "good",
+	underruns: 0,
 	recentUnderruns: 0,
 	isTimelineCalibrated: true,
 	timelineDriftMs: 0,
-	lastChunkLatenessMs: 0,
 	timelineMisses: 0,
 	playbackRate: 1,
 	isCorrecting: false,
@@ -100,21 +88,19 @@ describe("statusDotClass", () => {
 
 describe("playbackNotice", () => {
 	it("stays quiet while playback is healthy", () => {
-		expect(playbackNotice(sync, quality)).toBeNull();
+		expect(playbackNotice(sync)).toBeNull();
 	});
 
 	it("explains buffering, calibration and unstable connections", () => {
-		expect(playbackNotice({ ...sync, health: "buffering" }, quality)).toEqual({
+		expect(playbackNotice({ ...sync, health: "buffering" })).toEqual({
 			tone: "buffering",
 			message: "Audio is synced. 1.3s ready",
 		});
-		expect(
-			playbackNotice({ ...sync, isTimelineCalibrated: false }, quality),
-		).toEqual({
+		expect(playbackNotice({ ...sync, isTimelineCalibrated: false })).toEqual({
 			tone: "attention",
 			message: "Calibrating shared playback timeline",
 		});
-		expect(playbackNotice(sync, { ...quality, quality: "critical" })).toEqual({
+		expect(playbackNotice({ ...sync, connectionQuality: "critical" })).toEqual({
 			tone: "unstable",
 			message: "Connection unstable - 42ms avg jitter",
 		});

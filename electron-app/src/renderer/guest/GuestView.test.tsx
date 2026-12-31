@@ -3,21 +3,10 @@ import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChannelInfo } from "../../shared/listener-messages";
 import { GuestView } from "./GuestView";
-import type {
-	AudioQualityMetrics,
-	AudioSyncMetrics,
-} from "./playback/useAudioPlayer";
+import type { AudioSyncMetrics } from "./playback/sync-reporter";
 
 const qrDataUrl = vi.hoisted(() => vi.fn(() => ""));
 vi.mock("../ui/useQrDataUrl", () => ({ useQrDataUrl: qrDataUrl }));
-
-const quality: AudioQualityMetrics = {
-	bufferUnderruns: 0,
-	totalPacketsReceived: 0,
-	averageLatencyMs: 0,
-	maxLatencyMs: 0,
-	quality: "good",
-};
 
 const healthySync: AudioSyncMetrics = {
 	state: "playing",
@@ -25,15 +14,14 @@ const healthySync: AudioSyncMetrics = {
 	label: "Playing",
 	message: "Audio is synced.",
 	canResync: true,
-	isAudible: true,
-	targetDelaySeconds: 1.5,
 	queuedSeconds: 1.5,
 	averageJitterMs: 0,
 	maxJitterMs: 0,
+	connectionQuality: "good",
+	underruns: 0,
 	recentUnderruns: 0,
 	isTimelineCalibrated: true,
 	timelineDriftMs: 0,
-	lastChunkLatenessMs: 0,
 	timelineMisses: 0,
 	playbackRate: 1,
 	isCorrecting: false,
@@ -43,12 +31,13 @@ const healthySync: AudioSyncMetrics = {
 const channel: ChannelInfo = {
 	id: "ch_1",
 	name: "Main",
+	theme: "disco",
 	inputs: ["Music"],
 	streamIds: ["app_1"],
 	listenerCount: 2,
 };
 
-function renderListenView(
+function renderGuestView(
 	overrides: Partial<ComponentProps<typeof GuestView>> = {},
 ) {
 	const props: ComponentProps<typeof GuestView> = {
@@ -57,7 +46,6 @@ function renderListenView(
 		channels: [channel],
 		currentChannelId: "ch_1",
 		isPlaying: true,
-		quality,
 		sync: healthySync,
 		getAnalyser: () => null,
 		onSelectChannel: vi.fn(),
@@ -77,7 +65,7 @@ describe("GuestView sync status", () => {
 
 	it("leaves branding to the native app bar in both listener views", () => {
 		vi.stubGlobal("ReactNativeWebView", { postMessage: vi.fn() });
-		renderListenView();
+		renderGuestView();
 		expect(screen.queryByText("DiscoFish")).not.toBeInTheDocument();
 		fireEvent.click(screen.getByTestId("show-channel-colour"));
 		expect(screen.getByTestId("channel-party-mode")).toBeInTheDocument();
@@ -85,7 +73,7 @@ describe("GuestView sync status", () => {
 	});
 
 	it("keeps branding for standalone browser listeners", () => {
-		renderListenView();
+		renderGuestView();
 		expect(
 			screen.getByRole("heading", { name: "DiscoFish" }),
 		).toBeInTheDocument();
@@ -96,7 +84,7 @@ describe("GuestView sync status", () => {
 	});
 
 	it("defaults themes off and follows the host without exposing listener settings", () => {
-		const { props, rerender } = renderListenView();
+		const { props, rerender } = renderGuestView();
 		expect(
 			screen
 				.getByTestId("channel-option")
@@ -123,14 +111,14 @@ describe("GuestView sync status", () => {
 	});
 
 	it("says a channel has no inputs instead of playing over silence", () => {
-		renderListenView({ channels: [{ ...channel, inputs: [], streamIds: [] }] });
+		renderGuestView({ channels: [{ ...channel, inputs: [], streamIds: [] }] });
 
 		expect(screen.getAllByText("No inputs in this channel")[0]).toBeTruthy();
 		expect(screen.queryByText("Playing")).toBeNull();
 	});
 
 	it("keeps channel rows the artwork's height when themes are off", () => {
-		const { props, rerender } = renderListenView();
+		const { props, rerender } = renderGuestView();
 		const rowDetails = () =>
 			within(screen.getByTestId("channel-option")).getByText("Main")
 				.parentElement;
@@ -147,7 +135,7 @@ describe("GuestView sync status", () => {
 			theme: "crab",
 			listenerCount: 500,
 		};
-		const { props, rerender } = renderListenView({
+		const { props, rerender } = renderGuestView({
 			channels: [purple, pink],
 			animatedThemes: true,
 		});
@@ -184,7 +172,7 @@ describe("GuestView sync status", () => {
 	it("shows one theme with persistent resync and exits without toggling playback", () => {
 		const blue = { ...channel, theme: "reef" };
 		const red = { ...channel, id: "red", name: "Red room", theme: "sardines" };
-		const { props, rerender } = renderListenView({
+		const { props, rerender } = renderGuestView({
 			channels: [blue, red],
 			animatedThemes: true,
 		});
@@ -221,13 +209,13 @@ describe("GuestView sync status", () => {
 	});
 
 	it("closes the display if the active channel disappears", () => {
-		const { props, rerender } = renderListenView();
+		const { props, rerender } = renderGuestView();
 		fireEvent.click(screen.getByTestId("show-channel-colour"));
 		rerender(<GuestView {...props} channels={[]} />);
 		expect(screen.queryByTestId("channel-party-mode")).not.toBeInTheDocument();
 	});
 	it("keeps the display up while a restarted host restores the channel", () => {
-		const { props, rerender } = renderListenView();
+		const { props, rerender } = renderGuestView();
 		fireEvent.click(screen.getByTestId("show-channel-colour"));
 
 		rerender(<GuestView {...props} status="connecting" channels={[]} />);
@@ -238,14 +226,14 @@ describe("GuestView sync status", () => {
 	});
 
 	it("shows sync status while audio is playing", () => {
-		renderListenView();
+		renderGuestView();
 
 		expect(screen.getByTestId("status-text")).toHaveTextContent("Playing");
 		expect(screen.getByTestId("resync-button")).toBeEnabled();
 	});
 
 	it("shows buffering progress while the target buffer is building", () => {
-		renderListenView({
+		renderGuestView({
 			sync: {
 				...healthySync,
 				state: "buffering",
@@ -253,7 +241,6 @@ describe("GuestView sync status", () => {
 				label: "Syncing audio",
 				message: "Building a short buffer before playback.",
 				canResync: false,
-				isAudible: false,
 				queuedSeconds: 0.8,
 			},
 		});
@@ -267,7 +254,7 @@ describe("GuestView sync status", () => {
 
 	it("calls resync when the resync control is activated", () => {
 		const onResync = vi.fn();
-		renderListenView({ onResync });
+		renderGuestView({ onResync });
 
 		fireEvent.click(screen.getByTestId("resync-button"));
 
@@ -275,10 +262,10 @@ describe("GuestView sync status", () => {
 	});
 
 	it("prioritizes buffering over calibration and critical jitter", () => {
-		renderListenView({
-			quality: { ...quality, quality: "critical" },
+		renderGuestView({
 			sync: {
 				...healthySync,
+				connectionQuality: "critical",
 				health: "buffering",
 				isTimelineCalibrated: false,
 				message: "Building buffer.",
@@ -293,9 +280,12 @@ describe("GuestView sync status", () => {
 	});
 
 	it("keeps calibration text while highlighting critical jitter", () => {
-		renderListenView({
-			quality: { ...quality, quality: "critical" },
-			sync: { ...healthySync, isTimelineCalibrated: false },
+		renderGuestView({
+			sync: {
+				...healthySync,
+				connectionQuality: "critical",
+				isTimelineCalibrated: false,
+			},
 		});
 
 		expect(screen.getByTestId("sync-status")).toHaveTextContent(
@@ -305,11 +295,15 @@ describe("GuestView sync status", () => {
 	});
 
 	it("hides playback warnings when paused and uses connection status", () => {
-		renderListenView({
+		renderGuestView({
 			isPlaying: false,
 			status: "connected",
-			quality: { ...quality, quality: "critical" },
-			sync: { ...healthySync, state: "paused", label: "Paused" },
+			sync: {
+				...healthySync,
+				connectionQuality: "critical",
+				state: "paused",
+				label: "Paused",
+			},
 		});
 
 		expect(screen.queryByTestId("sync-status")).not.toBeInTheDocument();
@@ -320,15 +314,12 @@ describe("GuestView sync status", () => {
 	});
 
 	it("describes critical quality as current connection jitter", () => {
-		renderListenView({
-			quality: {
-				...quality,
-				averageLatencyMs: 180,
-				maxLatencyMs: 320,
-				quality: "critical",
-			},
+		renderGuestView({
 			sync: {
 				...healthySync,
+				averageJitterMs: 180,
+				maxJitterMs: 320,
+				connectionQuality: "critical",
 				health: "degraded",
 				label: "Sync needs attention",
 				message: "Audio is playing, but the buffer is running thin.",
@@ -342,7 +333,7 @@ describe("GuestView sync status", () => {
 
 	it("preserves channel selection behavior", () => {
 		const onSelectChannel = vi.fn();
-		renderListenView({
+		renderGuestView({
 			currentChannelId: null,
 			onSelectChannel,
 		});
@@ -364,7 +355,7 @@ describe("GuestView sync status", () => {
 			playServerTone: vi.fn(),
 			stopTone: vi.fn(),
 		};
-		renderListenView({ diagnostics });
+		renderGuestView({ diagnostics });
 
 		fireEvent.click(screen.getByTestId("audio-diagnostics-button"));
 		expect(screen.getByTestId("audio-diagnostics-panel")).toBeInTheDocument();
@@ -374,7 +365,7 @@ describe("GuestView sync status", () => {
 	});
 
 	it("hides the diagnostics entry point without diagnostics controls", () => {
-		renderListenView();
+		renderGuestView();
 
 		expect(
 			screen.queryByTestId("audio-diagnostics-button"),
@@ -394,7 +385,7 @@ vi.mock("../themes/useThemeMotion", () => ({
 describe("GuestView dialogs", () => {
 	it("only builds the share QR once the info dialog is open", () => {
 		qrDataUrl.mockClear();
-		renderListenView();
+		renderGuestView();
 		expect(qrDataUrl).not.toHaveBeenCalled();
 		fireEvent.click(screen.getByTestId("info-button"));
 		expect(screen.getByTestId("info-modal")).toBeInTheDocument();
@@ -406,7 +397,7 @@ describe("GuestView dialogs", () => {
 
 describe("GuestView subscription loss", () => {
 	it("explains a removed channel while keeping the channel list", () => {
-		renderListenView({
+		renderGuestView({
 			currentChannelId: null,
 			isPlaying: false,
 			subscriptionLoss: "channel_removed",
@@ -418,7 +409,7 @@ describe("GuestView subscription loss", () => {
 	});
 
 	it("explains an unavailable channel", () => {
-		renderListenView({
+		renderGuestView({
 			currentChannelId: null,
 			isPlaying: false,
 			subscriptionLoss: "subscription_unavailable",
@@ -429,7 +420,7 @@ describe("GuestView subscription loss", () => {
 	});
 
 	it("shows no notice while the subscription is healthy", () => {
-		renderListenView();
+		renderGuestView();
 		expect(
 			screen.queryByTestId("subscription-loss-notice"),
 		).not.toBeInTheDocument();

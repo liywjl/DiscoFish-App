@@ -12,11 +12,12 @@ import {
 } from "./audio-output-graph";
 import { createPlaybackEngine } from "./playback-engine";
 
-const CLOCK_ESTIMATE = { serverOffsetMs: 0, rttMs: 1, clientMidpointMs: 1000 };
+const CLOCK_ESTIMATE = { serverOffsetMs: 0, rttMs: 1 };
 
 function timelinePacket(firstFrameIndex: number, frameCount = 4800) {
 	const timeline: TimelineAudioMetadata = {
 		timelineKind: "channel",
+		codec: "pcm",
 		timelineId: "red",
 		firstFrameIndex,
 		frameCount,

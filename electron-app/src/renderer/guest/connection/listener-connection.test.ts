@@ -5,6 +5,7 @@ import {
 	FakeStreamSocket,
 	flushMicrotasks,
 	opusPacket,
+	pcmPacket,
 	timelineMetadata,
 } from "../../testing/fake-stream-socket";
 import { InMemoryStreamWorker } from "../../testing/in-memory-stream-worker";
@@ -93,7 +94,7 @@ function recordAudio() {
 }
 
 function pcm() {
-	return new Float32Array(4).buffer;
+	return pcmPacket([0, 0, 0, 0]);
 }
 
 beforeEach(() => {
@@ -119,7 +120,7 @@ describe("joining a channel", () => {
 		]);
 		expect(connection.snapshot()).toMatchObject({
 			status: "connected",
-			chosenChannelId: "red",
+			choice: { channelId: "red" },
 			currentChannelId: null,
 		});
 
@@ -153,7 +154,7 @@ describe("joining a channel", () => {
 		expect(connection.snapshot()).toMatchObject({
 			status: "playing",
 			statusText: "Playing: Red",
-			chosenChannelId: "blue",
+			choice: { channelId: "blue" },
 			currentChannelId: "red",
 		});
 	});
@@ -187,7 +188,7 @@ describe("joining a channel", () => {
 		expect(requestsOf(socket)).toContainEqual({ type: "unsubscribe" });
 		expect(connection.snapshot()).toMatchObject({
 			status: "connected",
-			chosenChannelId: null,
+			choice: null,
 			currentChannelId: null,
 		});
 		expect(onAudioData).not.toHaveBeenCalled();
@@ -204,7 +205,7 @@ describe("losing a channel", () => {
 
 		expect(connection.snapshot()).toMatchObject({
 			status: "connected",
-			chosenChannelId: null,
+			choice: null,
 			currentChannelId: null,
 			subscriptionLoss: "channel_removed",
 		});
@@ -219,7 +220,7 @@ describe("losing a channel", () => {
 
 		expect(connection.snapshot()).toMatchObject({
 			statusText: "Connected",
-			chosenChannelId: null,
+			choice: null,
 			subscriptionLoss: "subscription_unavailable",
 		});
 	});
@@ -241,7 +242,7 @@ describe("losing a channel", () => {
 		refuse(socket, "channel_removed", "red");
 
 		expect(connection.snapshot()).toMatchObject({
-			chosenChannelId: "blue",
+			choice: { channelId: "blue" },
 			subscriptionLoss: null,
 		});
 	});
@@ -498,7 +499,6 @@ describe("host messages", () => {
 		expect(connection.snapshot().clockEstimate).toEqual({
 			serverOffsetMs: 5000,
 			rttMs: 10,
-			clientMidpointMs: 105,
 		});
 
 		socket.drop(1006);

@@ -1,8 +1,3 @@
-import {
-	type AudioQualityStatus,
-	classifyAudioQuality,
-} from "./playback-buffer";
-
 const JITTER_WINDOW_SIZE = 100;
 const PACKET_INTERVAL_ALLOWANCE = 2;
 // A stalled link delivers its backlog in a burst and looks healthy a moment later,
@@ -12,18 +7,12 @@ const LATE_CHUNKS_TO_WARN = 2;
 const LATE_CHUNK_BURST_MS = 1000;
 export const LINK_STALL_WARNING_MS = 5000;
 
-export interface AudioQualityMetrics {
-	bufferUnderruns: number;
-	totalPacketsReceived: number;
-	averageLatencyMs: number;
-	maxLatencyMs: number;
-	quality: AudioQualityStatus;
-}
+export type ConnectionQuality = "good" | "acceptable" | "warning" | "critical";
 
 export interface JitterSnapshot {
 	averageJitterMs: number;
 	maxJitterMs: number;
-	quality: AudioQualityStatus;
+	connectionQuality: ConnectionQuality;
 }
 
 export interface JitterWindow {
@@ -44,23 +33,24 @@ export interface PlaybackHealth {
 	forgetLateChunks(): void;
 	endLinkStallWarning(): void;
 	jitter(): JitterSnapshot;
-	qualityMetrics(): AudioQualityMetrics;
 	reset(): void;
 }
 
 const QUIET_JITTER: JitterSnapshot = {
 	averageJitterMs: 0,
 	maxJitterMs: 0,
-	quality: "good",
+	connectionQuality: "good",
 };
 
-export const INITIAL_QUALITY_METRICS: AudioQualityMetrics = {
-	bufferUnderruns: 0,
-	totalPacketsReceived: 0,
-	averageLatencyMs: 0,
-	maxLatencyMs: 0,
-	quality: "good",
-};
+function classifyConnection(
+	averageJitterMs: number,
+	maxJitterMs: number,
+): ConnectionQuality {
+	if (averageJitterMs > 150 || maxJitterMs > 300) return "critical";
+	if (averageJitterMs > 80 || maxJitterMs > 200) return "warning";
+	if (averageJitterMs > 40) return "acceptable";
+	return "good";
+}
 
 export function createJitterWindow(size = JITTER_WINDOW_SIZE): JitterWindow {
 	const samples = new Float64Array(size);
@@ -92,7 +82,7 @@ export function createJitterWindow(size = JITTER_WINDOW_SIZE): JitterWindow {
 			return {
 				averageJitterMs,
 				maxJitterMs,
-				quality: classifyAudioQuality(averageJitterMs, maxJitterMs),
+				connectionQuality: classifyConnection(averageJitterMs, maxJitterMs),
 			};
 		},
 		clear() {
@@ -101,18 +91,6 @@ export function createJitterWindow(size = JITTER_WINDOW_SIZE): JitterWindow {
 			sum = 0;
 		},
 	};
-}
-
-export function hasVisibleQualityChange(
-	previous: AudioQualityMetrics,
-	next: AudioQualityMetrics,
-): boolean {
-	return (
-		previous.bufferUnderruns !== next.bufferUnderruns ||
-		previous.averageLatencyMs !== next.averageLatencyMs ||
-		previous.maxLatencyMs !== next.maxLatencyMs ||
-		previous.quality !== next.quality
-	);
 }
 
 // Longer is a gap, not jitter: the host's app pausing, or a mix holding its other
@@ -180,16 +158,6 @@ export function createPlaybackHealth(): PlaybackHealth {
 			acknowledgedUnderruns = underruns;
 		},
 		jitter: () => jitterWindow.snapshot(),
-		qualityMetrics() {
-			const jitter = jitterWindow.snapshot();
-			return {
-				bufferUnderruns: underruns,
-				totalPacketsReceived: packetsReceived,
-				averageLatencyMs: Math.round(jitter.averageJitterMs),
-				maxLatencyMs: Math.round(jitter.maxJitterMs),
-				quality: jitter.quality,
-			};
-		},
 		reset() {
 			jitterWindow.clear();
 			lateChunksInARow = 0;

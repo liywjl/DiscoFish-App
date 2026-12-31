@@ -1,17 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-	createJitterWindow,
-	createPlaybackHealth,
-	hasVisibleQualityChange,
-	INITIAL_QUALITY_METRICS,
-} from "./playback-health";
+import { createJitterWindow, createPlaybackHealth } from "./playback-health";
 
 describe("createJitterWindow", () => {
 	it("reports a quiet connection before any samples arrive", () => {
 		expect(createJitterWindow(3).snapshot()).toEqual({
 			averageJitterMs: 0,
 			maxJitterMs: 0,
-			quality: "good",
+			connectionQuality: "good",
 		});
 	});
 
@@ -20,15 +15,29 @@ describe("createJitterWindow", () => {
 		jitter.push(400);
 		jitter.push(20);
 		jitter.push(20);
-		expect(jitter.snapshot().quality).toBe("critical");
+		expect(jitter.snapshot().connectionQuality).toBe("critical");
 
 		jitter.push(20);
 
 		expect(jitter.snapshot()).toEqual({
 			averageJitterMs: 20,
 			maxJitterMs: 20,
-			quality: "good",
+			connectionQuality: "good",
 		});
+	});
+
+	it("classifies the connection from its jitter", () => {
+		const classify = (...samples: number[]) => {
+			const jitter = createJitterWindow(samples.length);
+			for (const sample of samples) jitter.push(sample);
+			return jitter.snapshot().connectionQuality;
+		};
+
+		expect(classify(50)).toBe("acceptable");
+		expect(classify(90)).toBe("warning");
+		expect(classify(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 250)).toBe("warning");
+		expect(classify(200)).toBe("critical");
+		expect(classify(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 400)).toBe("critical");
 	});
 
 	it("ignores non-finite samples", () => {
@@ -47,12 +56,11 @@ describe("createPlaybackHealth", () => {
 		health.recordPacket(0.01, 1020);
 		health.recordPacket(0.01, 1090);
 
-		expect(health.qualityMetrics()).toEqual({
-			bufferUnderruns: 0,
-			totalPacketsReceived: 3,
-			averageLatencyMs: 25,
-			maxLatencyMs: 50,
-			quality: "good",
+		expect(health.packetsReceived).toBe(3);
+		expect(health.jitter()).toEqual({
+			averageJitterMs: 25,
+			maxJitterMs: 50,
+			connectionQuality: "good",
 		});
 	});
 
@@ -77,35 +85,13 @@ describe("createPlaybackHealth", () => {
 
 		health.reset();
 
-		expect(health.qualityMetrics()).toEqual(INITIAL_QUALITY_METRICS);
-	});
-});
-
-describe("hasVisibleQualityChange", () => {
-	it("ignores packet counts that are not shown to listeners", () => {
-		const afterMorePackets = {
-			...INITIAL_QUALITY_METRICS,
-			totalPacketsReceived: 40,
-		};
-
-		expect(
-			hasVisibleQualityChange(INITIAL_QUALITY_METRICS, afterMorePackets),
-		).toBe(false);
-	});
-
-	it("detects changed underruns and latency", () => {
-		expect(
-			hasVisibleQualityChange(INITIAL_QUALITY_METRICS, {
-				...INITIAL_QUALITY_METRICS,
-				bufferUnderruns: 1,
-			}),
-		).toBe(true);
-		expect(
-			hasVisibleQualityChange(INITIAL_QUALITY_METRICS, {
-				...INITIAL_QUALITY_METRICS,
-				maxLatencyMs: 90,
-			}),
-		).toBe(true);
+		expect(health.packetsReceived).toBe(0);
+		expect(health.underruns).toBe(0);
+		expect(health.jitter()).toEqual({
+			averageJitterMs: 0,
+			maxJitterMs: 0,
+			connectionQuality: "good",
+		});
 	});
 });
 
@@ -122,7 +108,7 @@ describe("createPlaybackHealth after a pause in the audio", () => {
 		receive(5000);
 		for (let packet = 0; packet < 90; packet++) receive(20);
 
-		expect(health.jitter().quality).toBe("good");
+		expect(health.jitter().connectionQuality).toBe("good");
 	});
 
 	it("doesn't count a mix waiting out an input that left", () => {

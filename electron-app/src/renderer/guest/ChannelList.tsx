@@ -2,7 +2,7 @@ import type { ChannelInfo } from "../../shared/listener-messages";
 import { ChannelOption } from "./ChannelOption";
 import { NoChannelsMessage } from "./NoChannelsMessage";
 
-interface ListenOptionsProps {
+interface ChannelListProps {
 	channels: ChannelInfo[];
 	currentChannelId: string | null;
 	isPlaying: boolean;
@@ -11,24 +11,23 @@ interface ListenOptionsProps {
 	onSelectChannel: (channelId: string) => void;
 }
 
-export function ListenOptions({
+export function ChannelList({
 	channels,
 	currentChannelId,
 	isPlaying,
 	animatedThemes,
 	getAnalyser,
 	onSelectChannel,
-}: ListenOptionsProps) {
+}: ChannelListProps) {
 	if (channels.length === 0) return <NoChannelsMessage />;
 	return (
 		<div className="space-y-3 pb-3" data-testid="channels-list">
-			{channels.map((channel, index) => {
+			{channels.map((channel) => {
 				const selected = channel.id === currentChannelId;
 				return (
 					<ChannelOption
 						key={channel.id}
 						channel={channel}
-						index={index}
 						selected={selected}
 						playing={selected && isPlaying}
 						animatedThemes={animatedThemes}

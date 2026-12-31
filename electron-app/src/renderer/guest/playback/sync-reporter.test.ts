@@ -14,15 +14,14 @@ const playing: AudioSyncMetrics = {
 	label: "Playing",
 	message: "Audio is synced.",
 	canResync: true,
-	isAudible: true,
-	targetDelaySeconds: 1.5,
 	queuedSeconds: 1.5,
 	averageJitterMs: 0,
 	maxJitterMs: 0,
+	connectionQuality: "good",
+	underruns: 0,
 	recentUnderruns: 0,
 	isTimelineCalibrated: true,
 	timelineDriftMs: 0,
-	lastChunkLatenessMs: 0,
 	timelineMisses: 0,
 	playbackRate: 1,
 	isCorrecting: false,
@@ -80,14 +79,16 @@ describe("createSyncReporter", () => {
 			isCorrecting: false,
 			scheduleErrorMs: 0,
 		};
+		const health = createPlaybackHealth();
 		const reporter = createSyncReporter({
-			health: createPlaybackHealth(),
+			health,
 			timeline: () => readings,
 			isTimelineCalibrated: () => true,
 			publish,
 			now: () => nowMs,
 		});
 		return {
+			health,
 			reporter,
 			publish,
 			readings,
@@ -130,6 +131,49 @@ describe("createSyncReporter", () => {
 		reporter.update("playing", 1.4);
 		expect(publish).toHaveBeenCalledWith(
 			expect.objectContaining({ queuedSeconds: 1.4, timelineDriftMs: 12 }),
+		);
+	});
+
+	it("calls playback degraded after an underrun", () => {
+		const { reporter, publish, health } = createReporter();
+		health.recordUnderrun();
+
+		reporter.update("playing", 1);
+
+		expect(publish).toHaveBeenLastCalledWith(
+			expect.objectContaining({ health: "degraded", underruns: 1 }),
+		);
+	});
+
+	it("calls playback degraded when the buffer runs low", () => {
+		const { reporter, publish } = createReporter();
+
+		reporter.update("playing", 0.1);
+
+		expect(publish).toHaveBeenLastCalledWith(
+			expect.objectContaining({ health: "degraded" }),
+		);
+	});
+
+	it("calls playback degraded on a jittery connection", () => {
+		const { reporter, publish, health } = createReporter();
+		health.recordPacket(0.01, 1000);
+		health.recordPacket(0.01, 1110);
+
+		reporter.update("playing", 1);
+
+		expect(publish).toHaveBeenLastCalledWith(
+			expect.objectContaining({ health: "degraded", averageJitterMs: 90 }),
+		);
+	});
+
+	it("calls playback healthy with a full buffer and a steady connection", () => {
+		const { reporter, publish } = createReporter();
+
+		reporter.update("playing", 1);
+
+		expect(publish).toHaveBeenLastCalledWith(
+			expect.objectContaining({ health: "healthy" }),
 		);
 	});
 });

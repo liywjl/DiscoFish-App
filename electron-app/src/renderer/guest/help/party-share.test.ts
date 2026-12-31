@@ -1,6 +1,6 @@
 import { extractPairingCode } from "@discofish/protocol";
 import { describe, expect, it } from "vitest";
-import { isBridgeUrl } from "../../../../../mobile-app/lib/webview-origin";
+import { isBridgeUrl } from "../../../../../mobile-app/lib/webview-links";
 import { partyShareUrl } from "./party-share";
 
 const code = "y".repeat(52);

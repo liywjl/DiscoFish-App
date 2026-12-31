@@ -9,10 +9,6 @@ import {
 	selectBestClockEstimate,
 } from "../../../shared/timeline-clock";
 import type { TimelineAudioMetadata } from "../../../shared/timeline-protocol";
-import type {
-	AudioDataCallback,
-	DebugToneOptions,
-} from "../../server-api/server-messages";
 import { listenerDiagnostics } from "../../support-report/diagnostics";
 import { createListenerStreamTransport } from "./create-listener-stream-transport";
 import { createLateAudioWatch } from "./late-audio-watch";
@@ -25,7 +21,7 @@ import { isSubscriptionLoss, type SubscriptionLoss } from "./subscription-loss";
 
 // A restarted host can take a moment to restore its channels.
 const CHANNEL_RETURN_GRACE_MS = 15_000;
-const CLOCK_SAMPLE_LIMIT = 16;
+const CLOCK_SAMPLE_LIMIT = 8;
 const RECONNECT_DELAY_MS = 1000;
 const LATE_AUDIO_CLOSE_CODE = 4429;
 
@@ -40,12 +36,25 @@ type Stage =
 
 export type ConnectionStatus = "connecting" | "connected" | "playing";
 
+export type DebugToneOptions = {
+	frequencyHz?: number;
+	gain?: number;
+	durationMs?: number;
+};
+
+export type AudioDataCallback = (
+	ab: ArrayBuffer,
+	timeline: TimelineAudioMetadata,
+) => void;
+
+type Choice = { channelId: string } | "tone";
+
 interface ListenerSnapshot {
 	status: ConnectionStatus;
 	statusText: string;
 	animatedThemes: boolean;
 	channels: ChannelInfo[];
-	chosenChannelId: string | null;
+	choice: Choice | null;
 	currentChannelId: string | null;
 	subscriptionLoss: SubscriptionLoss | null;
 	config: { sampleRate: number; channels: number };
@@ -75,12 +84,17 @@ const INITIAL_SNAPSHOT: ListenerSnapshot = {
 	statusText: "Connecting…",
 	animatedThemes: false,
 	channels: [],
-	chosenChannelId: null,
+	choice: null,
 	currentChannelId: null,
 	subscriptionLoss: null,
 	config: { sampleRate: 48000, channels: 2 },
 	clockEstimate: null,
 };
+
+export function chosenChannelId(choice: Choice | null): string | null {
+	if (choice === null || choice === "tone") return null;
+	return choice.channelId;
+}
 
 function describeStage(
 	stage: Stage,
@@ -103,7 +117,6 @@ export function createListenerConnection(
 	let snapshot = INITIAL_SNAPSHOT;
 	let stage: Stage = "connecting";
 	let playingLabel: string | null = null;
-	let isToneChosen = false;
 	let isOpusUnavailable = false;
 	let clockSamples: ClockSyncSample[] = [];
 	let transport: StreamTransport | null = null;
@@ -141,11 +154,10 @@ export function createListenerConnection(
 	}
 
 	function becomeIdle(subscriptionLoss: SubscriptionLoss | null = null) {
-		isToneChosen = false;
 		playingLabel = null;
 		socket?.stopDecoding();
 		enter("idle", {
-			chosenChannelId: null,
+			choice: null,
 			currentChannelId: null,
 			subscriptionLoss,
 		});
@@ -162,22 +174,22 @@ export function createListenerConnection(
 
 	function handleOpened() {
 		listenerDiagnostics.record("transport.connected");
-		const { chosenChannelId } = snapshot;
-		if (chosenChannelId) requestChannel(chosenChannelId, "resuming");
+		const channelId = chosenChannelId(snapshot.choice);
+		if (channelId) requestChannel(channelId, "resuming");
 		else enter("idle");
 	}
 
 	function handleClosed(code: number) {
 		listenerDiagnostics.record("transport.closed", { code });
-		isToneChosen = false;
 		playingLabel = null;
 		clockSamples = [];
 		lateAudio.reset();
-		enter("offline", { clockEstimate: null });
+		const choice = snapshot.choice === "tone" ? null : snapshot.choice;
+		enter("offline", { choice, clockEstimate: null });
 		reconnectTimer = setTimeout(connect, RECONNECT_DELAY_MS);
 	}
 
-	function handleAudio(audio: ArrayBuffer, metadata?: TimelineAudioMetadata) {
+	function handleAudio(audio: ArrayBuffer, metadata: TimelineAudioMetadata) {
 		const hasFallenBehind = lateAudio.hasFallenBehind(
 			metadata,
 			snapshot.clockEstimate,
@@ -198,17 +210,16 @@ export function createListenerConnection(
 		);
 		listenerDiagnostics.record("codec.fallback");
 		isOpusUnavailable = true;
-		const { chosenChannelId } = snapshot;
-		if (isOnline() && chosenChannelId)
-			requestChannel(chosenChannelId, "joining");
+		const channelId = chosenChannelId(snapshot.choice);
+		if (isOnline() && channelId) requestChannel(channelId, "joining");
 	}
 
 	function handleServerError({ code, channelId }: ServerErrorMessage) {
 		if (!isSubscriptionLoss(code)) return;
 		const isAboutChoice =
 			channelId === undefined
-				? isToneChosen
-				: channelId === snapshot.chosenChannelId;
+				? snapshot.choice === "tone"
+				: channelId === chosenChannelId(snapshot.choice);
 		if (!isAboutChoice) return;
 		const isHostStillRestoring =
 			stage === "resuming" && code === "subscription_unavailable";
@@ -225,8 +236,9 @@ export function createListenerConnection(
 
 	function resumeReturnedChannel() {
 		if (stage !== "awaiting-return") return;
+		const channelId = chosenChannelId(snapshot.choice);
 		const returned = snapshot.channels.find(
-			(channel) => channel.id === snapshot.chosenChannelId,
+			(channel) => channel.id === channelId,
 		);
 		if (returned) requestChannel(returned.id, "resuming");
 	}
@@ -244,7 +256,7 @@ export function createListenerConnection(
 				resumeReturnedChannel();
 				return;
 			case "subscribed":
-				if (message.channelId !== snapshot.chosenChannelId) return;
+				if (message.channelId !== chosenChannelId(snapshot.choice)) return;
 				listenerDiagnostics.record("transport.subscribed", {
 					opus: message.codec === "opus",
 				});
@@ -252,12 +264,12 @@ export function createListenerConnection(
 				enter("listening", { currentChannelId: message.channelId });
 				return;
 			case "debug_tone_started":
-				if (!isToneChosen) return;
+				if (snapshot.choice !== "tone") return;
 				playingLabel = message.label;
 				enter("listening", { currentChannelId: null });
 				return;
 			case "debug_tone_ended":
-				if (isToneChosen && stage === "listening") becomeIdle();
+				if (snapshot.choice === "tone" && stage === "listening") becomeIdle();
 				return;
 			case "server_error":
 				handleServerError(message);
@@ -276,7 +288,9 @@ export function createListenerConnection(
 				clockSamples = [...clockSamples, event.sample].slice(
 					-CLOCK_SAMPLE_LIMIT,
 				);
-				publish({ clockEstimate: selectBestClockEstimate(clockSamples) });
+				publish({
+					clockEstimate: selectBestClockEstimate(clockSamples),
+				});
 				return;
 			case "audio":
 				handleAudio(event.audio, event.metadata);
@@ -311,14 +325,13 @@ export function createListenerConnection(
 			transport = null;
 		},
 		joinChannel(channelId) {
-			isToneChosen = false;
-			publish({ chosenChannelId: channelId, subscriptionLoss: null });
+			publish({ choice: { channelId }, subscriptionLoss: null });
 			if (isOnline()) requestChannel(channelId, "joining");
 		},
 		playDebugTone({ frequencyHz = 440, gain = 0.12, durationMs = 3000 } = {}) {
-			publish({ chosenChannelId: null, subscriptionLoss: null });
-			isToneChosen = isOnline();
-			if (!isToneChosen) return;
+			const choice = isOnline() ? "tone" : null;
+			publish({ choice, subscriptionLoss: null });
+			if (!choice) return;
 			socket?.stopDecoding();
 			send({ type: "subscribe_debug_tone", frequencyHz, gain, durationMs });
 			enter("joining");

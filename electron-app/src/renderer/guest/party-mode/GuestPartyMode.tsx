@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import type { ChannelInfo } from "../../shared/listener-messages";
-import type { ConnectionStatus } from "./connection/listener-connection";
-import { ChannelPartyMode } from "./party-mode/ChannelPartyMode";
+import type { ChannelInfo } from "../../../shared/listener-messages";
+import type { ConnectionStatus } from "../connection/listener-connection";
+import { PlainPartyMode } from "./PlainPartyMode";
+import { ThemedPartyMode } from "./ThemedPartyMode";
 
-interface ListenPartyProps {
+interface GuestPartyModeProps {
 	isOpen: boolean;
 	animatedThemes: boolean;
 	activeChannel: ChannelInfo | undefined;
@@ -31,7 +32,7 @@ function useChannelThroughReconnect(
 	);
 }
 
-export function ListenParty({
+export function GuestPartyMode({
 	isOpen,
 	animatedThemes,
 	activeChannel,
@@ -44,7 +45,7 @@ export function ListenParty({
 	onTogglePlay,
 	onResync,
 	onClose,
-}: ListenPartyProps) {
+}: GuestPartyModeProps) {
 	const isReconnecting = status === "connecting";
 	const channel = useChannelThroughReconnect(activeChannel, isReconnecting);
 
@@ -53,9 +54,9 @@ export function ListenParty({
 	}, [isOpen, channel, onClose]);
 
 	if (!isOpen || !channel) return null;
+	const PartyView = animatedThemes ? ThemedPartyMode : PlainPartyMode;
 	return (
-		<ChannelPartyMode
-			animatedThemes={animatedThemes}
+		<PartyView
 			channel={channel}
 			channels={activeChannel ? channels : [channel]}
 			statusText={isReconnecting ? connectionText : playbackText}

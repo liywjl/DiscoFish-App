@@ -1,26 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeWsUrl, parseControlMessage } from "./server-messages";
-
-describe("makeWsUrl", () => {
-	afterEach(() => vi.unstubAllGlobals());
-	it.each([
-		["http://192.168.1.20:5173/", "ws://192.168.1.20:5173/api/stream-ws"],
-		["http://192.168.1.20:3456/", "ws://192.168.1.20:3456/api/stream-ws"],
-		["http://127.0.0.1:49152/", "ws://127.0.0.1:49152/api/stream-ws"],
-		["https://music.example/", "wss://music.example/api/stream-ws"],
-		["https://192.168.1.20:3457/", "wss://192.168.1.20:3457/api/stream-ws"],
-		["http://[::1]:5173/", "ws://[::1]:5173/api/stream-ws"],
-	])("keeps the listener transport for %s", (href, expected) => {
-		vi.stubGlobal("window", { location: new URL(href) });
-		expect(makeWsUrl("/api/stream-ws")).toBe(expected);
-	});
-	it("supports an explicit port override", () => {
-		vi.stubGlobal("window", { location: new URL("http://localhost:5173/") });
-		expect(makeWsUrl("/api/stream-ws", 3456)).toBe(
-			"ws://localhost:3456/api/stream-ws",
-		);
-	});
-});
+import { describe, expect, it } from "vitest";
+import { parseControlMessage } from "./control-messages";
 
 describe("parseControlMessage", () => {
 	it("accepts well-formed control messages", () => {

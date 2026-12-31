@@ -13,7 +13,9 @@ vi.mock("react-native-bare-kit", () => ({
 	},
 }));
 vi.mock("bare-rpc", () => ({ default: class {} }));
-vi.mock("../../../../mobile-app/app/app.bundle.mjs", () => ({ default: "" }));
+vi.mock("../../../../mobile-app/worklet/worklet.bundle.mjs", () => ({
+	default: "",
+}));
 
 describe("mobile bridge worklet", () => {
 	it("ends the bridge when the screen that started it goes away", () => {

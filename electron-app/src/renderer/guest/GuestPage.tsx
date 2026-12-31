@@ -2,10 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useListenerConnection } from "./connection/useListenerConnection";
 import { useDiagnosticTones } from "./diagnostics/useDiagnosticTones";
 import { GuestView } from "./GuestView";
-import {
-	type AudioOutputMode,
-	useAudioPlayer,
-} from "./playback/useAudioPlayer";
+import type { AudioOutputMode } from "./playback/audio-output-graph";
+import { useAudioPlayer } from "./playback/useAudioPlayer";
 
 export default function GuestPage() {
 	const {
@@ -33,12 +31,11 @@ export default function GuestPage() {
 	const {
 		isPlaying,
 		togglePlay,
-		pauseAudio,
-		ensureAudio,
-		processAudioData,
-		resetAudio,
-		resyncAudio,
-		quality,
+		pause,
+		ensureOutput,
+		push,
+		reset,
+		resync,
 		sync,
 		getAnalyser,
 	} = useAudioPlayer({
@@ -54,10 +51,10 @@ export default function GuestPage() {
 		outputMode: diagnosticOutputMode,
 		setOutputMode: setDiagnosticOutputMode,
 		isPlaying,
-		ensureAudio,
+		ensureOutput,
 		togglePlay,
-		resetAudio,
-		processAudioData,
+		reset,
+		push,
 		setOnAudioData,
 		playServerDebugTone: playDebugTone,
 		leaveChannel: leave,
@@ -65,41 +62,41 @@ export default function GuestPage() {
 
 	// Connect WebSocket audio data directly to the audio player
 	useEffect(() => {
-		setOnAudioData(processAudioData);
+		setOnAudioData(push);
 
 		return () => {
 			setOnAudioData(null);
 		};
-	}, [setOnAudioData, processAudioData]);
+	}, [setOnAudioData, push]);
 
 	// Flush the audio pipeline when a new channel becomes active so the previous
 	// channel's tail doesn't leak into it. Do not reset when the channel ends: the
 	// player may still have buffered tail audio scheduled.
 	useEffect(() => {
-		if (currentChannelId) resetAudio();
-	}, [currentChannelId, resetAudio]);
+		if (currentChannelId) reset();
+	}, [currentChannelId, reset]);
 
 	useEffect(() => {
 		if (!subscriptionLoss) return;
-		pauseAudio();
-		resetAudio();
-	}, [subscriptionLoss, pauseAudio, resetAudio]);
+		pause();
+		reset();
+	}, [subscriptionLoss, pause, reset]);
 
 	const startPlayback = useCallback(() => {
 		if (isPlaying) return;
-		ensureAudio();
+		ensureOutput();
 		togglePlay();
-	}, [isPlaying, ensureAudio, togglePlay]);
+	}, [isPlaying, ensureOutput, togglePlay]);
 
 	const handleSelectChannel = useCallback(
 		(channelId: string) => {
 			if (channelId !== chosenChannelId) {
-				resetAudio();
+				reset();
 				joinChannel(channelId);
 			}
 			startPlayback();
 		},
-		[chosenChannelId, resetAudio, joinChannel, startPlayback],
+		[chosenChannelId, reset, joinChannel, startPlayback],
 	);
 
 	const handleTogglePlay = useCallback(() => {
@@ -142,12 +139,11 @@ export default function GuestPage() {
 			currentChannelId={currentChannelId}
 			subscriptionLoss={subscriptionLoss}
 			isPlaying={isPlaying}
-			quality={quality}
 			sync={sync}
 			getAnalyser={getAnalyser}
 			onSelectChannel={handleSelectChannel}
 			onTogglePlay={handleTogglePlay}
-			onResync={resyncAudio}
+			onResync={resync}
 			diagnostics={showDiagnostics ? diagnostics : undefined}
 		/>
 	);

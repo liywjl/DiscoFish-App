@@ -1,8 +1,5 @@
 import type { ConnectionStatus } from "./connection/listener-connection";
-import type {
-	AudioQualityMetrics,
-	AudioSyncMetrics,
-} from "./playback/useAudioPlayer";
+import type { AudioSyncMetrics } from "./playback/sync-reporter";
 
 export type NoticeTone = "buffering" | "unstable" | "attention";
 
@@ -25,14 +22,14 @@ const SYNC_DOT_STYLES: Record<AudioSyncMetrics["health"], string> = {
 	error: "bg-rose-400",
 };
 
-interface ListenState {
+interface PlaybackContext {
 	status: ConnectionStatus;
 	statusText: string;
 	isPlaying: boolean;
 	sync: AudioSyncMetrics;
 }
 
-function showsSyncStatus({ isPlaying, sync }: ListenState) {
+function showsSyncStatus({ isPlaying, sync }: PlaybackContext) {
 	return isPlaying || sync.state === "paused";
 }
 
@@ -40,7 +37,7 @@ function isFineTuning(sync: AudioSyncMetrics) {
 	return sync.isCorrecting && sync.health === "healthy";
 }
 
-export function describeSyncStatus(state: ListenState) {
+export function describeSyncStatus(state: PlaybackContext) {
 	const isConnectionLost = state.status === "connecting";
 	if (isConnectionLost || !showsSyncStatus(state)) return state.statusText;
 	const { sync } = state;
@@ -50,67 +47,57 @@ export function describeSyncStatus(state: ListenState) {
 // Nothing will arrive until the host adds an input, so neither "Playing" nor
 // "Syncing audio" is true, however long the listener waits.
 export function isWaitingForInputs(
-	{ status, isPlaying }: ListenState,
+	{ status, isPlaying }: PlaybackContext,
 	channel?: { inputs: unknown[] },
 ) {
 	return isPlaying && status !== "connecting" && channel?.inputs.length === 0;
 }
 
 export function describePlayback(
-	state: ListenState,
+	state: PlaybackContext,
 	channel?: { inputs: unknown[] },
 ) {
 	if (isWaitingForInputs(state, channel)) return "No inputs in this channel";
 	return describeSyncStatus(state);
 }
 
-export function statusDotClass({ status, isPlaying, sync }: ListenState) {
+export function statusDotClass({ status, isPlaying, sync }: PlaybackContext) {
 	return isPlaying && status !== "connecting"
 		? SYNC_DOT_STYLES[sync.health]
 		: CONNECTION_DOT_STYLES[status];
 }
 
-function isConnectionDegraded(quality: AudioQualityMetrics) {
-	return quality.quality === "warning" || quality.quality === "critical";
+function isConnectionDegraded({ connectionQuality }: AudioSyncMetrics) {
+	return connectionQuality === "warning" || connectionQuality === "critical";
 }
 
-function needsAttention(sync: AudioSyncMetrics, quality: AudioQualityMetrics) {
+function needsAttention(sync: AudioSyncMetrics) {
 	return (
 		sync.health === "buffering" ||
 		sync.health === "degraded" ||
 		!sync.isTimelineCalibrated ||
-		isConnectionDegraded(quality)
+		isConnectionDegraded(sync)
 	);
 }
 
-function noticeTone(
-	sync: AudioSyncMetrics,
-	quality: AudioQualityMetrics,
-): NoticeTone {
+function noticeTone(sync: AudioSyncMetrics): NoticeTone {
 	if (sync.health === "buffering") return "buffering";
-	if (quality.quality === "critical") return "unstable";
+	if (sync.connectionQuality === "critical") return "unstable";
 	return "attention";
 }
 
-function noticeMessage(
-	sync: AudioSyncMetrics,
-	quality: AudioQualityMetrics,
-): string {
+function noticeMessage(sync: AudioSyncMetrics): string {
 	if (sync.health === "buffering")
 		return `${sync.message} ${sync.queuedSeconds.toFixed(1)}s ready`;
 	if (!sync.isTimelineCalibrated) return "Calibrating shared playback timeline";
-	if (quality.quality === "critical")
-		return `Connection unstable - ${quality.averageLatencyMs}ms avg jitter`;
+	if (sync.connectionQuality === "critical")
+		return `Connection unstable - ${sync.averageJitterMs}ms avg jitter`;
 	return sync.message;
 }
 
 export function playbackNotice(
 	sync: AudioSyncMetrics,
-	quality: AudioQualityMetrics,
 ): PlaybackNoticeContent | null {
-	if (!needsAttention(sync, quality)) return null;
-	return {
-		tone: noticeTone(sync, quality),
-		message: noticeMessage(sync, quality),
-	};
+	if (!needsAttention(sync)) return null;
+	return { tone: noticeTone(sync), message: noticeMessage(sync) };
 }

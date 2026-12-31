@@ -12,7 +12,7 @@ import type {
 
 import type { SystemActions } from "../../shared/permissions";
 import type { UpdateStatus } from "../../shared/updates";
-import { makeWsUrl } from "./server-messages";
+import { makeWsUrl } from "./ws-url";
 
 export interface AudioStreamerBridge {
 	version: number;

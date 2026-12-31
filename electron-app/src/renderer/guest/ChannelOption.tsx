@@ -5,15 +5,14 @@ import { ChannelArtwork } from "../themes/ChannelArtwork";
 import { ToggleChip } from "../ui/ToggleChip";
 import { pluralize } from "../ui/utils";
 import { AudioVisualizer } from "./AudioVisualizer";
-import {
-	LISTEN_OPTION,
-	LISTEN_OPTION_DETAIL,
-	LISTEN_OPTION_TITLE,
-} from "./option-classes";
+
+const OPTION_TITLE =
+	"block truncate font-display text-base font-semibold leading-snug tracking-tight text-on-surface";
+const OPTION_DETAIL =
+	"mt-0.5 flex min-w-0 items-center gap-1 font-sans text-sm leading-snug text-on-surface-variant";
 
 interface ChannelOptionProps {
 	channel: ChannelInfo;
-	index: number;
 	selected: boolean;
 	playing: boolean;
 	animatedThemes: boolean;
@@ -23,14 +22,13 @@ interface ChannelOptionProps {
 
 export const ChannelOption = memo(function ChannelOption({
 	channel,
-	index,
 	selected,
 	playing,
 	animatedThemes,
 	getAnalyser,
 	onSelect,
 }: ChannelOptionProps) {
-	const colour = getChannelAppearance(channel, index);
+	const colour = getChannelAppearance(channel);
 	const inputs =
 		channel.inputs.length > 0 ? channel.inputs.join(", ") : "No audio yet";
 	const channelColour = { "--channel": colour.value } as CSSProperties;
@@ -39,7 +37,7 @@ export const ChannelOption = memo(function ChannelOption({
 		<ToggleChip
 			pressed={selected}
 			onClick={() => onSelect(channel.id)}
-			className={LISTEN_OPTION}
+			className="listen-option"
 			data-testid="channel-option"
 			style={channelColour}
 		>
@@ -54,10 +52,10 @@ export const ChannelOption = memo(function ChannelOption({
 			)}
 
 			<span className="flex min-h-12 min-w-0 flex-1 flex-col justify-center">
-				<span className={LISTEN_OPTION_TITLE} title={channel.name}>
+				<span className={OPTION_TITLE} title={channel.name}>
 					{channel.name}
 				</span>
-				<span className={LISTEN_OPTION_DETAIL}>
+				<span className={OPTION_DETAIL}>
 					<span
 						className="shrink-0 whitespace-nowrap tabular-nums"
 						data-testid="channel-listener-count"

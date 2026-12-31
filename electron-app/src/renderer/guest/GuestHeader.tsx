@@ -3,17 +3,15 @@ import { LogoMark } from "../ui/LogoMark";
 import { isNativeApp } from "../ui/native-app";
 import { HEADER_ICON_BUTTON, HeaderIconButton } from "./HeaderIconButton";
 
-interface ListenHeaderProps {
-	onRefresh: () => void;
+interface GuestHeaderProps {
 	onShowInfo: () => void;
 	onShowDiagnostics?: () => void;
 }
 
-export function ListenHeader({
-	onRefresh,
+export function GuestHeader({
 	onShowInfo,
 	onShowDiagnostics,
-}: ListenHeaderProps) {
+}: GuestHeaderProps) {
 	const native = isNativeApp();
 	return (
 		<header className="flex h-12 shrink-0 items-center justify-between gap-3">
@@ -39,7 +37,7 @@ export function ListenHeader({
 					icon="refresh"
 					label="Refresh"
 					testId="refresh-button"
-					onClick={onRefresh}
+					onClick={() => window.location.reload()}
 				/>
 				<HeaderIconButton
 					icon="info"

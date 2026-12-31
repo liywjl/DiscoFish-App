@@ -1,16 +1,4 @@
-import type { ControlMessage } from "../../shared/listener-messages";
-import type { TimelineAudioMetadata } from "../../shared/timeline-protocol";
-
-export type DebugToneOptions = {
-	frequencyHz?: number;
-	gain?: number;
-	durationMs?: number;
-};
-
-export type AudioDataCallback = (
-	ab: ArrayBuffer,
-	timeline?: TimelineAudioMetadata,
-) => void;
+import type { ControlMessage } from "../../../shared/listener-messages";
 
 type ControlMessageType = ControlMessage["type"];
 type JsonObject = Record<string, unknown>;
@@ -75,13 +63,4 @@ export function parseControlMessage(data: string): ControlMessage | null {
 	if (!isJsonObject(parsed) || !isControlMessageType(parsed.type)) return null;
 	const isValid = CONTROL_MESSAGE_VALIDATORS[parsed.type](parsed);
 	return isValid ? (parsed as ControlMessage) : null;
-}
-
-export function makeWsUrl(path: string, port?: number) {
-	// Follow the page origin, including Vite's WS proxy, HTTPS default ports,
-	// and the mobile P2P bridge. A fixed port bypasses those transports.
-	const url = new URL(path, window.location.href);
-	url.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-	if (port !== undefined) url.port = String(port);
-	return url.toString();
 }

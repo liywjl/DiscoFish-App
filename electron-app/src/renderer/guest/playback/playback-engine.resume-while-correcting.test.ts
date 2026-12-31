@@ -21,7 +21,7 @@ function pauseAndResume(correcting: boolean) {
 	const engine = createPlaybackEngine({
 		format: { sampleRate: SR, channels: 2 },
 		outputMode: "direct",
-		clockEstimate: { serverOffsetMs: 0, rttMs: 1, clientMidpointMs: 1000 },
+		clockEstimate: { serverOffsetMs: 0, rttMs: 1 },
 		createOutput: (options) =>
 			createAudioOutputGraph(options, {
 				createContext: () => asAudioContext(ctx),
@@ -46,6 +46,7 @@ function pauseAndResume(correcting: boolean) {
 		}
 		engine.push(samples.buffer, {
 			timelineKind: "channel",
+			codec: "pcm",
 			timelineId: "red",
 			firstFrameIndex: frame,
 			frameCount: PACKET,

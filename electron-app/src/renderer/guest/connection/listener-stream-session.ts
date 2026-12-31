@@ -1,10 +1,9 @@
 import type { ControlMessage } from "../../../shared/listener-messages";
 import {
 	decodeTimelineAudioPacket,
-	isTimelineAudioPacket,
 	type TimelineAudioPacket,
 } from "../../../shared/timeline-protocol";
-import { parseControlMessage } from "../../server-api/server-messages";
+import { parseControlMessage } from "./control-messages";
 import type { StreamEvent } from "./listener-stream-protocol";
 import {
 	type OpusFrameDecoder,
@@ -52,10 +51,6 @@ function createWebSocket(url: string): StreamSocket {
 
 function describeError(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
-}
-
-function isOpusSubscription(message: ControlMessage): boolean {
-	return message.type === "subscribed" && message.codec === "opus";
 }
 
 function decodeValidPacket(data: ArrayBuffer): TimelineAudioPacket | null {
@@ -129,7 +124,7 @@ export function openListenerStreamSession(
 
 	function followSubscribedCodec(message: ControlMessage) {
 		if (message.type !== "subscribed") return;
-		if (isOpusSubscription(message)) {
+		if (message.codec === "opus") {
 			startDecoding();
 		} else {
 			stopDecoding();
@@ -166,10 +161,6 @@ export function openListenerStreamSession(
 	}
 
 	function handleAudio(data: ArrayBuffer) {
-		if (!isTimelineAudioPacket(data)) {
-			emit({ type: "audio", audio: data });
-			return;
-		}
 		const packet = decodeValidPacket(data);
 		if (packet) handlePacket(packet);
 	}

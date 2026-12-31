@@ -5,7 +5,7 @@ import { createTimelineSync, type TimelineChunkContext } from "./timeline-sync";
 const CONTEXT: TimelineChunkContext = {
 	currentTime: 10,
 	nowMs: 1000,
-	estimate: { serverOffsetMs: 0, rttMs: 1, clientMidpointMs: 1000 },
+	estimate: { serverOffsetMs: 0, rttMs: 1 },
 	targetDelaySeconds: 1.5,
 	nextPlayTime: 0,
 	isResyncAllowed: true,
@@ -16,6 +16,7 @@ function chunk(firstFrameIndex: number, serverTimeMs = 1000): TimelineChunk {
 		key: "channel:red",
 		timeline: {
 			timelineKind: "channel",
+			codec: "pcm",
 			timelineId: "red",
 			firstFrameIndex,
 			frameCount: 4800,

@@ -1,14 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ClockEstimate } from "../../../shared/timeline-clock";
-import type { TimelineAudioMetadata } from "../../../shared/timeline-protocol";
 import type { AudioOutputMode } from "./audio-output-graph";
-import { createPlaybackEngine } from "./playback-engine";
-import type { AudioQualityMetrics } from "./playback-health";
-import type { AudioSyncMetrics } from "./sync-reporter";
-
-export type { AudioOutputMode } from "./audio-output-graph";
-export type { AudioQualityMetrics } from "./playback-health";
-export type { AudioSyncMetrics } from "./sync-reporter";
+import {
+	createPlaybackEngine,
+	type PlaybackEngine,
+	type PlaybackSnapshot,
+} from "./playback-engine";
 
 export interface UseAudioPlayerOptions {
 	sampleRate?: number;
@@ -18,18 +15,17 @@ export interface UseAudioPlayerOptions {
 	onMediaPlay?: () => void;
 }
 
-export interface UseAudioPlayerReturn {
-	isPlaying: boolean;
-	quality: AudioQualityMetrics;
-	sync: AudioSyncMetrics;
-	getAnalyser: () => AnalyserNode | null;
-	ensureAudio: () => void;
-	togglePlay: () => void;
-	pauseAudio: () => void;
-	processAudioData: (ab: ArrayBuffer, timeline?: TimelineAudioMetadata) => void;
-	resetAudio: () => void;
-	resyncAudio: () => void;
-}
+export type UseAudioPlayerReturn = PlaybackSnapshot &
+	Pick<
+		PlaybackEngine,
+		| "getAnalyser"
+		| "ensureOutput"
+		| "togglePlay"
+		| "pause"
+		| "push"
+		| "reset"
+		| "resync"
+	>;
 
 export function useAudioPlayer({
 	sampleRate = 48000,
@@ -46,7 +42,7 @@ export function useAudioPlayer({
 			onMediaPlay,
 		}),
 	);
-	const { isPlaying, quality, sync } = useSyncExternalStore(
+	const { isPlaying, sync } = useSyncExternalStore(
 		engine.subscribe,
 		engine.snapshot,
 	);
@@ -67,14 +63,13 @@ export function useAudioPlayer({
 
 	return {
 		isPlaying,
-		quality,
 		sync,
 		getAnalyser: engine.getAnalyser,
-		ensureAudio: engine.ensureOutput,
+		ensureOutput: engine.ensureOutput,
 		togglePlay: engine.togglePlay,
-		pauseAudio: engine.pause,
-		processAudioData: engine.push,
-		resetAudio: engine.reset,
-		resyncAudio: engine.resync,
+		pause: engine.pause,
+		push: engine.push,
+		reset: engine.reset,
+		resync: engine.resync,
 	};
 }

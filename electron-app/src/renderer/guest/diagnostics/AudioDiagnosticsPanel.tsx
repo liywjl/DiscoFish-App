@@ -1,10 +1,7 @@
 import { MaterialIcon } from "../../ui/MaterialIcon";
 import { Modal } from "../../ui/Modal";
 import { ModalHeader } from "../../ui/ModalHeader";
-import type {
-	AudioQualityMetrics,
-	AudioSyncMetrics,
-} from "../playback/useAudioPlayer";
+import type { AudioSyncMetrics } from "../playback/sync-reporter";
 import { DIAGNOSTICS_EYEBROW, DIAGNOSTICS_SECTION } from "./classes";
 import { PlaybackReadout } from "./PlaybackReadout";
 import { ToneControls } from "./ToneControls";
@@ -14,7 +11,6 @@ import type { DiagnosticTonesControls } from "./useDiagnosticTones";
 export interface AudioDiagnosticsPanelProps {
 	statusText: string;
 	isPlaying: boolean;
-	quality: AudioQualityMetrics;
 	sync: AudioSyncMetrics;
 	diagnostics: DiagnosticTonesControls;
 	onClose: () => void;
@@ -32,7 +28,6 @@ const RESYNC_BUTTON =
 export function AudioDiagnosticsPanel({
 	statusText,
 	isPlaying,
-	quality,
 	sync,
 	diagnostics,
 	onClose,
@@ -100,7 +95,6 @@ export function AudioDiagnosticsPanel({
 				<PlaybackReadout
 					statusText={statusText}
 					isPlaying={isPlaying}
-					quality={quality}
 					sync={sync}
 				/>
 			</div>

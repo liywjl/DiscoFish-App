@@ -5,6 +5,7 @@ import { createChunkAccumulator } from "./timeline-chunk-accumulator";
 function packet(firstFrameIndex: number, frames: number, fill = 0) {
 	const timeline: TimelineAudioMetadata = {
 		timelineKind: "channel",
+		codec: "pcm",
 		timelineId: "red",
 		firstFrameIndex,
 		frameCount: frames,

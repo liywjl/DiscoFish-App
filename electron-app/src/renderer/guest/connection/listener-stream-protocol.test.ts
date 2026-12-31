@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { timelineMetadata } from "../../testing/fake-stream-socket";
 import { createPageClock, transferablesOf } from "./listener-stream-protocol";
 
 describe("createPageClock", () => {
@@ -19,7 +20,9 @@ describe("transferablesOf", () => {
 	it("transfers audio buffers and nothing else", () => {
 		const audio = new ArrayBuffer(8);
 
-		expect(transferablesOf({ type: "audio", audio })).toEqual([audio]);
+		expect(
+			transferablesOf({ type: "audio", audio, metadata: timelineMetadata() }),
+		).toEqual([audio]);
 		expect(transferablesOf({ type: "closed", code: 1000 })).toEqual([]);
 	});
 });

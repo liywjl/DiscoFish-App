@@ -3,12 +3,12 @@ import { InteractiveChannelArtwork } from "../../themes/InteractiveChannelArtwor
 import { ThemeMotionToggle } from "../../themes/ThemeMotionToggle";
 import { useThemeMotion } from "../../themes/useThemeMotion";
 import { PartyDisplay } from "./PartyDisplay";
-import type { PartyModeProps } from "./types";
+import type { PartyViewProps } from "./types";
 
-export function ThemedPartyMode({ channels, ...display }: PartyModeProps) {
+export function ThemedPartyMode({ channels, ...display }: PartyViewProps) {
 	const { motionAllowed } = useThemeMotion();
 	const { channel, isPlaying } = display;
-	const appearance = getChannelAppearance(channel, channels.indexOf(channel));
+	const appearance = getChannelAppearance(channel);
 	return (
 		<PartyDisplay
 			{...display}

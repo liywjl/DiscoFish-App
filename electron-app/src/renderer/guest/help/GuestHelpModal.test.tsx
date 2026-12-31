@@ -12,13 +12,7 @@ const props = {
 	onClose: vi.fn(),
 	status: "playing" as const,
 	isPlaying: true,
-	quality: {
-		quality: "good" as const,
-		bufferUnderruns: 0,
-		totalPacketsReceived: 1,
-		averageLatencyMs: 0,
-		maxLatencyMs: 0,
-	},
+	connectionQuality: "good" as const,
 };
 
 afterEach(() => {

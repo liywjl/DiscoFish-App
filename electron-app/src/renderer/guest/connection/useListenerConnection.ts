@@ -1,6 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { makeWsUrl } from "../../server-api/server-messages";
-import { createListenerConnection } from "./listener-connection";
+import { makeWsUrl } from "../../server-api/ws-url";
+import {
+	chosenChannelId,
+	createListenerConnection,
+} from "./listener-connection";
 
 export function useListenerConnection() {
 	const [connection] = useState(() =>
@@ -18,6 +21,7 @@ export function useListenerConnection() {
 
 	return {
 		...snapshot,
+		chosenChannelId: chosenChannelId(snapshot.choice),
 		joinChannel: connection.joinChannel,
 		playDebugTone: connection.playDebugTone,
 		leave: connection.leave,

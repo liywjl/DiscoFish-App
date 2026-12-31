@@ -22,6 +22,17 @@ export function readInterleavedPcm(
 	return new Float32Array(data);
 }
 
+export function getQueuedSeconds(
+	currentTime: number,
+	nextPlayTime: number,
+	pendingSampleCount: number,
+	{ channels, sampleRate }: PcmFormat,
+): number {
+	const scheduledSeconds = Math.max(0, nextPlayTime - currentTime);
+	const pendingFrames = Math.floor(pendingSampleCount / channels);
+	return scheduledSeconds + pendingFrames / sampleRate;
+}
+
 export function interleavedToAudioBuffer(
 	ctx: BaseAudioContext,
 	samples: Float32Array,

@@ -57,6 +57,7 @@ export function timelineMetadata(
 		sampleRate: 48000,
 		channels: 2,
 		serverTimeMs: 1000,
+		codec: "pcm",
 		...overrides,
 	};
 }

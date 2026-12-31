@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getChannelTheme } from "../../shared/channel-themes";
 import type { ChannelInfo } from "../../shared/listener-messages";
 import GuestPage from "./GuestPage";
 
@@ -17,7 +18,7 @@ const channels: ChannelInfo[] = [
 	{
 		id: "red",
 		name: "Red room",
-		color: "#ef4444",
+		theme: "sardines",
 		inputs: [],
 		streamIds: [],
 		listenerCount: 0,
@@ -25,7 +26,7 @@ const channels: ChannelInfo[] = [
 	{
 		id: "green",
 		name: "Green room",
-		color: "#22c55e",
+		theme: "surf",
 		inputs: [],
 		streamIds: [],
 		listenerCount: 0,
@@ -53,13 +54,12 @@ function playerState() {
 	return {
 		isPlaying: false,
 		togglePlay: vi.fn(),
-		pauseAudio: vi.fn(),
-		ensureAudio: vi.fn(),
-		processAudioData: vi.fn(),
-		resetAudio: vi.fn(),
-		resyncAudio: vi.fn(),
+		pause: vi.fn(),
+		ensureOutput: vi.fn(),
+		push: vi.fn(),
+		reset: vi.fn(),
+		resync: vi.fn(),
 		getAnalyser: () => null,
-		quality: { quality: "good" },
 		sync: {
 			state: "paused",
 			health: "idle",
@@ -83,7 +83,7 @@ describe("listener selection", () => {
 		const { rerender } = render(<GuestPage />);
 		fireEvent.click(screen.getAllByTestId("channel-option")[1]);
 		expect(socket.joinChannel.mock.calls).toEqual([["green"]]);
-		expect(player.ensureAudio).toHaveBeenCalledTimes(1);
+		expect(player.ensureOutput).toHaveBeenCalledTimes(1);
 		expect(player.togglePlay).toHaveBeenCalledTimes(1);
 
 		socket.chosenChannelId = "green";
@@ -97,7 +97,7 @@ describe("listener selection", () => {
 		fireEvent.click(screen.getByTestId("show-channel-colour"));
 		expect(
 			screen.getByRole("dialog", { name: "Channel theme display" }),
-		).toHaveStyle({ backgroundColor: "#22c55e" });
+		).toHaveStyle({ backgroundColor: getChannelTheme("surf")?.ink });
 		expect(socket.joinChannel.mock.calls).toEqual([["green"]]);
 	});
 
@@ -125,11 +125,11 @@ describe("listener selection", () => {
 		useListenerConnection.mockReturnValue(stream);
 		useAudioPlayer.mockReturnValue(player);
 		render(<GuestPage />);
-		player.resetAudio.mockClear();
+		player.reset.mockClear();
 
 		fireEvent.click(screen.getByRole("button", { name: /Red room/ }));
 
-		expect(player.resetAudio).not.toHaveBeenCalled();
+		expect(player.reset).not.toHaveBeenCalled();
 		expect(stream.joinChannel).not.toHaveBeenCalled();
 	});
 
@@ -170,19 +170,19 @@ describe("listener selection", () => {
 		useListenerConnection.mockReturnValue(socket);
 		useAudioPlayer.mockReturnValue(player);
 		const { rerender } = render(<GuestPage />);
-		expect(player.pauseAudio).not.toHaveBeenCalled();
-		player.resetAudio.mockClear();
+		expect(player.pause).not.toHaveBeenCalled();
+		player.reset.mockClear();
 
 		socket.currentChannelId = null;
 		socket.subscriptionLoss = "channel_removed";
 		rerender(<GuestPage />);
-		expect(player.pauseAudio).toHaveBeenCalledOnce();
-		expect(player.resetAudio).toHaveBeenCalledOnce();
+		expect(player.pause).toHaveBeenCalledOnce();
+		expect(player.reset).toHaveBeenCalledOnce();
 		expect(screen.getByRole("alert")).toHaveTextContent(
 			"The host removed this channel.",
 		);
 		rerender(<GuestPage />);
-		expect(player.pauseAudio).toHaveBeenCalledOnce();
+		expect(player.pause).toHaveBeenCalledOnce();
 	});
 
 	it("leaves a listener playing when the media Play action arrives", () => {
