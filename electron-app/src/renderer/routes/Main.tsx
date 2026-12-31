@@ -4,6 +4,7 @@ import { CapacityNotice } from "../components/CapacityNotice";
 import { ChannelList } from "../components/ChannelList";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { HowItWorksModal } from "../components/HowItWorksModal";
+import { ListenerSettingsProvider } from "../components/ListenerSettingsProvider";
 import { MobileBottomNav } from "../components/MobileBottomNav";
 import { Sidebar } from "../components/Sidebar";
 import { TopBar } from "../components/TopBar";
@@ -27,52 +28,54 @@ export default function Main() {
 	}, []);
 
 	return (
-		<div
-			className="h-full flex flex-col overflow-hidden bg-surface text-on-surface"
-			data-testid="main-page"
-		>
-			{userOpen && <UserSettingsModal onClose={() => setUserOpen(false)} />}
-			{howOpen && <HowItWorksModal onClose={() => setHowOpen(false)} />}
+		<ListenerSettingsProvider>
+			<div
+				className="h-full flex flex-col overflow-hidden bg-surface text-on-surface"
+				data-testid="main-page"
+			>
+				{userOpen && <UserSettingsModal onClose={() => setUserOpen(false)} />}
+				{howOpen && <HowItWorksModal onClose={() => setHowOpen(false)} />}
 
-			<TopBar
-				onSimpleClick={() => navigate("/host")}
-				onHowItWorksClick={() => {
-					setUserOpen(false);
-					setHowOpen((prev) => !prev);
-				}}
-				onUserSettingsClick={() => {
-					setHowOpen(false);
-					setUserOpen((prev) => !prev);
-				}}
-			/>
+				<TopBar
+					onSimpleClick={() => navigate("/host")}
+					onHowItWorksClick={() => {
+						setUserOpen(false);
+						setHowOpen((prev) => !prev);
+					}}
+					onUserSettingsClick={() => {
+						setHowOpen(false);
+						setUserOpen((prev) => !prev);
+					}}
+				/>
 
-			<ErrorBanner errors={errors} onDismiss={dismissError} />
-			<CapacityNotice />
+				<ErrorBanner errors={errors} onDismiss={dismissError} />
+				<CapacityNotice />
 
-			<div className="flex flex-1 min-h-0">
-				<Sidebar />
+				<div className="flex flex-1 min-h-0">
+					<Sidebar />
 
-				<ChannelList />
+					<ChannelList />
+				</div>
+
+				<MobileBottomNav
+					active={mobileNav}
+					onDashboard={() => {
+						setMobileNav("dashboard");
+						scrollToChannels();
+					}}
+					onChannels={() => {
+						setMobileNav("channels");
+						scrollToChannels();
+					}}
+					onBroadcast={() => {
+						scrollToChannels();
+					}}
+					onSettings={() => {
+						setMobileNav("settings");
+						setUserOpen(true);
+					}}
+				/>
 			</div>
-
-			<MobileBottomNav
-				active={mobileNav}
-				onDashboard={() => {
-					setMobileNav("dashboard");
-					scrollToChannels();
-				}}
-				onChannels={() => {
-					setMobileNav("channels");
-					scrollToChannels();
-				}}
-				onBroadcast={() => {
-					scrollToChannels();
-				}}
-				onSettings={() => {
-					setMobileNav("settings");
-					setUserOpen(true);
-				}}
-			/>
-		</div>
+		</ListenerSettingsProvider>
 	);
 }

@@ -1,15 +1,24 @@
-import { useListenerSettings } from "../../hooks/useListenerSettings";
+import { useEffect } from "react";
+import { useListenerSettings } from "../../lib/listener-settings-context";
 
 export function AnimatedThemesSetting() {
-	const { animatedThemes, loading, saving, error, changeAnimatedThemes } =
-		useListenerSettings();
+	const {
+		animatedThemes,
+		loading,
+		saving,
+		error,
+		reload,
+		changeAnimatedThemes,
+	} = useListenerSettings();
+
+	useEffect(() => {
+		void reload();
+	}, [reload]);
 
 	return (
 		<div className="col-span-12 settings-card">
 			<label className="flex items-center justify-between gap-4">
-				<span className="font-medium text-on-surface">
-					Animated listener themes
-				</span>
+				<span className="font-medium text-on-surface">Animated themes</span>
 				<input
 					type="checkbox"
 					role="switch"
@@ -25,7 +34,7 @@ export function AnimatedThemesSetting() {
 				id="listener-themes-description"
 				className="mt-2 text-xs text-on-surface-variant"
 			>
-				Show animated channel backgrounds for all listeners. Off by default.
+				Swap plain channel colours for moving artwork, for you and your guests.
 			</p>
 			{error && (
 				<p role="alert" className="mt-2 text-xs text-rose-300">

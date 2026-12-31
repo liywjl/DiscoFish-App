@@ -1,10 +1,19 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { hostFetch } from "../lib/host-api";
+import { ListenerSettingsProvider } from "./ListenerSettingsProvider";
 import { UserSettingsModal } from "./UserSettingsModal";
 
 vi.mock("../lib/host-api", () => ({ hostFetch: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
+
+function renderSettings() {
+	render(
+		<ListenerSettingsProvider>
+			<UserSettingsModal onClose={() => {}} />
+		</ListenerSettingsProvider>,
+	);
+}
 
 it("loads the host preference and saves changes through the host API", async () => {
 	vi.mocked(hostFetch).mockImplementation(async (url, options) => {
@@ -13,9 +22,9 @@ it("loads the host preference and saves changes through the host API", async () 
 			return Response.json({ animatedThemes: false });
 		return Response.json({ animatedThemes: true });
 	});
-	render(<UserSettingsModal onClose={() => {}} />);
+	renderSettings();
 	const toggle = screen.getByRole("switch", {
-		name: "Animated listener themes",
+		name: "Animated themes",
 	});
 	expect(toggle).toBeDisabled();
 	await waitFor(() => expect(toggle).toBeChecked());
@@ -33,9 +42,9 @@ it("keeps the saved value and reports a failed change", async () => {
 		if (options?.method === "POST") return new Response(null, { status: 500 });
 		return Response.json({ animatedThemes: false });
 	});
-	render(<UserSettingsModal onClose={() => {}} />);
+	renderSettings();
 	const toggle = screen.getByRole("switch", {
-		name: "Animated listener themes",
+		name: "Animated themes",
 	});
 	await waitFor(() => expect(toggle).not.toBeDisabled());
 	fireEvent.click(toggle);
@@ -49,7 +58,7 @@ it("reports a failed app info request instead of showing an empty version", asyn
 			return Response.json({ error: "Host unavailable" }, { status: 503 });
 		return Response.json({ animatedThemes: false });
 	});
-	render(<UserSettingsModal onClose={() => {}} />);
+	renderSettings();
 	expect(await screen.findByText("Host unavailable")).toBeInTheDocument();
 	expect(
 		screen.queryByRole("button", { name: /Request feature/ }),

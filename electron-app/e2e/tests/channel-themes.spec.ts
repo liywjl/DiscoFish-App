@@ -567,7 +567,7 @@ test("desktop setting controls connected listener artwork without scrolling", as
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto("/host/advanced");
 	await page.getByTestId("user-settings-button").click();
-	const toggle = page.getByRole("switch", { name: "Animated listener themes" });
+	const toggle = page.getByRole("switch", { name: "Animated themes" });
 	await expect(toggle).toBeEnabled();
 	await expect(toggle).not.toBeChecked();
 	await capture(page, "desktop-themes-off");
@@ -604,4 +604,37 @@ test("desktop setting controls connected listener artwork without scrolling", as
 	await page.reload();
 	await page.getByTestId("user-settings-button").click();
 	await expect(toggle).not.toBeChecked();
+});
+
+test("the host picks a plain colour while animated themes are off", async ({
+	page,
+	context,
+}) => {
+	const fixture = await channelFixture(context, false);
+	fixture.channels()[0].theme = "disco";
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto("/host/advanced");
+	const trigger = page.getByRole("button", {
+		name: /^Colour for Late night radio/,
+	});
+	await expect(trigger).toHaveAccessibleName(
+		"Colour for Late night radio: Purple",
+	);
+	await trigger.click();
+	const picker = page.getByRole("dialog", { name: "Channel colour" });
+	await expect(picker.locator(".channel-artwork")).toHaveCount(0);
+	await capture(page, "desktop-colour-picker");
+	await page.setViewportSize({ width: 390, height: 844 });
+	await capture(page, "phone-colour-picker");
+	await picker.getByRole("button", { name: "Orange", exact: true }).click();
+	await expect(picker).not.toBeVisible();
+	await expect(trigger).toBeFocused();
+	await expect.poll(() => fixture.channels()[0].theme).toBe("sardines");
+	const listener = await context.newPage();
+	await listener.goto("/");
+	await listener.getByTestId("channel-option").first().click();
+	await listener.getByTestId("show-channel-colour").click();
+	const display = listener.getByTestId("channel-party-mode");
+	await expect(display.getByText("Orange", { exact: true })).toBeVisible();
+	await capture(listener, "listener-plain-colour");
 });
