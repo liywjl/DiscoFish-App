@@ -3,7 +3,7 @@ import type { Diagnostics } from "@discofish/protocol";
 import { createAudioServer } from "../server/audio-server";
 import type { Recorder } from "./recorders";
 import { IrohHost } from "./remote-access/iroh-host";
-import { P2PManager } from "./remote-access/p2p";
+import { P2PHost } from "./remote-access/p2p-host";
 
 type HostErrorCode =
 	| "audio_helper_missing"
@@ -29,7 +29,7 @@ export type HostRuntimeOptions = {
 export type HostRuntime = {
 	server: ReturnType<typeof createAudioServer>;
 	recorder: Recorder;
-	p2p?: P2PManager;
+	p2p?: P2PHost;
 	iroh?: IrohHost;
 	close(): Promise<void>;
 };
@@ -39,8 +39,8 @@ function createP2P({
 	configDirectory,
 	diagnostics,
 	onError,
-}: HostRuntimeOptions): P2PManager {
-	const p2p = new P2PManager({
+}: HostRuntimeOptions): P2PHost {
+	const p2p = new P2PHost({
 		diagnostics,
 		serverPort: port,
 		configDir: configDirectory,

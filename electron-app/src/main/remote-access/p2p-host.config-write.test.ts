@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { P2PManager } from "./p2p";
+import { P2PHost } from "./p2p-host";
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -18,7 +18,7 @@ const fakeServer = {
 };
 
 function createManager(configDir: string) {
-	const manager = new P2PManager({
+	const manager = new P2PHost({
 		serverPort: 0,
 		configDir,
 		deps: {

@@ -12,8 +12,8 @@ const p2pDestroyed = vi.hoisted(() => {
 	return { finished, finish };
 });
 
-vi.mock("./remote-access/p2p", () => ({
-	P2PManager: class extends EventEmitter {
+vi.mock("./remote-access/p2p-host", () => ({
+	P2PHost: class extends EventEmitter {
 		destroy() {
 			return p2pDestroyed.finished;
 		}

@@ -4,7 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type P2PAddress, type P2PDhtServer, P2PManager } from "./p2p";
+import type { P2PAddress, P2PDhtServer } from "./p2p/hyperdht";
+import { P2PHost } from "./p2p-host";
 
 function startHost(
 	relayAddresses: P2PAddress[],
@@ -17,7 +18,7 @@ function startHost(
 		listen: async () => undefined,
 		close: async () => undefined,
 	};
-	const manager = new P2PManager({
+	const manager = new P2PHost({
 		serverPort: 0,
 		configDir: fs.mkdtempSync(path.join(os.tmpdir(), "discofish-p2p-")),
 		deps: {

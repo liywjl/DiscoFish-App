@@ -1,4 +1,4 @@
-// Minimal ambient typings for the untyped Holepunch modules used by p2p.ts.
+// Minimal ambient typings for the untyped Holepunch modules used by P2PHost.
 // Only the surface we call is declared; see https://docs.pears.com/building-blocks/hyperdht
 
 declare module "hyperdht" {

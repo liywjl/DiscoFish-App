@@ -9,7 +9,7 @@ import path from "node:path";
 import HyperDHT from "hyperdht";
 import { afterEach, describe, expect, it } from "vitest";
 import z32 from "z32";
-import { P2PManager } from "./p2p";
+import { P2PHost } from "./p2p-host";
 
 const require = createRequire(import.meta.url);
 const createTestnet = require("hyperdht/testnet");
@@ -36,7 +36,7 @@ describe("a phone dialling the host again", () => {
 		cleanups.push(() => {
 			audioServer.close();
 		});
-		const manager = new P2PManager({
+		const manager = new P2PHost({
 			serverPort: (audioServer.address() as net.AddressInfo).port,
 			configDir: fs.mkdtempSync(path.join(os.tmpdir(), "discofish-p2p-")),
 			deps: {
@@ -74,7 +74,7 @@ describe("a phone dialling the host again", () => {
 			audioServer.close();
 		});
 		let hostDht: HyperDHT | undefined;
-		const manager = new P2PManager({
+		const manager = new P2PHost({
 			serverPort: (audioServer.address() as net.AddressInfo).port,
 			configDir: fs.mkdtempSync(path.join(os.tmpdir(), "discofish-p2p-")),
 			deps: {
@@ -133,7 +133,7 @@ describe("a phone dialling the host again", () => {
 		cleanups.push(() => {
 			audioServer.close();
 		});
-		const manager = new P2PManager({
+		const manager = new P2PHost({
 			serverPort: (audioServer.address() as net.AddressInfo).port,
 			configDir: fs.mkdtempSync(path.join(os.tmpdir(), "discofish-p2p-")),
 			deps: {

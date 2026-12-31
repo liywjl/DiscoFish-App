@@ -33,7 +33,7 @@ The artwork and setting ship with the host; no mobile rebuild is needed.
 
 - `worklet/bridge.mjs` — runtime-agnostic bridge core (`net` is injected:
   `bare-tcp` on the phone, `node:net` in tests). Mirrors the desktop joiner in
-  `electron-app/src/main/remote-access/p2p.ts`.
+  `electron-app/src/main/remote-access/p2p-host.ts`.
 - `worklet/worklet.mjs` — Bare worklet entry; reports the bridge port back to
   the UI over `bare-rpc`.
 - `worklet/messages.mjs` — worklet → UI command ids with their encoders and
