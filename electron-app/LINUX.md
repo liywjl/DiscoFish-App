@@ -80,7 +80,7 @@ running-but-silent Firefox has no PipeWire client and no node. Nothing in the
 audio stack knows it exists until it makes a sound.
 
 So the list is built from running processes matched against installed `.desktop`
-entries (`linuxApps.ts`), and a capture follows an *app* rather than a stream:
+entries (`linux/running-apps.ts`), and a capture follows an *app* rather than a stream:
 
 - Select a silent app and it registers immediately, then attaches as soon as it
   plays.
@@ -147,11 +147,16 @@ rows, or System Audio, until that's addressed.
 
 ## How it works
 
-`src/main/lib/linuxHelper.ts` is the Linux counterpart to `swiftHelper.ts`. It
+`src/main/lib/linux/helper.ts` is the Linux counterpart to `swiftHelper.ts`. It
 runs in the main process and connects to the audio server as a WebSocket client
 on `/api/audio-input`, speaking the same protocol the Swift helper does, so
-`server.ts` is platform-agnostic. `src/main/lib/pipewire.ts` handles graph
-enumeration via `pw-dump`; `src/main/lib/linuxApps.ts` enumerates running apps.
+`server.ts` is platform-agnostic. Beside it in `src/main/lib/linux`:
+
+- `inputs.ts` lists what can be shared, from `running-apps.ts` and the streams
+  `pipewire.ts` reads with `pw-dump`.
+- `captures.ts` keeps every shared input on the stream its app is playing.
+- `capture.ts` is one shared input, `stream-follower.ts` decides which of its
+  app's streams to record, and `recorder.ts` runs `pw-record`.
 
 Inputs are identified by the app's pid (system audio uses a reserved u32 max, so
 the two can't collide), which is what the protocol's u32 stream id carries.
