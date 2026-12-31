@@ -12,7 +12,7 @@ import { IrohBridge, resolveIrohBinary } from "./adapter.mjs";
 const require = createRequire(import.meta.url);
 const {
 	IrohHost,
-} = require("../../electron-app/dist/main/main/lib/iroh-host.js");
+} = require("../../electron-app/dist/main/main/remote-access/iroh-host.js");
 async function fixture(t) {
 	const server = http.createServer((_req, res) => res.end("listener"));
 	server.listen(0, "127.0.0.1");

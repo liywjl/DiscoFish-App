@@ -1,10 +1,10 @@
-import { listenerSupportSource } from "./lib/support-report";
+import { listenerSupportSource } from "./support-report/support-report";
 import "@fontsource-variable/space-grotesk";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { applyAccent, getAccent } from "./lib/accent";
-import { installListenerDiagnostics } from "./lib/diagnostics";
-import App from "./routes/App";
+import App from "./App";
+import { installListenerDiagnostics } from "./support-report/diagnostics";
+import { applyAccent, getAccent } from "./ui/accent";
 import "./styles.css";
 
 installListenerDiagnostics();

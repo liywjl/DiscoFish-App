@@ -147,10 +147,10 @@ rows, or System Audio, until that's addressed.
 
 ## How it works
 
-`src/main/lib/linux/helper.ts` is the Linux counterpart to `swiftHelper.ts`. It
+`src/main/recorders/linux/helper.ts` is the Linux counterpart to `swift-recorder.ts`. It
 runs in the main process and connects to the audio server as a WebSocket client
 on `/api/audio-input`, speaking the same protocol the Swift helper does, so
-`server.ts` is platform-agnostic. Beside it in `src/main/lib/linux`:
+the server is platform-agnostic. Beside it in `src/main/recorders/linux`:
 
 - `inputs.ts` lists what can be shared, from `running-apps.ts` and the streams
   `pipewire.ts` reads with `pw-dump`.

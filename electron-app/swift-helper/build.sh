@@ -5,7 +5,7 @@
 set -euo pipefail
 
 # The helper captures audio via ScreenCaptureKit, so it only builds on macOS.
-# Linux uses the PipeWire helper in src/main/lib/linux/helper.ts instead, which
+# Linux uses the PipeWire helper in src/main/recorders/linux/helper.ts instead, which
 # needs no build step — skip rather than fail the whole build.
 if [ "$(uname)" != "Darwin" ]; then
 	echo "⏭️  Skipping Swift helper build on $(uname) (macOS only)"

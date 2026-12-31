@@ -32,7 +32,7 @@ function channelStreamIds(fixture, channelIndex) {
 
 function applyAdmissionOverride(admission) {
 	if (!admission) return;
-	const guard = requireHostBuild("main/lib/server/listener-guard");
+	const guard = requireHostBuild("server/listeners/listener-guard");
 	guard.MAX_LISTENER_CLIENTS =
 		admission === "unlimited" ? Number.POSITIVE_INFINITY : admission;
 }
@@ -95,7 +95,7 @@ async function waitForSources(server, sourceCount) {
 
 export async function startSyntheticHost(fixture) {
 	applyAdmissionOverride(fixture.admission);
-	const { createAudioServer } = requireHostBuild("main/lib/server");
+	const { createAudioServer } = requireHostBuild("server/audio-server");
 	const port = await reservePort();
 	const token = randomBytes(32).toString("hex");
 	const server = createAudioServer({

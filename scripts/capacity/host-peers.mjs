@@ -27,7 +27,7 @@ async function irohPeers(port) {
 }
 
 async function hyperdhtPeers(port) {
-	const { P2PManager } = requireHostBuild("main/lib/p2p");
+	const { P2PManager } = requireHostBuild("main/remote-access/p2p");
 	const testnet = await createTestnet(privateDhtNodes);
 	const configDir = mkdtempSync(
 		path.join(os.tmpdir(), "discofish-capacity-p2p-"),

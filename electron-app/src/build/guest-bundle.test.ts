@@ -5,7 +5,7 @@ import { build } from "vite";
 import { expect, it } from "vitest";
 import rendererConfig from "../../vite.config";
 
-const HOST_ONLY = ["routes/HostApp", "react-router", "react-tooltip"];
+const HOST_ONLY = ["renderer/host/", "react-router", "react-tooltip"];
 const LOADED_WHEN_NEEDED = ["node_modules/qrcode", "node_modules/opus-decoder"];
 
 async function buildRenderer() {
@@ -47,6 +47,6 @@ it("sends a guest only what the listening page needs", async () => {
 		[...HOST_ONLY, ...LOADED_WHEN_NEEDED].some((part) => id.includes(part)),
 	);
 
-	expect(modules.some((id) => id.includes("routes/Listen"))).toBe(true);
+	expect(modules.some((id) => id.includes("guest/GuestPage"))).toBe(true);
 	expect(unwanted).toEqual([]);
 }, 30_000);

@@ -53,17 +53,19 @@ the approach:
 | Job | Start at |
 | --- | --- |
 | Keep Android playing in the background | [`mobile-app`](mobile-app/README.md#known-v1-limitations) |
-| Share a single app on Windows | [`capture/windows.ts`](electron-app/src/main/lib/capture/windows.ts) and [`windows-loopback-capture.ts`](electron-app/src/renderer/lib/windows-loopback-capture.ts) |
+| Share a single app on Windows | [`recorders/windows.ts`](electron-app/src/main/recorders/windows.ts) and [`windows-loopback-capture.ts`](electron-app/src/renderer/host/inputs/windows-loopback-capture.ts) |
 | Flatpak, AppImage or `.deb` for Linux, and ARM builds | [`forge.config.ts`](electron-app/forge.config.ts) |
-| Several channels from the terminal host | [`cli-host.ts`](electron-app/src/main/lib/cli-host.ts) |
+| Several channels from the terminal host | [`cli-host.ts`](electron-app/src/main/cli/cli-host.ts) |
 | Translations, which have no support yet | [`src/renderer`](electron-app/src/renderer) |
 
 ## Find your way around
 
 | Folder | What is inside |
 | --- | --- |
-| `electron-app/src/renderer` | The pages that guests and the host see (React) |
-| `electron-app/src/main` | The desktop app and the audio server (Node) |
+| `electron-app/src/renderer/guest` | The page guests listen on (React) |
+| `electron-app/src/renderer/host` | The app window (React) |
+| `electron-app/src/server` | The audio server (Node) |
+| `electron-app/src/main` | The desktop app, the terminal host and the recorders (Node) |
 | `electron-app/swift-helper` | Sound capture on the Mac (Swift) |
 | `mobile-app` | The iPhone and Android app (Expo) |
 | `packages/protocol` | What every app shares: pairing codes, links, reports |
@@ -95,7 +97,7 @@ before you push:
 - When a structure check fails, simplify the code. The exceptions in `.fallowrc.json` are
   older code waiting for a cleanup: remove them as you go, and don't add more.
 - To run `pnpm check` before every push: `git config core.hooksPath scripts/git-hooks`
-- To run one test: `pnpm --filter ./electron-app exec vitest run src/main/lib/swiftHelper.test.ts`
+- To run one test: `pnpm --filter ./electron-app exec vitest run src/main/recorders/swift-recorder.test.ts`
 
 For changes to pages or playback, also run the end-to-end tests. They start the
 desktop app, so quit DiscoFish first:

@@ -7,7 +7,7 @@ import { renderLoop, SAMPLE_RATE } from "./music.mjs";
 import { TRACKS } from "./tracks.mjs";
 
 const require = createRequire(import.meta.url);
-const { createAudioServer } = require("../../dist/main/main/lib/server");
+const { createAudioServer } = require("../../dist/main/server/audio-server");
 const { getChannelTheme } = require("../../dist/main/shared/channel-themes");
 const { DEFAULT_HOST_PORT } = require("../../dist/main/shared/ports");
 

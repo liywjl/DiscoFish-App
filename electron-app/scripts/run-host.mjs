@@ -23,7 +23,7 @@ function build(script, scriptArgs) {
 build(require.resolve("typescript/bin/tsc"), ["-p", "tsconfig.main.json"]);
 let options;
 try {
-	const { parseCliOptions } = require("../dist/main/main/lib/cli-options.js");
+	const { parseCliOptions } = require("../dist/main/main/cli/cli-options.js");
 	options = parseCliOptions(args);
 } catch (error) {
 	console.error(error.message);

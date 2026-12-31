@@ -3,10 +3,10 @@ import {
 	createPageClock,
 	type StreamCommand,
 	type StreamEnvelope,
-} from "../lib/listener-stream-protocol";
-import type { StreamWorker } from "../lib/listener-stream-transport";
-import { createListenerStreamWorkerHost } from "../lib/listener-stream-worker-host";
-import type { OpusFrameDecoder } from "../lib/opus-stream-decoder";
+} from "../guest/connection/listener-stream-protocol";
+import type { StreamWorker } from "../guest/connection/listener-stream-transport";
+import { createListenerStreamWorkerHost } from "../guest/connection/listener-stream-worker-host";
+import type { OpusFrameDecoder } from "../guest/connection/opus-stream-decoder";
 import { createReadyOpusDecoder, FakeStreamSocket } from "./fake-stream-socket";
 
 export class InMemoryStreamWorker implements StreamWorker {

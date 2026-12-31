@@ -3,26 +3,26 @@ import { createDiagnostics } from "@discofish/protocol";
 import { resolveIrohBinary } from "discofish-iroh-transport";
 import { app, BrowserWindow, dialog, nativeImage } from "electron";
 import squirrelStartup from "electron-squirrel-startup";
+import { generateControlToken } from "../server/http/control-auth";
+import { loopbackOrigin } from "../shared/loopback";
 import { DEFAULT_HOST_PORT, VITE_DEV_PORT } from "../shared/ports";
-import { registerAutomation } from "./lib/automation/setup";
-import { isInBackground } from "./lib/background-mode";
-import { type CaptureBackend, createCaptureBackend } from "./lib/capture";
-import { registerControlTokenIpc } from "./lib/control-token-ipc";
-import { createHostIpc } from "./lib/host-ipc";
-import { createHostRuntime, type HostRuntime } from "./lib/host-runtime";
-import { offerMoveToApplications } from "./lib/install-location";
-import { loopbackOrigin } from "./lib/loopback";
-import { createQuitHandler, unlessAbandoned } from "./lib/quit";
-import { generateControlToken } from "./lib/server/control-auth";
-import { describeStartupFailure } from "./lib/startup-failure";
-import { registerSupportReportSave } from "./lib/support-report-save";
-import { resolveSwiftHelperPath } from "./lib/swiftHelper";
-import { registerSystemActions } from "./lib/system-actions";
+import { registerAutomation } from "./automation/setup";
+import { createHostRuntime, type HostRuntime } from "./host-runtime";
+import { type CaptureBackend, createCaptureBackend } from "./recorders";
+import { resolveSwiftHelperPath } from "./recorders/swift-recorder";
+import { isInBackground } from "./window/background-mode";
+import { registerControlTokenIpc } from "./window/control-token-ipc";
+import { createHostIpc } from "./window/host-ipc";
+import { offerMoveToApplications } from "./window/install-location";
+import { createQuitHandler, unlessAbandoned } from "./window/quit";
+import { describeStartupFailure } from "./window/startup-failure";
+import { registerSupportReportSave } from "./window/support-report-save";
+import { registerSystemActions } from "./window/system-actions";
 import {
 	createMainWindow,
 	getAppIconPath,
 	setContentSecurityPolicy,
-} from "./lib/window";
+} from "./window/window";
 
 const diagnostics = createDiagnostics();
 const SERVER_PORT = DEFAULT_HOST_PORT;
