@@ -22,7 +22,7 @@ export default defineConfig({
 	globalSetup: "./e2e/global-setup.ts",
 
 	webServer: {
-		command: "npm run dev -- -- --in-background",
+		command: "npm run dev -- --in-background",
 		port: 5173,
 		reuseExistingServer: true,
 		timeout: 120 * 1000,

@@ -8,8 +8,8 @@
 	"type": "commonjs",
 	"main": ".vite/main/main.js",
 	"scripts": {
-		"start": "electron-forge start",
-		"dev": "electron-forge start",
+		"start": "npm run dev --",
+		"dev": "electron-forge start -- --use-mock-keychain",
 		"host": "node scripts/run-host.mjs",
 		"demo": "tsc -p tsconfig.main.json && node scripts/demo/start.mjs",
 		"package": "electron-forge package",
