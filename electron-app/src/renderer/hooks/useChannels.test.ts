@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Channel, ChannelInput, WindowInfo } from "../lib/types";
+import type { ChannelInput } from "../../shared/channel-input";
+import type { WindowInfo } from "../../shared/host-payloads";
+import type { Channel } from "../lib/types";
 import { windowsToInputOptions } from "./useChannels";
 
 /**

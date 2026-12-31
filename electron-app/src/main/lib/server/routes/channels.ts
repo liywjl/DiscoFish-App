@@ -1,5 +1,10 @@
 import express from "express";
 import type { ChannelInput } from "../../../../shared/channel-input";
+import type {
+	ChannelSnapshot,
+	HostChannel,
+} from "../../../../shared/host-payloads";
+import { encodeControlMessage } from "../../../../shared/listener-messages";
 import type { AudioRouter } from "../audio-router";
 import { sendStateChange } from "../backpressure";
 import { applyChannelCommand } from "../channel-command";
@@ -18,7 +23,7 @@ import { getTimelineKey, resetTimelineCounter } from "../timeline";
 import type { TimelineEncoders } from "../timeline-encoders";
 
 function channelRemovedMessage(channelId: string): string {
-	return JSON.stringify({
+	return encodeControlMessage({
 		type: "server_error",
 		code: "channel_removed",
 		message: "The host removed this channel. Pick another channel.",
@@ -66,7 +71,7 @@ export function channelRoutes({
 		};
 	}
 
-	function describeChannel(channel: ChannelState) {
+	function describeChannel(channel: ChannelState): HostChannel {
 		return {
 			id: channel.id,
 			name: channel.name,
@@ -118,10 +123,11 @@ export function channelRoutes({
 	});
 
 	router.get("/channels", (_req, res) => {
-		res.json({
+		const snapshot: ChannelSnapshot = {
 			listenerCount: sessions.listeningCount(),
 			channels: Array.from(state.channels.values(), describeChannel),
-		});
+		};
+		res.json(snapshot);
 	});
 
 	router.post("/channels", (req, res) => {

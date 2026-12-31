@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import type { AppMeta } from "../../shared/host-payloads";
 import { hostFetch } from "../lib/host-api";
 import { errorMessage, readError } from "../lib/read-error";
-import type { AppMetaPayload } from "../lib/types";
 
 const APP_META_ERROR = "Failed to load app info";
 
 export function useAppMeta() {
-	const [meta, setMeta] = useState<AppMetaPayload | null>(null);
+	const [meta, setMeta] = useState<AppMeta | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -16,7 +16,7 @@ export function useAppMeta() {
 		try {
 			const res = await hostFetch("/api/host/app-meta");
 			if (!res.ok) throw new Error(await readError(res, APP_META_ERROR));
-			setMeta((await res.json()) as AppMetaPayload);
+			setMeta((await res.json()) as AppMeta);
 		} catch (failure) {
 			setError(errorMessage(failure, APP_META_ERROR));
 		} finally {

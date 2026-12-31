@@ -1,4 +1,5 @@
 import os from "node:os";
+import type { SystemSnapshot } from "../../../shared/host-payloads";
 import { startMemoryPolling } from "./memory-polling";
 import { RollingWindow } from "./rolling-window";
 
@@ -91,7 +92,7 @@ export class PerfMetrics {
 		this.stopMemoryPolling();
 	}
 
-	snapshot() {
+	snapshot(): SystemSnapshot {
 		const now = Date.now();
 		const load = os.loadavg();
 		return {

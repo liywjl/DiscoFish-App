@@ -1,4 +1,5 @@
 import type WebSocket from "ws";
+import type { ListenerConnection } from "../../../shared/host-payloads";
 import type {
 	TimelineAudioCodec,
 	TimelineKind,
@@ -22,16 +23,6 @@ export type ListenerAudience = {
 	kind: TimelineKind;
 	id: string;
 	clients: Set<WebSocket>;
-};
-
-export type ListenerReport = {
-	id: string;
-	ip?: string;
-	streamId?: string;
-	channelId?: string;
-	connectedAt: number;
-	lastRttMs?: number;
-	lastPongAt?: number;
 };
 
 type AudienceLookup = (
@@ -132,7 +123,7 @@ export class ListenerSessions {
 		return count;
 	}
 
-	describe(): ListenerReport[] {
+	describe(): ListenerConnection[] {
 		return Array.from(this.sessions.values(), (session) => ({
 			id: session.id,
 			ip: session.ip,

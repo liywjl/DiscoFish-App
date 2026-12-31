@@ -1,8 +1,8 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PerfPayload } from "../../shared/host-payloads";
 import { hostFetch } from "../lib/host-api";
-import type { PerfPayload } from "../lib/types";
 import { assessHealth, useHealthMonitor } from "./useHealthStatus";
 
 function basePerfPayload(): PerfPayload {
@@ -42,9 +42,12 @@ function basePerfPayload(): PerfPayload {
 			softBackpressureDrops: 2,
 			hardBackpressureDisconnects: 0,
 			encodeErrors: 0,
+			inputSamplesClipped: 0,
+			inputSamplesInvalid: 0,
 			averageEncodeTimeMs: 1,
 			maxEncodeTimeMs: 2,
 		},
+		resources: {},
 		helperConnected: true,
 	};
 }

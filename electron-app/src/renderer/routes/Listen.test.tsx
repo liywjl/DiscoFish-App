@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ChannelInfo } from "../lib/ws";
+import type { ChannelInfo } from "../../shared/listener-messages";
 import Listen from "./Listen";
 
 const { useAudioPlayer, useWebSocketStream } = vi.hoisted(() => ({

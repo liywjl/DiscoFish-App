@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { P2PStatus } from "../components/listen/types";
+import type { P2PStatus } from "../../shared/host-payloads";
 import { hostFetch } from "../lib/host-api";
 import { errorMessage, readError } from "../lib/read-error";
 import { usePolling } from "./usePolling";

@@ -1,4 +1,5 @@
 import type { Diagnostics } from "@discofish/protocol";
+import { encodeControlMessage } from "../../../shared/listener-messages";
 import type { AudioRouter } from "./audio-router";
 import { sendStateChange } from "./backpressure";
 import type { JsonRecord } from "./json-record";
@@ -33,7 +34,7 @@ export function createStreamRegistry({
 	function endStream(streamId: string): boolean {
 		const stream = state.streams.get(streamId);
 		if (!stream) return false;
-		const ended = JSON.stringify({ type: "stream_ended", streamId });
+		const ended = encodeControlMessage({ type: "stream_ended", streamId });
 		for (const client of [...stream.clients]) {
 			sendStateChange(client, ended);
 			sessions.detach(client);

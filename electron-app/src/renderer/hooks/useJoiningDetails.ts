@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { HostInfo, P2PStatus } from "../components/listen/types";
+import type { HostInfo, P2PStatus } from "../../shared/host-payloads";
 import { hostFetch } from "../lib/host-api";
 import { buildBrowserUrl } from "../lib/qr-display-links";
 import { errorMessage, readError } from "../lib/read-error";

@@ -2,7 +2,7 @@ import type http from "node:http";
 import type { Diagnostics } from "@discofish/protocol";
 import type WebSocket from "ws";
 import type { ChannelInput } from "../../../shared/channel-input";
-import type { WindowInfo } from "../types";
+import type { P2PHostStatus, WindowInfo } from "../../../shared/host-payloads";
 import type { AudioProcessing } from "./audio-processing";
 import type { ChannelMap } from "./channel-map";
 import type { TimelineCounter } from "./timeline";
@@ -50,20 +50,11 @@ export type ServerApi = {
 // /api/host/p2p endpoints. Kept structural so server.ts doesn't import the
 // hyperdht-backed module.
 type P2PControl = {
-	getStatus(): P2PStatusPayload;
-	enableHost(): Promise<P2PStatusPayload>;
-	disableHost(): Promise<P2PStatusPayload>;
-	resetPairingCode(): Promise<P2PStatusPayload>;
+	getStatus(): { host: P2PHostStatus };
+	enableHost(): Promise<{ host: P2PHostStatus }>;
+	disableHost(): Promise<{ host: P2PHostStatus }>;
+	resetPairingCode(): Promise<{ host: P2PHostStatus }>;
 	isTunnelPort(port: number | undefined): boolean;
-};
-
-type P2PStatusPayload = {
-	host: {
-		enabled: boolean;
-		pairingCode: string | null;
-		/** Peers currently tunnelled in on the pairing code. */
-		connectedPeers: number;
-	};
 };
 
 export type CreateAudioServerOptions = {

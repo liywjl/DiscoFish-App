@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ChannelInfo } from "../../shared/listener-messages";
 import type {
 	AudioQualityMetrics,
 	AudioSyncMetrics,
 } from "../hooks/useAudioPlayer";
-import type { ChannelInfo } from "../lib/ws";
 import { ListenView } from "./ListenView";
 
 const qrDataUrl = vi.hoisted(() => vi.fn(() => ""));

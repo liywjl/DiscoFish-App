@@ -1,4 +1,5 @@
-import type { ChannelInput, InputOption } from "../../lib/types";
+import type { ChannelInput } from "../../../shared/channel-input";
+import type { InputOption } from "../../lib/types";
 import type { SetInputDevice } from "../InputAudioSettings";
 import { FocusedInputSettings } from "./FocusedInputSettings";
 import { NoInputFocused } from "./NoInputFocused";

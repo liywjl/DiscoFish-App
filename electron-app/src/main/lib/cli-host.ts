@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveIrohBinary } from "discofish-iroh-transport";
+import type { WindowInfo } from "../../shared/host-payloads";
 import {
 	type CaptureBackend,
 	type CaptureBackendOptions,
@@ -11,7 +12,6 @@ import { createHostApiClient } from "./host-api-client";
 import { createHostRuntime } from "./host-runtime";
 import { generateControlToken } from "./server/control-auth";
 import { resolveSwiftHelperPath } from "./swiftHelper";
-import type { WindowInfo } from "./types";
 import { waitUntil } from "./wait-until";
 
 const HELPER_CONNECT_TIMEOUT_MS = 10_000;

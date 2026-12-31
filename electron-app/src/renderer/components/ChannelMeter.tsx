@@ -1,6 +1,6 @@
+import type { ChannelInput } from "../../shared/channel-input";
 import type { AudioLevelsRef } from "../hooks/useChannelAudioLevels";
 import { channelFrequencyBands } from "../lib/channel-bands";
-import type { ChannelInput } from "../lib/types";
 import { LiveFrequencyVisualizer } from "./FrequencyVisualizer";
 
 interface ChannelMeterProps {

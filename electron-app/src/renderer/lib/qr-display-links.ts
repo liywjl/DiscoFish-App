@@ -1,5 +1,5 @@
 import { createQrDisplayUrl, type QrDisplayMode } from "@discofish/protocol";
-import type { HostInfo } from "../components/listen/types";
+import type { HostInfo } from "../../shared/host-payloads";
 
 export function buildBrowserUrl(info: HostInfo, development: boolean) {
 	const port = development ? info.devUiPort : info.prodUiPort;

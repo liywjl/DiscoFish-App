@@ -1,6 +1,6 @@
 import { createContext, useContext, useRef, useState } from "react";
+import type { PerfPayload } from "../../shared/host-payloads";
 import { hostFetch } from "../lib/host-api";
-import type { PerfPayload } from "../lib/types";
 import { usePolling } from "./usePolling";
 
 export type HealthLevel = "ok" | "warn" | "alert" | "unknown";

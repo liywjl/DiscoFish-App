@@ -1,7 +1,10 @@
 import { z } from "zod";
+import type {
+	ChannelSnapshot,
+	WindowInfo,
+} from "../../../shared/host-payloads";
 import { SOURCE_KINDS, type SourceKind } from "../capture/backend";
 import { createHostApiClient, HostApiError } from "../host-api-client";
-import type { WindowInfo } from "../types";
 
 const id = z.string().min(1).max(128);
 const name = z.string().trim().min(1).max(120);
@@ -141,22 +144,14 @@ export function parseCommand(input: unknown): CommandRequest {
 	return { command, args };
 }
 
-type Channel = {
-	id: string;
-	streamIds: string[];
-	inputDetails?: Array<Record<string, unknown>>;
-};
-type ChannelSnapshot = { channels: Channel[]; listenerCount?: number };
 function compactChannels(snapshot: ChannelSnapshot) {
 	return {
 		...snapshot,
 		channels: snapshot.channels.map((channel) => ({
 			...channel,
-			inputDetails: channel.inputDetails?.map((input) => {
-				const details = { ...input };
-				delete details.icon;
-				return details;
-			}),
+			inputDetails: channel.inputDetails.map(
+				({ icon: _icon, ...details }) => details,
+			),
 		})),
 	};
 }
@@ -202,7 +197,7 @@ export function createCommandService({
 		}
 	}
 	async function requireChannel(id: string) {
-		const { channels } = await host<{ channels: Channel[] }>("channels");
+		const { channels } = await host<ChannelSnapshot>("channels");
 		const channel = channels.find((channel) => channel.id === id);
 		if (!channel)
 			throw new CommandError(

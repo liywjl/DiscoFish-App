@@ -1,4 +1,4 @@
-import type { ChannelInput } from "../../lib/types";
+import type { ChannelInput } from "../../../shared/channel-input";
 import { InputAvatar } from "../InputAvatar";
 import { RemoveInputBadge } from "../RemoveInputBadge";
 

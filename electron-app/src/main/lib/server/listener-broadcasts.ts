@@ -1,11 +1,10 @@
 import type { Diagnostics } from "@discofish/protocol";
 import type { WebSocketServer } from "ws";
-import type { StreamsMessage } from "../types";
-import { AUDIO_CONFIG } from "./audio-config";
-import { sendStateChange } from "./backpressure";
+import { encodeControlMessage } from "../../../shared/listener-messages";
+import { sendSnapshot, sendStateChange } from "./backpressure";
 import { coalesce } from "./coalesce";
 import type { ListenerSettings } from "./listener-settings";
-import { broadcastStreams, listChannels, listStreams } from "./serialization";
+import { streamsMessage } from "./serialization";
 import type { ServerState } from "./state-types";
 
 const STREAMS_BROADCAST_DELAY_MS = 100;
@@ -28,7 +27,8 @@ export function createListenerBroadcasts({
 	}
 
 	function streamList() {
-		broadcastStreams(listeners, state.streams, state.channels, AUDIO_CONFIG);
+		const payload = streamsMessage(state);
+		for (const client of listeners.clients) sendSnapshot(client, payload);
 	}
 
 	const listenerCount = coalesce(streamList, STREAMS_BROADCAST_DELAY_MS);
@@ -40,16 +40,10 @@ export function createListenerBroadcasts({
 		cancelScheduled: listenerCount.cancel,
 		error(code: string, message: string) {
 			diagnostics.record("host.error");
-			sendToAll(JSON.stringify({ type: "server_error", code, message }));
+			sendToAll(encodeControlMessage({ type: "server_error", code, message }));
 		},
 		greeting(): string[] {
-			const streams: StreamsMessage = {
-				type: "streams",
-				streams: listStreams(state.streams),
-				channels: listChannels(state.channels, state.streams),
-				config: AUDIO_CONFIG,
-			};
-			return [JSON.stringify(streams), settings.message];
+			return [streamsMessage(state), settings.message];
 		},
 	};
 }

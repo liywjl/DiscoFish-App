@@ -1,4 +1,5 @@
-import type { ChannelInput, InputOption } from "../../lib/types";
+import type { ChannelInput } from "../../../shared/channel-input";
+import type { InputOption } from "../../lib/types";
 import { InputAvatar } from "../InputAvatar";
 import { MaterialIcon } from "../MaterialIcon";
 import {

@@ -1,7 +1,10 @@
-import type { WebSocketServer } from "ws";
-import type { ChannelInfo, StreamInfo, StreamsMessage } from "../types";
-import { sendSnapshot } from "./backpressure";
-import type { ChannelState, StreamState } from "./state-types";
+import {
+	type ChannelInfo,
+	encodeControlMessage,
+	type StreamInfo,
+} from "../../../shared/listener-messages";
+import { AUDIO_CONFIG } from "./audio-config";
+import type { ChannelState, ServerState, StreamState } from "./state-types";
 
 export function listStreams(streams: Map<string, StreamState>): StreamInfo[] {
 	return Array.from(streams.values()).map((s) => ({
@@ -30,20 +33,14 @@ export function listChannels(
 	});
 }
 
-export function broadcastStreams(
-	wssClients: WebSocketServer,
-	streams: Map<string, StreamState>,
-	channels: Map<string, ChannelState>,
-	audioConfig: { sampleRate: number; channels: number },
-) {
-	const msg: StreamsMessage = {
+export function streamsMessage({
+	streams,
+	channels,
+}: Pick<ServerState, "streams" | "channels">): string {
+	return encodeControlMessage({
 		type: "streams",
 		streams: listStreams(streams),
 		channels: listChannels(channels, streams),
-		config: audioConfig,
-	};
-	const payload = JSON.stringify(msg);
-	wssClients.clients.forEach((client) => {
-		sendSnapshot(client, payload);
+		config: AUDIO_CONFIG,
 	});
 }

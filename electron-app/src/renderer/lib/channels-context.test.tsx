@@ -9,11 +9,11 @@ import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { applyChannelCommand } from "../../main/lib/server/channel-command";
 import type { ChannelState } from "../../main/lib/server/state-types";
+import type { ChannelInput } from "../../shared/channel-input";
 import { getChannelTheme } from "../../shared/channel-themes";
 import { CHANNEL_POLL_MS } from "../hooks/useChannels";
 import { ChannelsProvider } from "./channels-context";
 import { hostFetch } from "./host-api";
-import type { ChannelInput } from "./types";
 import {
 	type ChannelsState,
 	useChannelActions,

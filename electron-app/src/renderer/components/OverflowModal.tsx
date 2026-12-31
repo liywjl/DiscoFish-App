@@ -1,6 +1,6 @@
 import { useState } from "react";
+import type { ChannelInput } from "../../shared/channel-input";
 import { normalizeChannelName } from "../lib/channel-name";
-import type { ChannelInput } from "../lib/types";
 import { pluralize } from "../lib/utils";
 import { Modal } from "./Modal";
 import { ModalHeader } from "./ModalHeader";
