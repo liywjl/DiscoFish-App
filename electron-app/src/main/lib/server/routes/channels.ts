@@ -37,7 +37,7 @@ type ChannelRouteDeps = {
 	encoders: Pick<TimelineEncoders, "release">;
 	router: Pick<AudioRouter, "pruneMixers">;
 	helper: Pick<HelperLink, "stopCaptureIfUnused">;
-	broadcastStreamList(): void;
+	broadcastChannelList(): void;
 };
 
 export function channelRoutes({
@@ -46,7 +46,7 @@ export function channelRoutes({
 	encoders,
 	router: audioRouter,
 	helper,
-	broadcastStreamList,
+	broadcastChannelList,
 }: ChannelRouteDeps): express.Router {
 	const router = express.Router();
 
@@ -111,7 +111,7 @@ export function channelRoutes({
 		applyChannelDiff(diffChannels(previous, reading.channels), diffEffects);
 
 		// Broadcast updated channels to all listeners
-		broadcastStreamList();
+		broadcastChannelList();
 		res.json({
 			ok: true,
 			channels: listChannels(state.channels, state.streams),

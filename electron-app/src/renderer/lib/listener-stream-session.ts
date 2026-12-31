@@ -41,7 +41,6 @@ export interface ListenerStreamSessionOptions {
 }
 
 export interface ListenerStreamSession {
-	readonly isOpen: boolean;
 	send(message: string): void;
 	stopDecoding(): void;
 	close(): void;
@@ -211,9 +210,6 @@ export function openListenerStreamSession(
 	socket.onerror = () => emit({ type: "error" });
 
 	return {
-		get isOpen() {
-			return isOpen();
-		},
 		send(message) {
 			if (isOpen()) socket.send(message);
 		},

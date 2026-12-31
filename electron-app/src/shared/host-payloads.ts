@@ -1,5 +1,4 @@
 import type { ChannelInput } from "./channel-input";
-import type { StreamInfo } from "./listener-messages";
 
 export type WindowInfo = {
 	windowID: number;
@@ -44,6 +43,12 @@ export type ChannelSnapshot = {
 	channels: HostChannel[];
 };
 
+export type StreamInfo = {
+	id: string;
+	appName: string;
+	appPid: number;
+};
+
 export type AppMeta = {
 	version: string;
 };
@@ -51,7 +56,6 @@ export type AppMeta = {
 export type ListenerConnection = {
 	id: string;
 	ip?: string;
-	streamId?: string;
 	channelId?: string;
 	connectedAt: number;
 	lastRttMs?: number;
@@ -85,7 +89,6 @@ export type SystemSnapshot = {
 };
 
 export type PerfPayload = SystemSnapshot & {
-	listeners: { total: number; streams: StreamInfo[] };
 	users: { count: number; clients: ListenerConnection[] };
 	resources: Record<string, number>;
 	helperConnected: boolean;

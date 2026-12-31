@@ -65,7 +65,7 @@ it("delivers pushed levels and ignores unrelated or malformed frames", () => {
 	const { onLevels } = subscribe();
 	latestSocket().open();
 	latestSocket().receive(JSON.stringify({ type: "audio_levels", ...reading }));
-	latestSocket().receive(JSON.stringify({ type: "streams" }));
+	latestSocket().receive(JSON.stringify({ type: "channels" }));
 	latestSocket().receive("not json");
 	latestSocket().receive(new ArrayBuffer(4));
 	expect(onLevels).toHaveBeenCalledOnce();

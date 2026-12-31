@@ -12,12 +12,19 @@ export const channel = (id: string, name: string) => ({
 	listenerCount: 0,
 });
 
-export function streamsMessage(channels: Channel[]) {
-	return JSON.stringify({ type: "streams", streams: [], channels });
+export function channelsMessage(channels: Channel[]) {
+	return JSON.stringify({ type: "channels", channels });
 }
 
 export const confirmSubscription: SubscribeReply = (route, channelId) =>
-	route.send(JSON.stringify({ type: "subscribed", channelId, codec: "pcm" }));
+	route.send(
+		JSON.stringify({
+			type: "subscribed",
+			channelId,
+			channelName: channelId,
+			codec: "pcm",
+		}),
+	);
 
 export async function openListener(
 	page: Page,
@@ -27,7 +34,7 @@ export async function openListener(
 	let socket!: WebSocketRoute;
 	await routeListenerSocket(page, (route) => {
 		socket = route;
-		route.send(streamsMessage(channels));
+		route.send(channelsMessage(channels));
 		route.onMessage((message) => {
 			const request = JSON.parse(String(message));
 			if (request.type === "subscribe") reply(route, request.channelId);

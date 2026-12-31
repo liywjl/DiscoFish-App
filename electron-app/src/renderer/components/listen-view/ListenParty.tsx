@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ChannelInfo } from "../../../shared/listener-messages";
-import type { Status } from "../../hooks/useWebSocketStream";
+import type { ConnectionStatus } from "../../lib/listener-connection";
 import { ChannelPartyMode } from "../ChannelPartyMode";
 
 interface ListenPartyProps {
@@ -8,7 +8,7 @@ interface ListenPartyProps {
 	animatedThemes: boolean;
 	activeChannel: ChannelInfo | undefined;
 	channels: ChannelInfo[];
-	status: Status;
+	status: ConnectionStatus;
 	connectionText: string;
 	playbackText: string;
 	isPlaying: boolean;

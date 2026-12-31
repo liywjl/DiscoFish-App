@@ -40,17 +40,15 @@ const CONTROL_MESSAGE_VALIDATORS: Record<
 	(message: JsonObject) => boolean
 > = {
 	listener_settings: (message) => typeof message.animatedThemes === "boolean",
-	streams: (message) =>
-		Array.isArray(message.streams) &&
+	channels: (message) =>
 		Array.isArray(message.channels) &&
 		(message.config === undefined || isServerConfig(message.config)),
 	subscribed: (message) =>
-		isOptionalString(message.streamId) &&
-		isOptionalString(message.channelId) &&
-		isOptionalString(message.appName) &&
-		isOptionalString(message.channelName) &&
+		typeof message.channelId === "string" &&
+		typeof message.channelName === "string" &&
 		isOptionalString(message.codec),
-	stream_ended: (message) => typeof message.streamId === "string",
+	debug_tone_started: (message) => typeof message.label === "string",
+	debug_tone_ended: () => true,
 	clock_sync_request: (message) => isFiniteNumber(message.clientTimeMs),
 	clock_sync_response: (message) =>
 		isFiniteNumber(message.clientTimeMs) &&
@@ -58,8 +56,7 @@ const CONTROL_MESSAGE_VALIDATORS: Record<
 	server_error: (message) =>
 		typeof message.code === "string" &&
 		typeof message.message === "string" &&
-		isOptionalString(message.channelId) &&
-		isOptionalString(message.streamId),
+		isOptionalString(message.channelId),
 };
 
 function isControlMessageType(type: unknown): type is ControlMessageType {

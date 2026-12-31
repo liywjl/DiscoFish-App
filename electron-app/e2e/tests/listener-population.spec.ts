@@ -42,7 +42,7 @@ for (const viewport of [
 			},
 		];
 		const broadcast = () =>
-			socket.send(JSON.stringify({ type: "streams", streams: [], channels }));
+			socket.send(JSON.stringify({ type: "channels", channels }));
 		await routeListenerSocket(page, (route) => {
 			socket = route;
 			broadcast();
@@ -53,6 +53,7 @@ for (const viewport of [
 						JSON.stringify({
 							type: "subscribed",
 							channelId: request.channelId,
+							channelName: request.channelId,
 							codec: "pcm",
 						}),
 					);

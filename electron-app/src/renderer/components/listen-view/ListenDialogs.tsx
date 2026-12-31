@@ -3,7 +3,7 @@ import type {
 	AudioSyncMetrics,
 } from "../../hooks/useAudioPlayer";
 import type { DiagnosticTonesControls } from "../../hooks/useDiagnosticTones";
-import type { Status } from "../../hooks/useWebSocketStream";
+import type { ConnectionStatus } from "../../lib/listener-connection";
 import { AudioDiagnosticsPanel } from "../AudioDiagnosticsPanel";
 import { InfoModal } from "../InfoModal";
 
@@ -11,7 +11,7 @@ export type ListenDialog = "info" | "diagnostics";
 
 interface ListenDialogsProps {
 	dialog: ListenDialog | null;
-	status: Status;
+	status: ConnectionStatus;
 	statusText: string;
 	isPlaying: boolean;
 	quality: AudioQualityMetrics;

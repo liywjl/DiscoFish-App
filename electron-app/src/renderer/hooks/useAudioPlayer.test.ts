@@ -21,7 +21,7 @@ const FRAMES_PER_SECOND = 48000;
 
 function timelinePacket(firstFrameIndex: number, frameCount: number) {
 	const timeline: TimelineAudioMetadata = {
-		timelineKind: "stream",
+		timelineKind: "channel",
 		timelineId: "tone",
 		firstFrameIndex,
 		frameCount,

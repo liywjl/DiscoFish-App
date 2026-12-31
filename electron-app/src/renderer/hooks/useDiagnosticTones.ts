@@ -51,8 +51,8 @@ export interface UseDiagnosticTonesOptions {
 	resetAudio: () => void;
 	processAudioData: AudioDataCallback;
 	setOnAudioData: (callback: AudioDataCallback | null) => void;
-	subscribeToDebugTone: (options?: DebugToneOptions) => void;
-	unsubscribe: () => void;
+	playServerDebugTone: (options?: DebugToneOptions) => void;
+	leaveChannel: () => void;
 }
 
 function createDiagnosticOutput(sampleRate: number): DiagnosticOutput {
@@ -166,8 +166,8 @@ export function useDiagnosticTones({
 	resetAudio,
 	processAudioData,
 	setOnAudioData,
-	subscribeToDebugTone,
-	unsubscribe,
+	playServerDebugTone,
+	leaveChannel,
 }: UseDiagnosticTonesOptions): DiagnosticTonesControls {
 	const [durationMs, setDurationMs] = useState(DEFAULT_DURATION_MS);
 	const [activeToneLabel, setActiveToneLabel] = useState<string | null>(null);
@@ -269,7 +269,7 @@ export function useDiagnosticTones({
 		beginToneGeneration();
 		stopLocalTone();
 		if (outputRef.current) silenceOutput(outputRef.current);
-		unsubscribe();
+		leaveChannel();
 		routeAudioToPlayer();
 		resetAudio();
 		clearToneStatus();
@@ -279,7 +279,7 @@ export function useDiagnosticTones({
 		resetAudio,
 		routeAudioToPlayer,
 		stopLocalTone,
-		unsubscribe,
+		leaveChannel,
 	]);
 
 	useEffect(() => {
@@ -319,7 +319,7 @@ export function useDiagnosticTones({
 			setOnAudioData((data) =>
 				scheduleDirectPcm(output, data, { channels, sampleRate }),
 			);
-			subscribeToDebugTone({
+			playServerDebugTone({
 				frequencyHz,
 				gain: DIAGNOSTIC_TONE_GAIN,
 				durationMs: toneDurationMs,
@@ -337,7 +337,7 @@ export function useDiagnosticTones({
 			sampleRate,
 			setOnAudioData,
 			startCountdown,
-			subscribeToDebugTone,
+			playServerDebugTone,
 		],
 	);
 
@@ -351,7 +351,7 @@ export function useDiagnosticTones({
 			}
 			ensureAudio();
 			resetAudio();
-			subscribeToDebugTone({
+			playServerDebugTone({
 				frequencyHz,
 				gain: DIAGNOSTIC_TONE_GAIN,
 				durationMs: toneDurationMs,
@@ -371,7 +371,7 @@ export function useDiagnosticTones({
 			resetAudio,
 			startCountdown,
 			stopTone,
-			subscribeToDebugTone,
+			playServerDebugTone,
 			togglePlay,
 		],
 	);

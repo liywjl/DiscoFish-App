@@ -1,7 +1,7 @@
+import type { StreamInfo } from "../../../shared/host-payloads";
 import {
 	type ChannelInfo,
 	encodeControlMessage,
-	type StreamInfo,
 } from "../../../shared/listener-messages";
 import { AUDIO_CONFIG } from "./audio-config";
 import type { ChannelState, ServerState, StreamState } from "./state-types";
@@ -11,7 +11,6 @@ export function listStreams(streams: Map<string, StreamState>): StreamInfo[] {
 		id: s.id,
 		appName: s.appName,
 		appPid: s.appPid,
-		clientCount: s.clients.size,
 	}));
 }
 
@@ -33,13 +32,12 @@ export function listChannels(
 	});
 }
 
-export function streamsMessage({
+export function channelsMessage({
 	streams,
 	channels,
 }: Pick<ServerState, "streams" | "channels">): string {
 	return encodeControlMessage({
-		type: "streams",
-		streams: listStreams(streams),
+		type: "channels",
 		channels: listChannels(channels, streams),
 		config: AUDIO_CONFIG,
 	});

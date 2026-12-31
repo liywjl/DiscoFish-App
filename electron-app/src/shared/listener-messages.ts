@@ -4,13 +4,6 @@ import type {
 	TimelineAudioCodec,
 } from "./timeline-protocol";
 
-export type StreamInfo = {
-	id: string;
-	appName: string;
-	appPid: number;
-	clientCount: number;
-};
-
 export type ChannelInfo = {
 	id: string;
 	name: string;
@@ -26,25 +19,26 @@ type ListenerSettingsMessage = {
 	animatedThemes: boolean;
 };
 
-type StreamsMessage = {
-	type: "streams";
-	streams: StreamInfo[];
+type ChannelsMessage = {
+	type: "channels";
 	channels: ChannelInfo[];
 	config?: { sampleRate: number; channels: number };
 };
 
-export type SubscribedMessage = {
+type SubscribedMessage = {
 	type: "subscribed";
-	streamId?: string;
-	channelId?: string;
-	appName?: string;
-	channelName?: string;
+	channelId: string;
+	channelName: string;
 	codec?: TimelineAudioCodec;
 };
 
-type StreamEndedMessage = {
-	type: "stream_ended";
-	streamId: string;
+type DebugToneStartedMessage = {
+	type: "debug_tone_started";
+	label: string;
+};
+
+type DebugToneEndedMessage = {
+	type: "debug_tone_ended";
 };
 
 export type ServerErrorMessage = {
@@ -52,14 +46,14 @@ export type ServerErrorMessage = {
 	code: string;
 	message: string;
 	channelId?: string;
-	streamId?: string;
 };
 
 export type ControlMessage =
 	| ListenerSettingsMessage
-	| StreamsMessage
+	| ChannelsMessage
 	| SubscribedMessage
-	| StreamEndedMessage
+	| DebugToneStartedMessage
+	| DebugToneEndedMessage
 	| ServerErrorMessage
 	| ClockSyncRequestMessage
 	| ClockSyncResponseMessage;

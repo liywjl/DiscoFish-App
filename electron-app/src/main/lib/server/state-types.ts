@@ -11,7 +11,6 @@ export type StreamState = {
 	id: string;
 	appName: string;
 	appPid: number;
-	clients: Set<WebSocket>;
 };
 
 export type ChannelState = {

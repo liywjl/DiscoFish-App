@@ -1,30 +1,18 @@
 import type WebSocket from "ws";
 import { z } from "zod";
-import {
-	encodeControlMessage,
-	type SubscribedMessage,
-} from "../../../shared/listener-messages";
-import type { TimelineAudioCodec } from "../../../shared/timeline-protocol";
+import { encodeControlMessage } from "../../../shared/listener-messages";
 import { sendSnapshot, sendStateChange } from "./backpressure";
 import { offersOpus, pickSubscriptionCodec } from "./codec-negotiation";
 import type { DebugTones } from "./debug-tone-session";
 import { parseJsonRecord } from "./json-record";
-import type {
-	ListenerAudience,
-	ListenerSession,
-	ListenerSessions,
-} from "./listener-sessions";
-import type { ChannelState, StreamState } from "./state-types";
+import type { ListenerSession, ListenerSessions } from "./listener-sessions";
+import type { ChannelState } from "./state-types";
 import { getTimelineKey } from "./timeline";
 
 const looseNumber = z
 	.unknown()
 	.optional()
 	.transform((value) => Number(value));
-const optionalIdentifier = z
-	.unknown()
-	.optional()
-	.transform((value) => (value ? String(value) : undefined));
 
 const listenerMessageSchema = z.discriminatedUnion("type", [
 	z.object({
@@ -39,8 +27,7 @@ const listenerMessageSchema = z.discriminatedUnion("type", [
 	}),
 	z.object({
 		type: z.literal("subscribe"),
-		channelId: optionalIdentifier,
-		streamId: optionalIdentifier,
+		channelId: z.string(),
 		codecs: z.unknown().optional(),
 	}),
 	z.object({ type: z.literal("unsubscribe") }),
@@ -61,30 +48,20 @@ type ListenerHandlers = {
 	) => void;
 };
 
-type SubscriptionTarget = {
-	audience: ListenerAudience;
-	confirmation: SubscribedMessage;
-};
-
 type ListenerProtocolDeps = {
 	sessions: Pick<ListenerSessions, "attach" | "detach">;
 	debugTones: Pick<DebugTones, "start" | "stop">;
 	findChannel(channelId: string): ChannelState | undefined;
-	findStream(streamId: string): StreamState | undefined;
 	isOpusReady(timelineKey: string): boolean;
 	scheduleListenerCountBroadcast(): void;
 };
 
-function subscriptionUnavailableMessage({
-	channelId,
-	streamId,
-}: SubscribeMessage): string {
+function subscriptionUnavailableMessage(channelId: string): string {
 	return encodeControlMessage({
 		type: "server_error",
 		code: "subscription_unavailable",
-		message: "That channel or stream is no longer available. Pick another one.",
+		message: "That channel is no longer available. Pick another one.",
 		channelId,
-		streamId,
 	});
 }
 
@@ -131,69 +108,41 @@ export function createListenerProtocol({
 	sessions,
 	debugTones,
 	findChannel,
-	findStream,
 	isOpusReady,
 	scheduleListenerCountBroadcast,
 }: ListenerProtocolDeps) {
-	function channelTarget(channelId: string): SubscriptionTarget | null {
-		const channel = findChannel(channelId);
-		if (!channel) return null;
-		return {
-			audience: { kind: "channel", id: channelId, clients: channel.clients },
-			confirmation: {
-				type: "subscribed",
-				channelId,
-				channelName: channel.name,
-			},
-		};
-	}
-
-	function streamTarget(streamId: string): SubscriptionTarget | null {
-		const stream = findStream(streamId);
-		if (!stream) return null;
-		return {
-			audience: { kind: "stream", id: streamId, clients: stream.clients },
-			confirmation: { type: "subscribed", streamId, appName: stream.appName },
-		};
-	}
-
-	// Subscribe to a channel (preferred) or individual stream (legacy support)
-	function resolveTarget(message: SubscribeMessage): SubscriptionTarget | null {
-		if (message.channelId) return channelTarget(message.channelId);
-		if (message.streamId) return streamTarget(message.streamId);
-		return null;
-	}
-
 	// Codec negotiation: clients may send a preference-ordered `codecs`
 	// array. Only touch the (lazily created, per-timeline) opus encoder when
 	// opus is actually offered; legacy clients without the field always get
 	// pcm v1 framing, exactly as before.
-	function negotiateCodec(
-		codecs: unknown,
-		{ kind, id }: ListenerAudience,
-	): TimelineAudioCodec {
+	function negotiateCodec(codecs: unknown, channelId: string) {
 		const opusReady =
-			offersOpus(codecs) && isOpusReady(getTimelineKey(kind, id));
+			offersOpus(codecs) && isOpusReady(getTimelineKey("channel", channelId));
 		return pickSubscriptionCodec(codecs, opusReady);
 	}
 
-	function switchSubscription(
+	function switchChannel(
 		{ ws }: ListenerContext,
-		message: SubscribeMessage,
+		{ channelId, codecs }: SubscribeMessage,
 	) {
 		debugTones.stop(ws);
 		const wasSubscribed = sessions.detach(ws);
-		const target = resolveTarget(message);
-		if (!target) {
-			sendStateChange(ws, subscriptionUnavailableMessage(message));
+		const channel = findChannel(channelId);
+		if (!channel) {
+			sendStateChange(ws, subscriptionUnavailableMessage(channelId));
 			if (wasSubscribed) scheduleListenerCountBroadcast();
 			return;
 		}
-		const codec = negotiateCodec(message.codecs, target.audience);
-		sessions.attach(ws, target.audience, codec);
+		const codec = negotiateCodec(codecs, channelId);
+		sessions.attach(ws, channel, codec);
 		sendStateChange(
 			ws,
-			encodeControlMessage({ ...target.confirmation, codec }),
+			encodeControlMessage({
+				type: "subscribed",
+				channelId,
+				channelName: channel.name,
+				codec,
+			}),
 		);
 		scheduleListenerCountBroadcast();
 	}
@@ -206,7 +155,7 @@ export function createListenerProtocol({
 			debugTones.start(ws, session, request);
 			scheduleListenerCountBroadcast();
 		},
-		subscribe: switchSubscription,
+		subscribe: switchChannel,
 		unsubscribe: ({ ws }) => {
 			debugTones.stop(ws);
 			sessions.detach(ws);

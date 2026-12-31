@@ -4,10 +4,10 @@ import { encodeControlMessage } from "../../../shared/listener-messages";
 import { sendSnapshot, sendStateChange } from "./backpressure";
 import { coalesce } from "./coalesce";
 import type { ListenerSettings } from "./listener-settings";
-import { streamsMessage } from "./serialization";
+import { channelsMessage } from "./serialization";
 import type { ServerState } from "./state-types";
 
-const STREAMS_BROADCAST_DELAY_MS = 100;
+const CHANNELS_BROADCAST_DELAY_MS = 100;
 
 type ListenerBroadcastDeps = {
 	listeners: WebSocketServer;
@@ -26,16 +26,16 @@ export function createListenerBroadcasts({
 		for (const client of listeners.clients) sendStateChange(client, payload);
 	}
 
-	function streamList() {
-		const payload = streamsMessage(state);
+	function channelList() {
+		const payload = channelsMessage(state);
 		for (const client of listeners.clients) sendSnapshot(client, payload);
 	}
 
-	const listenerCount = coalesce(streamList, STREAMS_BROADCAST_DELAY_MS);
+	const listenerCount = coalesce(channelList, CHANNELS_BROADCAST_DELAY_MS);
 
 	return {
 		sendToAll,
-		streamList,
+		channelList,
 		scheduleListenerCount: listenerCount.schedule,
 		cancelScheduled: listenerCount.cancel,
 		error(code: string, message: string) {
@@ -43,7 +43,7 @@ export function createListenerBroadcasts({
 			sendToAll(encodeControlMessage({ type: "server_error", code, message }));
 		},
 		greeting(): string[] {
-			return [streamsMessage(state), settings.message];
+			return [channelsMessage(state), settings.message];
 		},
 	};
 }

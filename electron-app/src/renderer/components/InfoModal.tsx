@@ -1,6 +1,6 @@
 import { SITE_ORIGIN } from "@discofish/protocol";
 import type { AudioQualityMetrics } from "../hooks/useAudioPlayer";
-import type { Status } from "../hooks/useWebSocketStream";
+import type { ConnectionStatus } from "../lib/listener-connection";
 import { AudioDropTips } from "./info-modal/AudioDropTips";
 import { ConnectionPill } from "./info-modal/ConnectionPill";
 import { ShareParty } from "./info-modal/ShareParty";
@@ -9,7 +9,7 @@ import { ModalHeader } from "./ModalHeader";
 
 export interface InfoModalProps {
 	onClose: () => void;
-	status: Status;
+	status: ConnectionStatus;
 	isPlaying: boolean;
 	quality: AudioQualityMetrics;
 }

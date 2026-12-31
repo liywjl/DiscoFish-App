@@ -40,7 +40,7 @@ it("refuses debug tones beyond a small number at once", async () => {
 	}
 
 	const started = replies.filter((reply) =>
-		reply.some(({ type }) => type === "subscribed"),
+		reply.some(({ type }) => type === "debug_tone_started"),
 	);
 
 	expect(started).toHaveLength(8);

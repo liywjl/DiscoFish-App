@@ -20,7 +20,7 @@ type CaptureRouteDeps = {
 	gateway: CaptureGateway;
 	helper: HelperLink;
 	state: Pick<ServerState, "channels" | "windowsCache">;
-	broadcastStreamList(): void;
+	broadcastChannelList(): void;
 };
 
 type CaptureStart = {
@@ -100,7 +100,7 @@ export function captureRoutes({
 	gateway,
 	helper,
 	state,
-	broadcastStreamList,
+	broadcastChannelList,
 }: CaptureRouteDeps): express.Router {
 	const router = express.Router();
 
@@ -120,7 +120,7 @@ export function captureRoutes({
 	) {
 		if (!addChannelInput(state.channels, channel, streamId)) return;
 		if (input) rememberInput(channel, input);
-		broadcastStreamList();
+		broadcastChannelList();
 	}
 
 	async function startCaptureForChannel(
@@ -170,7 +170,7 @@ export function captureRoutes({
 			if (!channel?.streamIds.includes(streamId)) continue;
 			removeChannelInput(state.channels, channel, streamId);
 		}
-		broadcastStreamList();
+		broadcastChannelList();
 	}
 
 	router.get("/permissions", (_req, res) =>

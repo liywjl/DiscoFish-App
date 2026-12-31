@@ -158,11 +158,11 @@ describe("openListenerStreamSession", () => {
 		const { socket, events } = openSession();
 
 		socket.receive("{not json");
-		socket.receiveJson({ type: "stream_ended", streamId: "s1" });
+		socket.receiveJson({ type: "debug_tone_ended" });
 
 		expect(warn).toHaveBeenCalledOnce();
 		expect(events).toEqual([
-			{ type: "control", message: { type: "stream_ended", streamId: "s1" } },
+			{ type: "control", message: { type: "debug_tone_ended" } },
 		]);
 	});
 
@@ -197,7 +197,12 @@ describe("openListenerStreamSession", () => {
 		const { socket, events } = openSession();
 
 		socket.receive(opusPacket(3));
-		socket.receiveJson({ type: "subscribed", channelId: "red", codec: "opus" });
+		socket.receiveJson({
+			type: "subscribed",
+			channelId: "red",
+			channelName: "red",
+			codec: "opus",
+		});
 		socket.receive(opusPacket(7));
 		await flushMicrotasks();
 
@@ -211,12 +216,26 @@ describe("openListenerStreamSession", () => {
 
 	it("stops decoding when the subscription moves to pcm or is stopped", async () => {
 		const { session, socket, events } = openSession();
-		socket.receiveJson({ type: "subscribed", channelId: "red", codec: "opus" });
+		socket.receiveJson({
+			type: "subscribed",
+			channelId: "red",
+			channelName: "red",
+			codec: "opus",
+		});
 		await flushMicrotasks();
 
-		socket.receiveJson({ type: "subscribed", channelId: "blue" });
+		socket.receiveJson({
+			type: "subscribed",
+			channelId: "blue",
+			channelName: "blue",
+		});
 		socket.receive(opusPacket(3));
-		socket.receiveJson({ type: "subscribed", channelId: "red", codec: "opus" });
+		socket.receiveJson({
+			type: "subscribed",
+			channelId: "red",
+			channelName: "red",
+			codec: "opus",
+		});
 		await flushMicrotasks();
 		session.stopDecoding();
 		socket.receive(opusPacket(5));
@@ -231,7 +250,12 @@ describe("openListenerStreamSession", () => {
 			},
 		});
 
-		socket.receiveJson({ type: "subscribed", channelId: "red", codec: "opus" });
+		socket.receiveJson({
+			type: "subscribed",
+			channelId: "red",
+			channelName: "red",
+			codec: "opus",
+		});
 		await flushMicrotasks();
 
 		expect(events).toContainEqual({
@@ -265,7 +289,6 @@ describe("openListenerStreamSession", () => {
 		socket.send.mockClear();
 		session.send("ready");
 
-		expect(session.isOpen).toBe(true);
 		expect(socket.send.mock.calls).toEqual([["ready"]]);
 	});
 

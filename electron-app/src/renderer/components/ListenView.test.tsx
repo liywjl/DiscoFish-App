@@ -54,15 +54,12 @@ function renderListenView(
 	const props: ComponentProps<typeof ListenView> = {
 		status: "playing",
 		statusText: "Playing: Main",
-		streams: [],
 		channels: [channel],
-		currentStreamId: null,
 		currentChannelId: "ch_1",
 		isPlaying: true,
 		quality,
 		sync: healthySync,
 		getAnalyser: () => null,
-		onSelectStream: vi.fn(),
 		onSelectChannel: vi.fn(),
 		onTogglePlay: vi.fn(),
 		onResync: vi.fn(),
@@ -393,20 +390,6 @@ vi.mock("../hooks/useThemeMotion", () => ({
 		setEnabled: vi.fn(),
 	}),
 }));
-
-describe("ListenView stream options", () => {
-	it("uses a Material symbol instead of an emoji the iOS WebView cannot draw", () => {
-		renderListenView({
-			channels: [],
-			streams: [{ id: "s1", appName: "Spotify", appPid: 1, clientCount: 1 }],
-		});
-		const option = screen.getByTestId("stream-option");
-		expect(option).not.toHaveTextContent("🎵");
-		expect(option).toHaveTextContent("music_note");
-		expect(option).toHaveTextContent("1 listener");
-		expect(option.querySelector("div")).toBeNull();
-	});
-});
 
 describe("ListenView dialogs", () => {
 	it("only builds the share QR once the info dialog is open", () => {

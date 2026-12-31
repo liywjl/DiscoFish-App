@@ -1,9 +1,7 @@
 import type WebSocket from "ws";
 import type { ListenerConnection } from "../../../shared/host-payloads";
-import type {
-	TimelineAudioCodec,
-	TimelineKind,
-} from "../../../shared/timeline-protocol";
+import type { TimelineAudioCodec } from "../../../shared/timeline-protocol";
+import type { ChannelState } from "./state-types";
 import { getTimelineKey } from "./timeline";
 
 export type ListenerSession = {
@@ -11,7 +9,6 @@ export type ListenerSession = {
 	ip?: string;
 	connectedAt: number;
 	channelId?: string;
-	streamId?: string;
 	audioCodec?: TimelineAudioCodec;
 	debugToneId?: string;
 	lastPingSentAt?: number;
@@ -19,36 +16,16 @@ export type ListenerSession = {
 	lastRttMs?: number;
 };
 
-export type ListenerAudience = {
-	kind: TimelineKind;
-	id: string;
-	clients: Set<WebSocket>;
-};
+type ListenedChannel = Pick<ChannelState, "id" | "clients">;
 
-type AudienceLookup = (
-	kind: TimelineKind,
-	id: string,
-) => Set<WebSocket> | undefined;
-
-const DEBUG_TONE_STREAM_LABEL = "debug_tone";
+type ChannelLookup = (channelId: string) => ListenedChannel | undefined;
 
 function createSessionId(now: number) {
 	return `u_${Math.random().toString(16).slice(2)}_${now.toString(16)}`;
 }
 
-function subscribedTimelineKey(session: ListenerSession): string | undefined {
-	if (session.channelId) return getTimelineKey("channel", session.channelId);
-	if (session.streamId) return getTimelineKey("stream", session.streamId);
-	return undefined;
-}
-
 function isListening(session: ListenerSession): boolean {
-	return Boolean(session.channelId || session.streamId || session.debugToneId);
-}
-
-function reportedStreamId(session: ListenerSession): string | undefined {
-	if (session.debugToneId) return DEBUG_TONE_STREAM_LABEL;
-	return session.streamId;
+	return Boolean(session.channelId || session.debugToneId);
 }
 
 export class ListenerSessions {
@@ -56,7 +33,7 @@ export class ListenerSessions {
 	private readonly opusSubscriberCounts = new Map<string, number>();
 
 	constructor(
-		private readonly findAudience: AudienceLookup,
+		private readonly findChannel: ChannelLookup,
 		private readonly onOpusUnheard: (timelineKey: string) => void = () => {},
 	) {}
 
@@ -81,30 +58,24 @@ export class ListenerSessions {
 		return wasSubscribed;
 	}
 
-	attach(ws: WebSocket, audience: ListenerAudience, codec: TimelineAudioCodec) {
+	attach(ws: WebSocket, channel: ListenedChannel, codec: TimelineAudioCodec) {
 		const session = this.sessions.get(ws);
 		if (!session) return;
-		audience.clients.add(ws);
-		if (audience.kind === "channel") session.channelId = audience.id;
-		else session.streamId = audience.id;
+		channel.clients.add(ws);
+		session.channelId = channel.id;
 		session.audioCodec = codec;
-		if (codec === "opus")
-			this.countOpusSubscriber(getTimelineKey(audience.kind, audience.id), 1);
+		if (codec === "opus") this.countOpusSubscriber(channel.id, 1);
 	}
 
 	detach(ws: WebSocket): boolean {
 		const session = this.sessions.get(ws);
-		if (!session) return false;
-		const { channelId, streamId } = session;
-		const timelineKey = subscribedTimelineKey(session);
-		if (timelineKey && session.audioCodec === "opus")
-			this.countOpusSubscriber(timelineKey, -1);
-		if (channelId) this.findAudience("channel", channelId)?.delete(ws);
-		if (streamId) this.findAudience("stream", streamId)?.delete(ws);
+		if (!session?.channelId) return false;
+		const { channelId, audioCodec } = session;
+		if (audioCodec === "opus") this.countOpusSubscriber(channelId, -1);
+		this.findChannel(channelId)?.clients.delete(ws);
 		session.channelId = undefined;
-		session.streamId = undefined;
 		session.audioCodec = undefined;
-		return Boolean(channelId || streamId);
+		return true;
 	}
 
 	receivesOpus(ws: WebSocket): boolean {
@@ -127,7 +98,6 @@ export class ListenerSessions {
 		return Array.from(this.sessions.values(), (session) => ({
 			id: session.id,
 			ip: session.ip,
-			streamId: reportedStreamId(session),
 			channelId: session.channelId,
 			connectedAt: session.connectedAt,
 			lastRttMs: session.lastRttMs,
@@ -135,7 +105,8 @@ export class ListenerSessions {
 		}));
 	}
 
-	private countOpusSubscriber(timelineKey: string, change: 1 | -1) {
+	private countOpusSubscriber(channelId: string, change: 1 | -1) {
+		const timelineKey = getTimelineKey("channel", channelId);
 		const count = (this.opusSubscriberCounts.get(timelineKey) ?? 0) + change;
 		if (count > 0) {
 			this.opusSubscriberCounts.set(timelineKey, count);

@@ -2,34 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ListenView } from "../components/ListenView";
 import { type AudioOutputMode, useAudioPlayer } from "../hooks/useAudioPlayer";
 import { useDiagnosticTones } from "../hooks/useDiagnosticTones";
-import { useWebSocketStream } from "../hooks/useWebSocketStream";
-import {
-	getAudioSubscriptionKey,
-	shouldResetAudioForSubscriptionTransition,
-} from "../lib/audio-subscription";
-import { makeWsUrl } from "../lib/ws";
+import { useListenerConnection } from "../hooks/useListenerConnection";
 
 export default function Listen() {
-	const wsUrl = useMemo(() => makeWsUrl("/api/stream-ws"), []);
-
 	const {
 		animatedThemes,
 		status,
 		statusText,
-		streams,
 		channels,
-		currentStreamId,
+		chosenChannelId,
 		currentChannelId,
 		subscriptionLoss,
 		config,
 		clockEstimate,
-		subscribe,
-		subscribeToChannel,
-		subscribeToDebugTone,
-		unsubscribe,
+		joinChannel,
+		playDebugTone,
+		leave,
 		setOnAudioData,
-		isSubscribeTarget,
-	} = useWebSocketStream({ wsUrl });
+	} = useListenerConnection();
 	const [diagnosticOutputMode, setDiagnosticOutputMode] =
 		useState<AudioOutputMode>("media-stream");
 	// The media Play action goes through the Play button's logic: with no channel
@@ -66,10 +56,9 @@ export default function Listen() {
 		resetAudio,
 		processAudioData,
 		setOnAudioData,
-		subscribeToDebugTone,
-		unsubscribe,
+		playServerDebugTone: playDebugTone,
+		leaveChannel: leave,
 	});
-	const previousAudioSubscriptionKeyRef = useRef<string | null>(null);
 
 	// Connect WebSocket audio data directly to the audio player
 	useEffect(() => {
@@ -80,26 +69,12 @@ export default function Listen() {
 		};
 	}, [setOnAudioData, processAudioData]);
 
-	const activeAudioSubscriptionKey = useMemo(
-		() => getAudioSubscriptionKey(currentChannelId, currentStreamId),
-		[currentChannelId, currentStreamId],
-	);
-
-	// Flush audio pipeline when a new subscription becomes active so the previous
-	// channel's tail doesn't leak into the new channel. Do not reset on
-	// stream_ended/null transitions: the player may still have buffered tail audio
-	// scheduled, especially for diagnostic tones.
+	// Flush the audio pipeline when a new channel becomes active so the previous
+	// channel's tail doesn't leak into it. Do not reset when the channel ends: the
+	// player may still have buffered tail audio scheduled.
 	useEffect(() => {
-		if (
-			shouldResetAudioForSubscriptionTransition(
-				previousAudioSubscriptionKeyRef.current,
-				activeAudioSubscriptionKey,
-			)
-		) {
-			resetAudio();
-		}
-		previousAudioSubscriptionKeyRef.current = activeAudioSubscriptionKey;
-	}, [activeAudioSubscriptionKey, resetAudio]);
+		if (currentChannelId) resetAudio();
+	}, [currentChannelId, resetAudio]);
 
 	useEffect(() => {
 		if (!subscriptionLoss) return;
@@ -115,46 +90,31 @@ export default function Listen() {
 
 	const handleSelectChannel = useCallback(
 		(channelId: string) => {
-			if (!isSubscribeTarget({ channelId })) {
+			if (channelId !== chosenChannelId) {
 				resetAudio();
-				subscribeToChannel(channelId);
+				joinChannel(channelId);
 			}
 			startPlayback();
 		},
-		[isSubscribeTarget, resetAudio, subscribeToChannel, startPlayback],
-	);
-
-	const handleSelectStream = useCallback(
-		(streamId: string) => {
-			if (!isSubscribeTarget({ streamId })) {
-				resetAudio();
-				subscribe(streamId);
-			}
-			startPlayback();
-		},
-		[isSubscribeTarget, resetAudio, subscribe, startPlayback],
+		[chosenChannelId, resetAudio, joinChannel, startPlayback],
 	);
 
 	const handleTogglePlay = useCallback(() => {
-		if (channels.length === 0 && streams.length === 0) return;
+		if (channels.length === 0) return;
 		if (isPlaying) {
 			togglePlay();
 			return;
 		}
-		if (!currentChannelId && !currentStreamId) {
-			if (channels.length > 0) handleSelectChannel(channels[0].id);
-			else handleSelectStream(streams[0].id);
+		if (!chosenChannelId) {
+			handleSelectChannel(channels[0].id);
 			return;
 		}
 		startPlayback();
 	}, [
 		isPlaying,
 		channels,
-		streams,
-		currentChannelId,
-		currentStreamId,
+		chosenChannelId,
 		handleSelectChannel,
-		handleSelectStream,
 		startPlayback,
 		togglePlay,
 	]);
@@ -175,16 +135,13 @@ export default function Listen() {
 			animatedThemes={animatedThemes}
 			status={status}
 			statusText={statusText}
-			streams={streams}
 			channels={channels}
-			currentStreamId={currentStreamId}
 			currentChannelId={currentChannelId}
 			subscriptionLoss={subscriptionLoss}
 			isPlaying={isPlaying}
 			quality={quality}
 			sync={sync}
 			getAnalyser={getAnalyser}
-			onSelectStream={handleSelectStream}
 			onSelectChannel={handleSelectChannel}
 			onTogglePlay={handleTogglePlay}
 			onResync={resyncAudio}

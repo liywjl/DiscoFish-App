@@ -37,9 +37,10 @@ function peak(samples: Float32Array) {
 
 it("a returning Opus listener hears only what's playing now, not what the encoder held since the last one left", async () => {
 	const clients = new Set<WebSocket>();
+	const channel = { id: "c1", clients };
 	const encoders = new TimelineEncoders(() => new TimelineOpusEncoder());
 	const sessions = new ListenerSessions(
-		() => clients,
+		() => channel,
 		(timelineKey) => encoders.release(timelineKey),
 	);
 	const fanout = createTimelineFanout({
@@ -49,13 +50,12 @@ it("a returning Opus listener hears only what's playing now, not what the encode
 		metrics: { audio: { encodeTimes: [] }, recordSentAudio() {} } as never,
 		diagnostics: { record() {} } as never,
 	});
-	const audience = { kind: "channel" as const, id: "c1", clients };
 	const pcmSibling = fakeClient();
 	const opusListener = fakeClient();
 	sessions.open(pcmSibling, undefined);
 	sessions.open(opusListener, undefined);
-	sessions.attach(pcmSibling, audience, "pcm");
-	sessions.attach(opusListener, audience, "opus");
+	sessions.attach(pcmSibling, channel, "pcm");
+	sessions.attach(opusListener, channel, "opus");
 
 	let frame = 0;
 	for (let p = 0; p < 50; p++) {
@@ -69,7 +69,7 @@ it("a returning Opus listener hears only what's playing now, not what the encode
 		frame += 960;
 	}
 	opusListener.sent.length = 0;
-	sessions.attach(opusListener, audience, "opus");
+	sessions.attach(opusListener, channel, "opus");
 	fanout.send("channel", "c1", tonePacket(0, frame), clients);
 
 	const packet = opusListener.sent[0];
@@ -90,9 +90,10 @@ it("a returning Opus listener hears only what's playing now, not what the encode
 
 it("forgets what the encoder held once its only listener leaves", async () => {
 	const clients = new Set<WebSocket>();
+	const channel = { id: "c1", clients };
 	const encoders = new TimelineEncoders(() => new TimelineOpusEncoder());
 	const sessions = new ListenerSessions(
-		() => clients,
+		() => channel,
 		(timelineKey) => encoders.release(timelineKey),
 	);
 	const fanout = createTimelineFanout({
@@ -102,10 +103,9 @@ it("forgets what the encoder held once its only listener leaves", async () => {
 		metrics: { audio: { encodeTimes: [] }, recordSentAudio() {} } as never,
 		diagnostics: { record() {} } as never,
 	});
-	const audience = { kind: "channel" as const, id: "c1", clients };
 	const listener = fakeClient();
 	sessions.open(listener, undefined);
-	sessions.attach(listener, audience, "opus");
+	sessions.attach(listener, channel, "opus");
 	let frame = 0;
 	for (let p = 0; p < 50; p++) {
 		fanout.send("channel", "c1", tonePacket(0.25, frame), clients);
@@ -114,7 +114,7 @@ it("forgets what the encoder held once its only listener leaves", async () => {
 
 	sessions.detach(listener);
 	listener.sent.length = 0;
-	sessions.attach(listener, audience, "opus");
+	sessions.attach(listener, channel, "opus");
 	fanout.send("channel", "c1", tonePacket(0, frame), clients);
 
 	const packet = listener.sent[0];

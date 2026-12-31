@@ -1,6 +1,7 @@
+import type { TimelineKind } from "../../../shared/timeline-protocol";
 import { SAMPLE_RATE } from "./audio-config";
 
-export function getTimelineKey(kind: "stream" | "channel", id: string): string {
+export function getTimelineKey(kind: TimelineKind, id: string): string {
 	return `${kind}:${id}`;
 }
 
@@ -164,7 +165,7 @@ export function claimTimelineFramesAfterPause(
 
 export function resetTimelineCounter(
 	counters: Map<string, TimelineCounter>,
-	kind: "stream" | "channel",
+	kind: TimelineKind,
 	id: string,
 ): void {
 	counters.delete(getTimelineKey(kind, id));

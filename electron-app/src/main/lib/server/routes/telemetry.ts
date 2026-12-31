@@ -6,7 +6,6 @@ import { resolveAppVersion } from "../app-version";
 import type { AudioRouter } from "../audio-router";
 import type { ListenerSessions } from "../listener-sessions";
 import type { PerfMetrics } from "../perf-metrics";
-import { listStreams } from "../serialization";
 import type { ServerState } from "../state-types";
 
 type TelemetryRouteDeps = {
@@ -81,14 +80,9 @@ export function telemetryRoutes({
 	});
 
 	router.get("/perf", (_req, res) => {
-		const streams = listStreams(state.streams);
 		const clients = sessions.describe();
 		const payload: PerfPayload = {
 			...metrics.snapshot(),
-			listeners: {
-				total: streams.reduce((total, stream) => total + stream.clientCount, 0),
-				streams,
-			},
 			users: { count: clients.length, clients },
 			resources: resources(),
 			helperConnected: state.helperConnected,

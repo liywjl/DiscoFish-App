@@ -2,16 +2,21 @@ import { expect, test } from "@playwright/test";
 import {
 	channel,
 	channelOption,
+	channelsMessage,
 	confirmSubscription,
 	openListener,
-	streamsMessage,
 } from "../fixtures/listener-channels";
 
 const red = channel("red", "Red room");
 const green = channel("green", "Green room");
 
-function serverError(code: string) {
-	return JSON.stringify({ type: "server_error", code, message: "From host" });
+function serverError(code: string, channelId: string) {
+	return JSON.stringify({
+		type: "server_error",
+		code,
+		message: "From host",
+		channelId,
+	});
 }
 
 test("stops playback and explains when the host removes the playing channel", async ({
@@ -27,8 +32,8 @@ test("stops playback and explains when the host removes the playing channel", as
 		"Pause",
 	);
 
-	socket().send(serverError("channel_removed"));
-	socket().send(streamsMessage([green]));
+	socket().send(serverError("channel_removed", "red"));
+	socket().send(channelsMessage([green]));
 
 	await expect(page.getByRole("alert")).toContainText(
 		"The host removed this channel.",
@@ -49,8 +54,8 @@ test("stops playback and explains when the host removes the playing channel", as
 test("keeps the listener on the channel list when a channel is unavailable", async ({
 	page,
 }) => {
-	await openListener(page, [red, green], (route) =>
-		route.send(serverError("subscription_unavailable")),
+	await openListener(page, [red, green], (route, channelId) =>
+		route.send(serverError("subscription_unavailable", channelId)),
 	);
 	await channelOption(page, "Green room").click();
 

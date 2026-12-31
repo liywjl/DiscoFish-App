@@ -34,9 +34,7 @@ export const test = base.extend<{ hostFixture: undefined }>({
 				await route.fulfill({ json });
 			});
 			await routeListenerSocket(page, (route) => {
-				route.send(
-					JSON.stringify({ type: "streams", streams: [], channels: [] }),
-				);
+				route.send(JSON.stringify({ type: "channels", channels: [] }));
 			});
 			await use(undefined);
 		},

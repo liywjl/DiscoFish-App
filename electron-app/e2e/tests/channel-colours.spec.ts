@@ -26,7 +26,7 @@ test("listener theme display follows selection outside the display and live them
 		},
 	];
 	const broadcast = () =>
-		socket.send(JSON.stringify({ type: "streams", streams: [], channels }));
+		socket.send(JSON.stringify({ type: "channels", channels }));
 	await routeListenerSocket(page, (route) => {
 		socket = route;
 		route.send(
@@ -40,6 +40,7 @@ test("listener theme display follows selection outside the display and live them
 					JSON.stringify({
 						type: "subscribed",
 						channelId: request.channelId,
+						channelName: request.channelId,
 						codec: "pcm",
 					}),
 				);

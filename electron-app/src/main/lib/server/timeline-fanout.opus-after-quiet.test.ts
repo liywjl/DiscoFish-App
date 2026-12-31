@@ -51,7 +51,8 @@ function amplitudeAt(samples: Float32Array, hz: number, frames: number) {
 
 function listenOnOpus() {
 	const clients = new Set<WebSocket>();
-	const sessions = new ListenerSessions(() => clients);
+	const channel = { id: "c2", clients };
+	const sessions = new ListenerSessions(() => channel);
 	const fanout = createTimelineFanout({
 		frameCounters: new Map(),
 		encoders: new TimelineEncoders(() => new TimelineOpusEncoder()),
@@ -62,7 +63,7 @@ function listenOnOpus() {
 	const join = () => {
 		const client = fakeClient();
 		sessions.open(client, undefined);
-		sessions.attach(client, { kind: "channel", id: "c2", clients }, "opus");
+		sessions.attach(client, channel, "opus");
 		return client;
 	};
 	const listener = join();
