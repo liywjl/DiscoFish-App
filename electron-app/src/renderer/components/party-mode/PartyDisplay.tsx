@@ -50,7 +50,7 @@ export function PartyDisplay({
 						title="Exit"
 						className="channel-party-icon"
 					>
-						<MaterialIcon name="close" className="text-2xl" />
+						<MaterialIcon name="close" />
 					</button>
 					{tools}
 				</div>

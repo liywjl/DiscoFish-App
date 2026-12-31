@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import { OpusStreamDecoder } from "../../../renderer/lib/opus-stream-decoder";
+import { createWasmOpusDecoder } from "../../../renderer/lib/wasm-opus-decoder";
 import { decodeTimelineAudioPacket } from "../../../shared/timeline-protocol";
 import { ListenerSessions } from "./listener-sessions";
 import { TimelineOpusEncoder } from "./opus-encoder";
@@ -83,6 +84,7 @@ function listenOnOpus() {
 async function decodeAll(packets: Buffer[]) {
 	const decoded: Float32Array[] = [];
 	const decoder = new OpusStreamDecoder({
+		createDecoder: createWasmOpusDecoder,
 		onDecoded: (pcm) => decoded.push(pcm),
 		onError: (error) => {
 			throw error;

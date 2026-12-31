@@ -94,10 +94,7 @@ export default function Simple() {
 						className="flex items-center gap-1.5 rounded-full border border-outline-variant/20 bg-surface-container-high/70 px-3 py-1.5"
 						data-testid="listeners-pill"
 					>
-						<MaterialIcon
-							name="headphones"
-							className="text-sm text-secondary"
-						/>
+						<MaterialIcon name="headphones" className="text-secondary" />
 						<span className="text-xs font-medium text-on-surface tabular-nums">
 							{channel.listeners}
 						</span>
@@ -121,7 +118,7 @@ export default function Simple() {
 						className="nav-pill"
 						data-testid="advanced-button"
 					>
-						<MaterialIcon name="tune" className="text-base" />
+						<MaterialIcon name="tune" />
 						Advanced
 					</button>
 				</div>

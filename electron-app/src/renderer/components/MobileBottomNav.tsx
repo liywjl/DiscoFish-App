@@ -1,3 +1,4 @@
+import type { MaterialIconName } from "../lib/material-icons";
 import { MaterialIcon } from "./MaterialIcon";
 
 export interface MobileBottomNavProps {
@@ -17,7 +18,7 @@ export function MobileBottomNav({
 }: MobileBottomNavProps) {
 	function navItem(
 		key: "dashboard" | "channels" | "settings",
-		icon: string,
+		icon: MaterialIconName,
 		label: string,
 		onClick: () => void,
 	) {
@@ -49,7 +50,7 @@ export function MobileBottomNav({
 					className="w-14 h-14 bg-primary rounded-full shadow-lg flex items-center justify-center text-on-primary active:scale-95 transition-transform"
 					aria-label="Broadcast live"
 				>
-					<MaterialIcon name="sensors" className="text-3xl" />
+					<MaterialIcon name="sensors" />
 				</button>
 			</div>
 			{navItem("settings", "settings", "SETTINGS", onSettings)}

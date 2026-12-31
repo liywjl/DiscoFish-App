@@ -27,7 +27,7 @@ export function RemoveInputBadge({
 				onRemove();
 			}}
 		>
-			<MaterialIcon name="close" className="!text-[0.625rem] !leading-none" />
+			<MaterialIcon name="close" className="text-[0.625rem]" />
 		</button>
 	);
 }

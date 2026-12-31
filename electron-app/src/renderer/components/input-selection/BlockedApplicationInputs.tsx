@@ -7,7 +7,7 @@ export function BlockedApplicationInputs({
 }) {
 	return (
 		<div className="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
-			<MaterialIcon name="lock" className="text-3xl text-on-surface-variant" />
+			<MaterialIcon name="lock" className="text-on-surface-variant" />
 			<p className="text-sm text-on-surface">
 				Allow recording access to select application audio.
 			</p>

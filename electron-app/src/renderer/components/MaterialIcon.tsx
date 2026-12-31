@@ -1,13 +1,19 @@
+import { type MaterialIconName, materialIcons } from "../lib/material-icons";
+
 export function MaterialIcon({
 	name,
 	className = "",
 }: {
-	name: string;
+	name: MaterialIconName;
 	className?: string;
 }) {
 	return (
-		<span className={`material-symbols-outlined ${className}`} aria-hidden>
-			{name}
-		</span>
+		<svg
+			className={`material-icon ${className}`}
+			viewBox="0 -960 960 960"
+			aria-hidden="true"
+		>
+			<path d={materialIcons[name]} />
+		</svg>
 	);
 }

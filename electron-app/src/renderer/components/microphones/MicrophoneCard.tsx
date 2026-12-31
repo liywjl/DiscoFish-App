@@ -43,10 +43,7 @@ export function MicrophoneCard({
 				data-testid="microphone-option"
 			>
 				<span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-container-high">
-					<MaterialIcon
-						name="mic"
-						className="text-lg text-on-surface-variant"
-					/>
+					<MaterialIcon name="mic" className="text-on-surface-variant" />
 				</span>
 				<span className="w-full truncate text-xs font-medium text-on-surface">
 					{option.name}
@@ -58,7 +55,7 @@ export function MicrophoneCard({
 			{option.selected && (
 				<>
 					<span className="pointer-events-none absolute right-2 top-2 text-primary">
-						<MaterialIcon name="check_circle" className="text-sm" />
+						<MaterialIcon name="check_circle" />
 					</span>
 					<button
 						type="button"
@@ -66,7 +63,7 @@ export function MicrophoneCard({
 						onClick={() => onFocus(option.id)}
 						className="absolute bottom-1 right-1 rounded-md p-2 text-primary hover:bg-primary/10"
 					>
-						<MaterialIcon name="tune" className="text-sm" />
+						<MaterialIcon name="tune" />
 					</button>
 				</>
 			)}

@@ -27,7 +27,7 @@ export function ShareActions({
 				onClick={onShowDisplay}
 				data-testid="share-qr-display"
 			>
-				<MaterialIcon name="tv" className="text-sm" />
+				<MaterialIcon name="tv" />
 				QR display
 			</button>
 		</div>

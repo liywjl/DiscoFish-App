@@ -38,7 +38,7 @@ export function TopBar({
 					title="How it works"
 					data-testid="how-it-works-button"
 				>
-					<MaterialIcon name="info" className="text-xl" />
+					<MaterialIcon name="info" />
 				</button>
 				<button
 					type="button"
@@ -48,7 +48,7 @@ export function TopBar({
 					title="Settings"
 					data-testid="user-settings-button"
 				>
-					<MaterialIcon name="settings" className="text-xl" />
+					<MaterialIcon name="settings" />
 				</button>
 				<button
 					type="button"
@@ -57,7 +57,7 @@ export function TopBar({
 					data-testid="simple-button"
 					title="Switch to simple view"
 				>
-					<MaterialIcon name="bolt" className="text-base" />
+					<MaterialIcon name="bolt" />
 					Simple
 				</button>
 			</div>

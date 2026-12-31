@@ -15,7 +15,7 @@ export function CaptureError({ message, onRefreshDevices }: CaptureErrorProps) {
 				onClick={onRefreshDevices}
 				className="mt-2 flex items-center gap-1 text-primary"
 			>
-				<MaterialIcon name="refresh" className="text-sm" />
+				<MaterialIcon name="refresh" />
 				Refresh devices
 			</button>
 		</div>

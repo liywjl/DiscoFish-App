@@ -41,9 +41,6 @@ importers:
       '@fontsource-variable/space-grotesk':
         specifier: ^5.2.10
         version: 5.3.0
-      '@fontsource/material-symbols-outlined':
-        specifier: ^5.2.42
-        version: 5.3.2
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.1
         version: 1.32.1(zod@4.4.3)
@@ -1453,9 +1450,6 @@ packages:
 
   '@fontsource-variable/space-grotesk@5.3.0':
     resolution: {integrity: sha512-2IxmvfB08i9vnGB3Ym/AXvhRE+8XOjWMXIyDum03c+tPwH0FUoMNQfGpU8NXPxjbws0Vvss3AH0Zqt4oJBBAdw==}
-
-  '@fontsource/material-symbols-outlined@5.3.2':
-    resolution: {integrity: sha512-yHGq5aOBpvNntjlQVMWmZibX1FwnCdRrHesW3T+N/TEVUHFb5CAj8FhJtQI9BeXikIS2etiOpXf1qvuqyny+vQ==}
 
   '@gar/promisify@1.1.3':
     resolution: {integrity: sha512-k2Ty1JcVojjJFwrg/ThKi2ujJ7XNLYaFGNB/bWT9wGR+oSMJHMa5w+CUq6p/pVrKeNNgA7pCqEcjSnHVoqJQFw==}
@@ -8413,8 +8407,6 @@ snapshots:
   '@floating-ui/utils@0.2.12': {}
 
   '@fontsource-variable/space-grotesk@5.3.0': {}
-
-  '@fontsource/material-symbols-outlined@5.3.2': {}
 
   '@gar/promisify@1.1.3': {}
 

@@ -39,10 +39,7 @@ export function PairingControls({
 					className={`flex min-w-0 items-center gap-1 ${hasListeners ? "text-secondary" : "text-on-surface-variant/60"}`}
 					data-testid="listen-peer-count"
 				>
-					<MaterialIcon
-						name={hasListeners ? "graphic_eq" : "person_off"}
-						className="text-xs"
-					/>
+					<MaterialIcon name={hasListeners ? "graphic_eq" : "person_off"} />
 					<span className="truncate text-[10px] font-semibold">
 						{listeningLabel(connectedPeers)}
 					</span>

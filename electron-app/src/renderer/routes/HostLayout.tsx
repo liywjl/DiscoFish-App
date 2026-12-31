@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { HealthStatusProvider } from "../components/HealthStatusProvider";
 import { PermissionsProvider } from "../components/PermissionsProvider";
@@ -16,11 +15,7 @@ export function HostLayout() {
 					<HealthStatusProvider>
 						<div className="flex h-dvh flex-col bg-surface">
 							<div className="min-h-0 flex-1">
-								<Suspense
-									fallback={<div className="p-6 text-on-surface">Loading…</div>}
-								>
-									<Outlet />
-								</Suspense>
+								<Outlet />
 							</div>
 						</div>
 						<RecordingSetupModal />

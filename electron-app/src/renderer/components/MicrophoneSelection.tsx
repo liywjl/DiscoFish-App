@@ -113,7 +113,7 @@ export function MicrophoneSelection({
 						onClick={refresh}
 						aria-label="Refresh microphones"
 					>
-						<MaterialIcon name="refresh" className="text-sm" />
+						<MaterialIcon name="refresh" />
 					</button>
 				</div>
 				{!list && !listError && (

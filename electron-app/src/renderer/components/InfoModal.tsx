@@ -38,7 +38,6 @@ export function InfoModal({
 					onClose,
 					className:
 						"text-on-surface-variant hover:text-on-surface p-2 rounded-lg",
-					iconClassName: "text-xl",
 					testId: "close-info-modal-button",
 				}}
 			>

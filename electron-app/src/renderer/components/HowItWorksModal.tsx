@@ -39,7 +39,7 @@ const STEPS = [
 		text: "text-accent-green",
 		bg: "bg-accent-green/10",
 	},
-];
+] as const;
 
 const HOW_IT_WORKS_PANEL =
 	"open:flex min-h-0 max-h-[min(88vh,640px)] w-[min(800px,92vw)] max-w-none flex-col overflow-hidden rounded-xl border border-outline-variant/15 bg-surface-low shadow-lg max-sm:max-h-[90vh] backdrop:bg-black/60";
@@ -58,7 +58,6 @@ export function HowItWorksModal({ onClose }: HowItWorksModalProps) {
 					onClose,
 					className:
 						"rounded-lg p-2 text-on-surface-variant hover:text-on-surface",
-					iconClassName: "text-xl",
 					testId: "close-how-it-works-button",
 				}}
 			>
@@ -83,7 +82,7 @@ export function HowItWorksModal({ onClose }: HowItWorksModalProps) {
 								<div
 									className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${step.bg} ${step.text}`}
 								>
-									<MaterialIcon name={step.icon} className="text-xl" />
+									<MaterialIcon name={step.icon} />
 								</div>
 								<span
 									className={`text-[10px] font-bold uppercase tracking-widest ${step.text}`}

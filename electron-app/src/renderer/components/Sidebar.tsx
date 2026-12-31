@@ -27,8 +27,7 @@ export function Sidebar() {
 						rel="noreferrer"
 						className="flex items-center gap-1 text-secondary text-[11px] font-semibold hover:underline"
 					>
-						Buy me a coffee{" "}
-						<MaterialIcon name="arrow_forward" className="text-[12px]" />
+						Buy me a coffee <MaterialIcon name="arrow_forward" />
 					</a>
 				</section>
 			</div>

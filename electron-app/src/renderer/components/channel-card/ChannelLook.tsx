@@ -29,7 +29,7 @@ export function ChannelLook({ channel, onSelectTheme }: ChannelLookProps) {
 				aria-label={`${kind} for ${channel.name}: ${name}`}
 				onClick={() => setIsPicking(true)}
 			>
-				<MaterialIcon name="palette" className="text-xl" />
+				<MaterialIcon name="palette" />
 			</button>
 			{isPicking && (
 				<Picker

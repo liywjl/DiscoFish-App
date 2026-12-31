@@ -1,4 +1,3 @@
-import { OpusDecoder } from "opus-decoder";
 import {
 	OPUS_QUIET_SPELL_MS,
 	unpackOpusFrames,
@@ -67,18 +66,8 @@ export interface OpusStreamDecoderOptions {
 	 * threw). The caller should fall back to a pcm subscription.
 	 */
 	onError: (error: unknown) => void;
-	/** Test hook: substitute the WASM decoder. */
-	createDecoder?: () => OpusFrameDecoder;
+	createDecoder: () => OpusFrameDecoder;
 	maxQueuedPackets?: number;
-}
-
-// Without WebAssembly (iOS Lockdown Mode, a browser running sites without its
-// JIT) opus-decoder never becomes ready and never says why, so the listener
-// would wait in silence instead of falling back to PCM.
-function createWasmDecoder(): OpusFrameDecoder {
-	if (typeof WebAssembly === "undefined")
-		throw new Error("WebAssembly is unavailable");
-	return new OpusDecoder() as unknown as OpusFrameDecoder;
 }
 
 /**
@@ -107,7 +96,7 @@ export class OpusStreamDecoder {
 			options.maxQueuedPackets ?? DEFAULT_MAX_QUEUED_PACKETS;
 		this.onDecoded = options.onDecoded;
 		this.onError = options.onError;
-		this.createDecoder = options.createDecoder ?? createWasmDecoder;
+		this.createDecoder = options.createDecoder;
 		this.startDecoder();
 	}
 

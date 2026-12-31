@@ -39,7 +39,7 @@ type MainThreadTransportOptions = Pick<
 >;
 
 export function createMainThreadTransport(
-	options: MainThreadTransportOptions = {},
+	options: MainThreadTransportOptions,
 ): StreamTransport {
 	return {
 		connect: (url, onEvent) =>

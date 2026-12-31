@@ -33,7 +33,7 @@ export function UpdateButton({ className = "" }: { className?: string }) {
 				title={`Download DiscoFish ${update.latestVersion} — opens in your browser`}
 				className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-on-surface-variant transition-colors hover:bg-white/5 hover:text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary disabled:opacity-60"
 			>
-				<MaterialIcon name="download" className="text-base" />
+				<MaterialIcon name="download" />
 				{opening ? "Opening download…" : "Update available"}
 			</button>
 			{error && (

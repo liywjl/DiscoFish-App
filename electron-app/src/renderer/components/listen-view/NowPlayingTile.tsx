@@ -30,7 +30,7 @@ export function NowPlayingTile({ colour, theme }: NowPlayingTileProps) {
 			className={`${TILE} bg-surface-highest text-on-surface-variant`}
 			aria-hidden="true"
 		>
-			<MaterialIcon name="graphic_eq" className="text-2xl" />
+			<MaterialIcon name="graphic_eq" />
 		</span>
 	);
 }

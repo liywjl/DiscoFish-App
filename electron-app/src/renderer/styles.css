@@ -36,29 +36,16 @@ body[data-accent="green"] {
 	--color-accent-dim: 111 239 90;
 }
 
-.material-symbols-outlined {
-	font-family: "Material Symbols Outlined";
-	font-weight: normal;
-	font-style: normal;
-	font-size: 24px;
-	line-height: 1;
-	letter-spacing: normal;
-	text-transform: none;
-	display: inline-block;
-	white-space: nowrap;
-	word-wrap: normal;
-	direction: ltr;
-	font-feature-settings: "liga";
-	-webkit-font-feature-settings: "liga";
-	-webkit-font-smoothing: antialiased;
-	font-variation-settings:
-		"FILL" 0,
-		"wght" 400,
-		"GRAD" 0,
-		"opsz" 24;
-}
-
 @layer components {
+	.material-icon {
+		display: inline-block;
+		flex-shrink: 0;
+		width: 1em;
+		height: 1em;
+		font-size: 24px;
+		fill: currentColor;
+	}
+
 	.btn-primary {
 		@apply rounded-md px-4 py-2 text-sm font-semibold text-on-primary bg-primary border-0 outline-none;
 		transition:
@@ -327,7 +314,8 @@ body[data-accent="green"] {
 	.step-details {
 		margin-top: 6px;
 	}
-	.step-details .text-sm {
+	.step-details .text-sm,
+	.step-details .material-icon {
 		font-size: 11px;
 	}
 	.step-card:last-child .step-details {

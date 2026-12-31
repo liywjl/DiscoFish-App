@@ -40,6 +40,7 @@ function connect() {
 	connection = createListenerConnection(URL, () =>
 		createMainThreadTransport({
 			createSocket: (url) => new FakeStreamSocket(url),
+			createDecoder: createReadyOpusDecoder,
 		}),
 	);
 	connection.open();
