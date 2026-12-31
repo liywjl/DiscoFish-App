@@ -17,13 +17,6 @@ const COMMAND_QUEUE: usize = 32;
 #[derive(Deserialize)]
 #[serde(tag = "command", rename_all = "kebab-case")]
 enum Command {
-    Shutdown,
-    #[serde(untagged)]
-    Bridge(BridgeCommand),
-}
-#[derive(Deserialize)]
-#[serde(tag = "command", rename_all = "kebab-case")]
-enum BridgeCommand {
     Host {
         port: u16,
         #[serde(flatten)]
@@ -52,34 +45,33 @@ struct State {
     next_client: usize,
 }
 impl State {
-    async fn command(&mut self, command: BridgeCommand) -> Result<Value> {
+    async fn command(&mut self, command: Command) -> Result<Value> {
         match command {
-            BridgeCommand::Host { port, options } => {
+            Command::Host { port, options } => {
                 ensure!(self.host.is_none(), "Host already running");
-                let bridge = Host::start(port, options).await?;
-                let ticket = bridge.ticket()?;
-                let endpoint_id = bridge.endpoint_id();
-                self.host = Some(bridge);
+                let host = Host::start(port, options).await?;
+                let ticket = host.ticket()?;
+                let endpoint_id = host.endpoint_id();
+                self.host = Some(host);
                 Ok(json!({"ticket": ticket, "endpointId": endpoint_id}))
             }
-            BridgeCommand::Client { ticket, options } => {
-                let bridge = Client::connect(&ticket, options).await?;
-                let port = bridge.port;
+            Command::Client { ticket, options } => {
+                let client = Client::connect(&ticket, options).await?;
+                let port = client.port;
                 let id = self.next_client;
                 self.next_client += 1;
-                self.clients.insert(id, bridge);
+                self.clients.insert(id, client);
                 Ok(json!({"client": id, "port": port}))
             }
-            BridgeCommand::CloseClient { client } => {
-                if let Some(bridge) = self.clients.remove(&client) {
-                    bridge.close().await;
+            Command::CloseClient { client } => {
+                if let Some(client) = self.clients.remove(&client) {
+                    client.close().await;
                 }
                 Ok(json!({}))
             }
-            BridgeCommand::Stats => {
+            Command::Stats => {
                 let stats = self.host.as_ref().map(Host::stats).unwrap_or_default();
                 let mut response = serde_json::to_value(stats)?;
-                response["clients"] = json!(self.clients.len());
                 if let Some(host) = &self.host {
                     response["ticket"] = json!(host.ticket()?);
                 }
@@ -89,11 +81,11 @@ impl State {
     }
     async fn close(self) {
         let mut closing = JoinSet::new();
-        for (_, bridge) in self.clients {
-            closing.spawn(bridge.close());
+        for (_, client) in self.clients {
+            closing.spawn(client.close());
         }
-        if let Some(bridge) = self.host {
-            closing.spawn(bridge.close());
+        if let Some(host) = self.host {
+            closing.spawn(host.close());
         }
         while closing.join_next().await.is_some() {}
     }
@@ -142,10 +134,7 @@ async fn run() -> Result<()> {
                 break;
             }
         };
-        let Command::Bridge(command) = request.command else {
-            break;
-        };
-        let response = match state.command(command).await {
+        let response = match state.command(request.command).await {
             Ok(result) => json!({"id": request.id, "result": result}),
             Err(error) => json!({"id": request.id, "error": error.to_string()}),
         };
@@ -165,22 +154,18 @@ mod tests {
     }
 
     #[test]
-    fn separates_shutdown_from_bridge_commands() {
-        assert!(matches!(
-            parse(r#"{"id":1,"command":"shutdown"}"#),
-            Command::Shutdown
-        ));
+    fn parses_each_command() {
         assert!(matches!(
             parse(r#"{"id":2,"command":"stats"}"#),
-            Command::Bridge(BridgeCommand::Stats)
+            Command::Stats
         ));
         assert!(matches!(
             parse(r#"{"id":3,"command":"close-client","client":4}"#),
-            Command::Bridge(BridgeCommand::CloseClient { client: 4 })
+            Command::CloseClient { client: 4 }
         ));
         assert!(matches!(
             parse(r#"{"id":4,"command":"host","port":3456}"#),
-            Command::Bridge(BridgeCommand::Host { port: 3456, .. })
+            Command::Host { port: 3456, .. }
         ));
         assert!(serde_json::from_str::<Request>(r#"{"id":5,"command":"unknown"}"#).is_err());
     }

@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { SourceTextModule, SyntheticModule } from "node:vm";
-import * as workletMessages from "../lib/worklet-messages.mjs";
+import * as workletMessages from "./messages.mjs";
 
 const { RPC_ERROR, RPC_READY } = workletMessages;
 
-const source = readFileSync(new URL("./backend.mjs", import.meta.url), "utf8");
+const source = readFileSync(new URL("./worklet.mjs", import.meta.url), "utf8");
 
-async function runBackend(loadNet) {
+async function runWorklet(loadNet) {
 	const messages = [];
 	const module = new SourceTextModule(source, {
 		importModuleDynamically: async (specifier) => {
@@ -53,7 +53,7 @@ async function runBackend(loadNet) {
 }
 
 test("missing native addon reports an error instead of escaping the worklet entry", async () => {
-	const messages = await runBackend(() => {
+	const messages = await runWorklet(() => {
 		throw new Error("ADDON_NOT_FOUND: bare-tcp");
 	});
 	assert.deepEqual(messages, [
@@ -62,7 +62,7 @@ test("missing native addon reports an error instead of escaping the worklet entr
 });
 
 test("ready notification does not create an unanswered RPC request", async () => {
-	const messages = await runBackend(() => ({}));
+	const messages = await runWorklet(() => ({}));
 	assert.deepEqual(messages, [
 		{ command: RPC_READY, data: JSON.stringify({ port: 12345 }) },
 	]);

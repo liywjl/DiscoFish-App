@@ -5,7 +5,7 @@ import { once } from "node:events";
 import http from "node:http";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import { IrohBridge } from "./adapter.mjs";
+import { IrohDevProcess } from "./adapter.mjs";
 
 const TICKET_PREFIX = "discofish-iroh-v2:";
 const QUIC_V1_INITIAL_SALT = Buffer.from(
@@ -216,7 +216,7 @@ async function captureInitial() {
 		},
 		joinSecret: crypto.randomBytes(32).toString("base64url"),
 	});
-	const dialer = new IrohBridge();
+	const dialer = new IrohDevProcess();
 	const first = once(recorder, "message");
 	dialer.client(stranger).catch(() => {});
 	const [initial] = await first;
@@ -241,7 +241,7 @@ async function hostBehindIroh(t) {
 	page.listen(0, "127.0.0.1");
 	await once(page, "listening");
 	t.after(() => new Promise((resolve) => page.close(resolve)));
-	const host = new IrohBridge();
+	const host = new IrohDevProcess();
 	t.after(() => host.close());
 	const { ticket } = await host.request("host", {
 		port: page.address().port,
@@ -273,7 +273,7 @@ async function flood(t, ticket, { from, answerRetries }) {
 }
 
 async function joinAsTicketHolder(t, ticket) {
-	const listener = new IrohBridge();
+	const listener = new IrohDevProcess();
 	t.after(() => listener.close());
 	const client = await listener.client(ticket);
 	return getThrough(client.port);

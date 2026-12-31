@@ -3,7 +3,6 @@ import b4a from "b4a";
 import RPC from "bare-rpc";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Worklet } from "react-native-bare-kit";
-import bundle from "../app/app.bundle.mjs";
 import { mobileDiagnostics } from "../lib/diagnostics";
 import {
 	parseDiagnostic,
@@ -11,7 +10,8 @@ import {
 	RPC_DIAGNOSTIC,
 	RPC_ERROR,
 	RPC_READY,
-} from "../lib/worklet-messages.mjs";
+} from "../worklet/messages.mjs";
+import bundle from "../worklet/worklet.bundle.mjs";
 
 type Connection =
 	| { name: "idle" }
@@ -45,30 +45,24 @@ export function useBridgeWorklet(showError: (message: string | null) => void) {
 
 	const isWorkletRunning = useCallback(() => workletRef.current !== null, []);
 
-	// A pairing link routes through /pair, which remounts the index screen. An
-	// untracked bridge would keep its DHT node and tunnels running in the background.
-	useEffect(
-		() => () => {
-			try {
-				workletRef.current?.terminate();
-			} catch {
-				// The worklet may already have stopped.
-			}
-			workletRef.current = null;
-		},
-		[],
-	);
-
-	const disconnect = useCallback(() => {
-		mobileDiagnostics.record("mobile.disconnected");
+	const terminateWorklet = useCallback(() => {
 		try {
 			workletRef.current?.terminate();
 		} catch {
 			// The worklet may already have stopped.
 		}
 		workletRef.current = null;
-		setConnection({ name: "idle" });
 	}, []);
+
+	// A pairing link routes through /pair, which remounts the index screen. An
+	// untracked bridge would keep its DHT node and tunnels running in the background.
+	useEffect(() => terminateWorklet, [terminateWorklet]);
+
+	const disconnect = useCallback(() => {
+		mobileDiagnostics.record("mobile.disconnected");
+		terminateWorklet();
+		setConnection({ name: "idle" });
+	}, [terminateWorklet]);
 
 	const failConnection = useCallback(
 		(message: string) => {
@@ -91,7 +85,7 @@ export function useBridgeWorklet(showError: (message: string | null) => void) {
 		[failConnection],
 	);
 
-	const listenTo = useCallback(
+	const subscribeToWorklet = useCallback(
 		(worklet: Worklet, pairingCode: string) => {
 			// bare-rpc's stream typings don't cover the compatible worklet IPC duplex.
 			new RPC(worklet.IPC as unknown as RpcStream, (request) => {
@@ -132,9 +126,9 @@ export function useBridgeWorklet(showError: (message: string | null) => void) {
 				failConnection(START_FAILED_MESSAGE);
 				return;
 			}
-			listenTo(worklet, pairingCode);
+			subscribeToWorklet(worklet, pairingCode);
 		},
-		[failConnection, listenTo, showError],
+		[failConnection, subscribeToWorklet, showError],
 	);
 
 	return {

@@ -11,7 +11,7 @@ function irohExecutable() {
 	return executable;
 }
 
-export class IrohBridge extends IrohProcess {
+export class IrohDevProcess extends IrohProcess {
 	constructor() {
 		super(irohExecutable());
 	}

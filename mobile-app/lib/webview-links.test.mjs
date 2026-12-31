@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isExternalLinkClick, isExternalLinkUrl } from "./external-link.ts";
+import { isExternalLinkClick, isExternalLinkUrl } from "./webview-links.ts";
 
 test("allows https links to the DiscoFish site and its subdomains", () => {
 	for (const url of [

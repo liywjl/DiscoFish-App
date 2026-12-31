@@ -6,7 +6,7 @@ import {
 	encodeReady,
 	parseDiagnostic,
 	parseReady,
-} from "./worklet-messages.mjs";
+} from "./messages.mjs";
 
 test("ready messages round-trip the bridge port", () => {
 	assert.deepEqual(parseReady(encodeReady(54321)), { port: 54321 });

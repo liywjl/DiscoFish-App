@@ -5,9 +5,9 @@ import { ScannerScreen } from "../components/scanner/ScannerScreen";
 import { SupportReportButton } from "../components/support/SupportReportButton";
 import { useAppStateDiagnostics } from "../hooks/useAppStateDiagnostics";
 import { useBridgeWorklet } from "../hooks/useBridgeWorklet";
+import { useListenerReport } from "../hooks/useListenerReport";
 import { usePairingDeepLink } from "../hooks/usePairingDeepLink";
 import { useQrScanner } from "../hooks/useQrScanner";
-import { useListenerReport } from "../lib/listener-report";
 
 export default function App() {
 	const { webview, receive, collect } = useListenerReport();

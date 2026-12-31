@@ -9,7 +9,7 @@ import {
 	RPC_DIAGNOSTIC,
 	RPC_ERROR,
 	RPC_READY,
-} from "../lib/worklet-messages.mjs";
+} from "./messages.mjs";
 
 const rpc = new RPC(BareKit.IPC, () => {
 	// No UI → worklet commands yet; teardown happens via worklet termination.

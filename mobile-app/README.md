@@ -13,7 +13,7 @@ license and notice are in [`third-party/bare-expo`](third-party/bare-expo).
 
 ```
 React Native UI (app/index.tsx)
-  └─ Bare worklet (backend/backend.mjs, runs hyperdht natively on the phone)
+  └─ Bare worklet (worklet/worklet.mjs, runs hyperdht natively on the phone)
        └─ TCP bridge on 127.0.0.1:<port>  ⇄  encrypted DHT tunnel  ⇄  host's DiscoFish
   └─ WebView → http://127.0.0.1:<port>/
 ```
@@ -31,12 +31,12 @@ follows the host's live listener count. Artwork is capped at 10, 20 or 30 creatu
 according to available space; the displayed listener count is not capped.
 The artwork and setting ship with the host; no mobile rebuild is needed.
 
-- `backend/bridge.mjs` — runtime-agnostic bridge core (`net` is injected:
+- `worklet/bridge.mjs` — runtime-agnostic bridge core (`net` is injected:
   `bare-tcp` on the phone, `node:net` in tests). Mirrors the desktop joiner in
   `electron-app/src/main/remote-access/p2p.ts`.
-- `backend/backend.mjs` — Bare worklet entry; reports the bridge port back to
+- `worklet/worklet.mjs` — Bare worklet entry; reports the bridge port back to
   the UI over `bare-rpc`.
-- `lib/worklet-messages.mjs` — worklet → UI command ids with their encoders and
+- `worklet/messages.mjs` — worklet → UI command ids with their encoders and
   validating parsers, shared by the worklet and the UI.
 - `app/index.tsx` — picks the pairing form, QR scanner or listening WebView
   screen (`components/`) from the connection state kept by `hooks/`.
@@ -44,7 +44,7 @@ The artwork and setting ship with the host; no mobile rebuild is needed.
   resolves to; forwards the code to `index`. Without it expo-router renders
   "Unmatched Route" and the link silently fails.
 
-The worklet is bundled by `bare-pack` into `app/app.bundle.mjs` (gitignored);
+The worklet is bundled by `bare-pack` into `worklet/worklet.bundle.mjs` (gitignored);
 the `preios`/`preandroid`/`prestart` scripts regenerate it automatically.
 
 `postinstall` generates native addons before CocoaPods runs. EAS's iOS
@@ -130,7 +130,7 @@ The bridge core runs under plain Node:
 ```sh
 node --input-type=module -e "
 import net from 'node:net'
-import { startBridge } from './backend/bridge.mjs'
+import { startBridge } from './worklet/bridge.mjs'
 const b = await startBridge('<pairing code>', { net })
 console.log('listener at http://127.0.0.1:' + b.port + '/')
 "

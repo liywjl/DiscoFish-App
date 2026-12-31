@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { createDiagnostics, type DiagnosticName } from "./diagnostics.ts";
+import { createDiagnostics, type DiagnosticName } from "./diagnostic-events.ts";
 
 it("exports only known events with finite numeric or boolean measurements", () => {
 	const diagnostics = createDiagnostics();

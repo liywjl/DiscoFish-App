@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { createDiagnostics } from "./diagnostics.ts";
+import { createDiagnostics } from "./diagnostic-events.ts";
 import {
 	createSupportReport,
 	parseSupportReport,

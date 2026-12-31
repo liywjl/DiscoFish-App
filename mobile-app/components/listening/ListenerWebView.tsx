@@ -1,7 +1,10 @@
 import { Linking, Platform } from "react-native";
 import { WebView } from "react-native-webview";
-import { isExternalLinkClick } from "../../lib/external-link";
-import { bridgeOrigin, isBridgeUrl } from "../../lib/webview-origin";
+import {
+	bridgeOrigin,
+	isBridgeUrl,
+	isExternalLinkClick,
+} from "../../lib/webview-links";
 import { styles } from "./styles";
 import type { ListenerWebViewProps } from "./types";
 

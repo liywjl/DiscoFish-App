@@ -1,73 +1,12 @@
+import {
+	type DiagnosticEvent,
+	type DiagnosticName,
+	type DiagnosticSnapshot,
+	EVENT_FIELDS,
+} from "./diagnostic-events.ts";
+
 export const SUPPORT_ISSUE_URL =
 	"https://github.com/liywjl/DiscoFish-App/issues/new?template=bug_report.yml";
-export const EVENT_FIELDS = {
-	"bridge.ready": ["connections"],
-	"bridge.connected": ["connections"],
-	"bridge.disconnected": ["connections"],
-	"bridge.closed": ["connections"],
-	"bridge.error": ["connections"],
-	"bridge.refused": ["connections"],
-	"mobile.connecting": [],
-	"mobile.disconnected": [],
-	"mobile.error": [],
-	"mobile.camera-denied": [],
-	"mobile.active": [],
-	"mobile.background": [],
-	"mobile.inactive": [],
-	"host.ready": [],
-	"host.stopping": [],
-	"helper.requested": [],
-	"helper.connected": [],
-	"helper.disconnected": [],
-	"helper.failure": [],
-	"helper.restarting": ["attempt", "delayMs"],
-	"capture.started": ["streams"],
-	"capture.stopped": ["streams"],
-	"host.error": [],
-	"listener.connected": ["clients"],
-	"listener.disconnected": ["clients"],
-	"transport.connecting": [],
-	"transport.connected": [],
-	"transport.closed": ["code"],
-	"transport.error": [],
-	"transport.subscribed": ["opus"],
-	"codec.fallback": [],
-	"codec.main-thread": [],
-	"audio.invalid": [],
-	"audio.backpressure": ["queuedBytes", "disconnect"],
-	"audio.sample": [
-		"packets",
-		"underruns",
-		"queuedSeconds",
-		"driftMs",
-		"jitterMs",
-		"timelineMisses",
-	],
-	"playback.idle": [],
-	"playback.connecting": [],
-	"playback.buffering": [],
-	"playback.playing": [],
-	"playback.recovering": [],
-	"playback.paused": [],
-	"playback.error": [],
-	"output.play-failed": ["reason"],
-	"output.context-state": ["state"],
-	"output.started": [],
-	"renderer.error": [],
-	"renderer.rejection": [],
-	"renderer.exited": [],
-	"p2p.enabled": [],
-	"p2p.disabled": [],
-} as const;
-
-export type DiagnosticName = keyof typeof EVENT_FIELDS;
-export type DiagnosticEvent = {
-	sequence: number;
-	elapsedMs: number;
-	name: DiagnosticName;
-	values: Record<string, number | boolean>;
-};
-
 export const SUPPORT_REPORT_LIMIT = 256 * 1024;
 export const SUPPORT_SYMPTOMS = [
 	"no-audio",
@@ -78,15 +17,6 @@ export const SUPPORT_SYMPTOMS = [
 	"other",
 ] as const;
 export type SupportSymptom = (typeof SUPPORT_SYMPTOMS)[number];
-export type DiagnosticSnapshot = {
-	schemaVersion: number;
-	capacity: number;
-	elapsedMs: number;
-	evicted: number;
-	suppressed: number;
-	counts: Partial<Record<DiagnosticName, number>>;
-	events: DiagnosticEvent[];
-};
 export type SupportEnvironment = {
 	appVersion: string;
 	platform: string;
