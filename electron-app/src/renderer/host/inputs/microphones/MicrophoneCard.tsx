@@ -1,11 +1,6 @@
 import { MaterialIcon } from "../../../ui/MaterialIcon";
-import {
-	FOCUSED_SOURCE,
-	SELECTED_SOURCE,
-	SOURCE_CARD,
-	UNSELECTED_SOURCE,
-} from "../apps/source-card-classes";
 import type { MicrophoneOption } from "../microphone-options";
+import { SourceCard } from "../SourceCard";
 
 interface MicrophoneCardProps {
 	option: MicrophoneOption;
@@ -29,8 +24,19 @@ export function MicrophoneCard({
 }: MicrophoneCardProps) {
 	const unavailable = !option.device && !option.selected;
 	return (
-		<div
-			className={`${SOURCE_CARD} ${option.selected ? SELECTED_SOURCE : UNSELECTED_SOURCE} ${focused ? FOCUSED_SOURCE : ""}`}
+		<SourceCard
+			selected={Boolean(option.selected)}
+			focused={focused}
+			settingsButton={
+				<button
+					type="button"
+					aria-label={`Audio settings for ${option.name}`}
+					onClick={() => onFocus(option.id)}
+					className="absolute bottom-1 right-1 rounded-md p-2 text-primary hover:bg-primary/10"
+				>
+					<MaterialIcon name="tune" />
+				</button>
+			}
 		>
 			<button
 				type="button"
@@ -52,21 +58,6 @@ export function MicrophoneCard({
 					{description}
 				</span>
 			</button>
-			{option.selected && (
-				<>
-					<span className="pointer-events-none absolute right-2 top-2 text-primary">
-						<MaterialIcon name="check_circle" />
-					</span>
-					<button
-						type="button"
-						aria-label={`Audio settings for ${option.name}`}
-						onClick={() => onFocus(option.id)}
-						className="absolute bottom-1 right-1 rounded-md p-2 text-primary hover:bg-primary/10"
-					>
-						<MaterialIcon name="tune" />
-					</button>
-				</>
-			)}
-		</div>
+		</SourceCard>
 	);
 }

@@ -20,7 +20,7 @@ export function useAvailableApps({
 	reportError,
 }: AvailableAppsOptions) {
 	const [availableApps, setAvailableApps] = useState<CapturableApp[]>([]);
-	const [isLoadingInputs, setIsLoadingInputs] = useState(true);
+	const [isLoadingApps, setIsLoadingApps] = useState(true);
 	const waitStartedAt = useRef(Date.now());
 	const settled = useRef(false);
 
@@ -36,7 +36,7 @@ export function useAvailableApps({
 				Date.now() - waitStartedAt.current > HELPER_MAX_WAIT_MS;
 			if (!reading.helperReady && !waitedTooLong) return;
 			settled.current = true;
-			setIsLoadingInputs(false);
+			setIsLoadingApps(false);
 		},
 		{
 			enabled: !blocked,
@@ -54,13 +54,13 @@ export function useAvailableApps({
 		settled.current = false;
 		if (permissionSession === null) {
 			setAvailableApps([]);
-			setIsLoadingInputs(false);
+			setIsLoadingApps(false);
 			return;
 		}
 		waitStartedAt.current = Date.now();
-		setIsLoadingInputs(true);
+		setIsLoadingApps(true);
 		if (wasSettled) refreshApps();
 	}, [permissionSession, refreshApps]);
 
-	return { availableApps, isLoadingInputs, refreshApps };
+	return { availableApps, isLoadingApps, refreshApps };
 }

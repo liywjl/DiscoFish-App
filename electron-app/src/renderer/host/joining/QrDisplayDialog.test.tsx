@@ -3,8 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostFetch } from "../../server-api/host-api";
 import { Sidebar } from "../layout/Sidebar";
-import { ListenTabs } from "./ListenTabs";
+import { HostInfoProvider } from "./HostInfoProvider";
+import { JoinTabs } from "./JoinTabs";
 import { QrDisplayDialog } from "./QrDisplayDialog";
+import { useP2PHost } from "./useP2PHost";
 
 vi.mock("../../server-api/host-api", () => ({ hostFetch: vi.fn() }));
 vi.mock("./IrohPanel", () => ({ IrohPanel: () => null }));
@@ -56,9 +58,28 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+function Dialog({ onClose }: { onClose: () => void }) {
+	const pairing = useP2PHost(false);
+	return (
+		<QrDisplayDialog
+			initialMode="browser"
+			pairing={pairing}
+			onClose={onClose}
+		/>
+	);
+}
+
+function renderDialog(onClose: () => void = () => {}) {
+	return render(
+		<HostInfoProvider>
+			<Dialog onClose={onClose} />
+		</HostInfoProvider>,
+	);
+}
+
 describe("QR display sharing", () => {
 	it("keeps the Simple connection controls unchanged and opts in through the Advanced sidebar", async () => {
-		const view = render(<ListenTabs tabs={["browser", "app"]} />);
+		const view = render(<JoinTabs />);
 		await screen.findByRole("button", { name: "Copy listener link" });
 		expect(
 			screen.queryByRole("button", { name: /QR display/ }),
@@ -73,7 +94,7 @@ describe("QR display sharing", () => {
 	});
 
 	it("copies only the selected joining methods and exposes the same URL for opening", async () => {
-		render(<QrDisplayDialog initialMode="browser" onClose={vi.fn()} />);
+		renderDialog();
 		const copy = screen.getByRole("button", { name: "Copy display link" });
 		await waitFor(() => expect(copy).toBeEnabled());
 		fireEvent.click(copy);
@@ -97,7 +118,7 @@ describe("QR display sharing", () => {
 
 	it("requires explicit activation before sharing an app QR when pairing is off", async () => {
 		enabled = false;
-		render(<QrDisplayDialog initialMode="browser" onClose={vi.fn()} />);
+		renderDialog();
 		await waitFor(() =>
 			expect(screen.getByRole("button", { name: "Both" })).toBeEnabled(),
 		);
@@ -137,7 +158,7 @@ describe("QR display sharing", () => {
 				),
 		);
 		writeText.mockRejectedValueOnce(new Error("denied"));
-		render(<QrDisplayDialog initialMode="browser" onClose={vi.fn()} />);
+		renderDialog();
 		await waitFor(() =>
 			expect(
 				screen.getByRole("button", { name: "Copy display link" }),
@@ -157,9 +178,7 @@ describe("QR display sharing", () => {
 		document.body.append(trigger);
 		trigger.focus();
 		const close = vi.fn();
-		const view = render(
-			<QrDisplayDialog initialMode="browser" onClose={close} />,
-		);
+		const view = renderDialog(close);
 		await screen.findByRole("alert");
 		expect(
 			screen.getByRole("button", { name: "Copy display link" }),

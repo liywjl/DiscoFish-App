@@ -20,18 +20,15 @@ import { ChannelsProvider } from "./channels-context";
 import {
 	type ChannelsState,
 	useChannelActions,
-	useChannelsContext,
 	useChannelsState,
 } from "./use-channels-context";
-import { CHANNEL_POLL_MS } from "./useChannels";
 
 vi.mock("../../server-api/host-api", () => ({ hostFetch: vi.fn() }));
 const request = vi.mocked(hostFetch);
 type SavedChannel = {
 	id: string;
 	name: string;
-	color?: string;
-	theme?: string | null;
+	theme: string;
 	inputDetails: ChannelInput[];
 	listenerCount: number;
 };
@@ -46,27 +43,31 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 		<ChannelsProvider>{children}</ChannelsProvider>
 	</StrictMode>
 );
+function useChannelsHarness() {
+	return { ...useChannelsState(), ...useChannelActions() };
+}
 const posts = () =>
 	request.mock.calls.filter(
 		([url, init]) => url === "/api/host/channels" && init?.method === "POST",
 	);
 
 function applySavedCommand(body: FakeHostRequest) {
-	const current = new Map(
+	const channels = new Map(
 		saved.map((channel) => [
 			channel.id,
 			{
 				...channel,
-				inputs: channel.inputDetails.map((input) => input.name),
-				streamIds: channel.inputDetails.map((input) => input.streamId),
+				inputs: channel.inputDetails,
 				clients: new Set(),
-			} as ChannelState,
+			} as unknown as ChannelState,
 		]),
 	);
-	saved = applyChannelCommand(current, body).map((channel) => ({
-		...channel,
-		color: getChannelTheme(channel.theme)?.ink ?? channel.color,
-		inputDetails: channel.inputDetails ?? [],
+	applyChannelCommand(channels, body);
+	saved = Array.from(channels.values(), ({ id, name, theme, inputs }) => ({
+		id,
+		name,
+		theme,
+		inputDetails: inputs,
 		listenerCount: 0,
 	}));
 }
@@ -150,31 +151,30 @@ beforeEach(() => {
 
 describe("channel selection and restoration", () => {
 	it("adds and restores more than six channels", async () => {
-		const host = renderHook(useChannelsContext, { wrapper });
+		const host = renderHook(useChannelsHarness, { wrapper });
 		await waitFor(() => expect(saved).toHaveLength(1));
 		await act(() => {
 			for (let index = 0; index < 12; index++) host.result.current.addChannel();
 		});
 		await waitFor(() => expect(saved).toHaveLength(13));
 		host.unmount();
-		const restored = renderHook(useChannelsContext, { wrapper });
+		const restored = renderHook(useChannelsHarness, { wrapper });
 		await waitFor(() =>
 			expect(restored.result.current.channels).toHaveLength(13),
 		);
 	});
 
 	it("starts with an available theme and keeps it after restoration", async () => {
-		const first = renderHook(useChannelsContext, { wrapper });
+		const first = renderHook(useChannelsHarness, { wrapper });
 		await waitFor(() => expect(saved).toHaveLength(1));
 		const theme = getChannelTheme(saved[0].theme);
 		expect(theme).toBeDefined();
-		expect(saved[0].color).toBe(theme?.ink);
 		await act(() => first.result.current.addChannel());
 		await waitFor(() => expect(saved).toHaveLength(2));
 		expect(saved[1].theme).not.toBe(theme?.id);
 		const selected = saved.map((channel) => channel.theme);
 		first.unmount();
-		const restored = renderHook(useChannelsContext, { wrapper });
+		const restored = renderHook(useChannelsHarness, { wrapper });
 		await waitFor(() =>
 			expect(restored.result.current.channels).toHaveLength(2),
 		);
@@ -184,10 +184,8 @@ describe("channel selection and restoration", () => {
 	});
 
 	it("restores a theme without renaming or restarting inputs", async () => {
-		const first = renderHook(useChannelsContext, { wrapper });
-		await waitFor(() =>
-			expect(first.result.current.isLoadingInputs).toBe(false),
-		);
+		const first = renderHook(useChannelsHarness, { wrapper });
+		await waitFor(() => expect(first.result.current.isLoadingApps).toBe(false));
 		const id = first.result.current.channels[0].id;
 		await act(() => first.result.current.addInput(id, "app_22"));
 		await act(() => {
@@ -197,15 +195,14 @@ describe("channel selection and restoration", () => {
 		await waitFor(() =>
 			expect(saved[0]).toMatchObject({
 				theme: "jelly",
-				color: getChannelTheme("jelly")?.ink,
 				name: "My late night mix",
 			}),
 		);
 		first.unmount();
 		request.mockClear();
-		const restored = renderHook(useChannelsContext, { wrapper });
+		const restored = renderHook(useChannelsHarness, { wrapper });
 		await waitFor(() =>
-			expect(restored.result.current.isLoadingInputs).toBe(false),
+			expect(restored.result.current.isLoadingApps).toBe(false),
 		);
 		expect(restored.result.current.channels[0]).toMatchObject({
 			theme: "jelly",
@@ -216,44 +213,9 @@ describe("channel selection and restoration", () => {
 			request.mock.calls.some(([url]) => url === "/api/host/start-capture"),
 		).toBe(false);
 	});
-	it("migrates saved plain colours to available themes without changing channel identity", async () => {
-		saved = [
-			{
-				id: "blue",
-				name: "Blue room",
-				color: "#3b82f6",
-				inputDetails: [],
-				listenerCount: 0,
-			},
-		];
-		const { result } = renderHook(useChannelsContext, { wrapper });
-		await waitFor(() => expect(result.current.isLoadingInputs).toBe(false));
-		expect(result.current.channels[0]).toMatchObject({
-			id: "blue",
-			name: "Blue room",
-		});
-		expect(getChannelTheme(result.current.channels[0].theme)).toBeDefined();
-		await act(() => result.current.addChannel());
-		expect(getChannelTheme(result.current.channels[1].theme)?.ink).toBe(
-			result.current.channels[1].color,
-		);
-		saved[0] = { ...saved[0], theme: null, color: "#22c55e" };
-		// The context only reads the saved channels once a poll comes round.
-		await waitFor(
-			() => expect(result.current.channels[0].color).toBe("#22c55e"),
-			{ timeout: 3 * CHANNEL_POLL_MS },
-		);
-		await act(() =>
-			result.current.removeChannel(result.current.channels[1].id),
-		);
-		await act(() => result.current.addChannel());
-		expect(result.current.channels[0].color).toBe("#22c55e");
-		expect(getChannelTheme(result.current.channels[1].theme)).toBeDefined();
-		await waitFor(() => expect(saved).toHaveLength(2));
-	});
 	it("adds independent microphone inputs, retains them on refresh, and leaves failed captures out", async () => {
-		const { result, unmount } = renderHook(useChannelsContext, { wrapper });
-		await waitFor(() => expect(result.current.isLoadingInputs).toBe(false));
+		const { result, unmount } = renderHook(useChannelsHarness, { wrapper });
+		await waitFor(() => expect(result.current.isLoadingApps).toBe(false));
 		const channelId = result.current.channels[0].id;
 		await act(() => result.current.addInput(channelId, "app_11"));
 		await act(() =>
@@ -285,7 +247,7 @@ describe("channel selection and restoration", () => {
 		expect(result.current.channels[0].inputs).toHaveLength(3);
 		await waitFor(() => expect(saved[0].inputDetails).toHaveLength(3));
 		unmount();
-		const restored = renderHook(useChannelsContext, { wrapper });
+		const restored = renderHook(useChannelsHarness, { wrapper });
 		await waitFor(() =>
 			expect(restored.result.current.channels[0]?.inputs).toHaveLength(3),
 		);
@@ -304,8 +266,8 @@ describe("channel selection and restoration", () => {
 		).toEqual(["app_11", "microphone:two:2"]);
 	});
 	it("selects and removes duplicate labels by source identity", async () => {
-		const { result } = renderHook(useChannelsContext, { wrapper });
-		await waitFor(() => expect(result.current.isLoadingInputs).toBe(false));
+		const { result } = renderHook(useChannelsHarness, { wrapper });
+		await waitFor(() => expect(result.current.isLoadingApps).toBe(false));
 		const channelId = result.current.channels[0].id;
 		await act(() => result.current.addInput(channelId, "app_22"));
 		expect(result.current.channels[0].inputs[0].pid).toBe(202);
@@ -330,10 +292,8 @@ describe("channel selection and restoration", () => {
 	});
 
 	it("restores channel names and exact inputs after a page remount without restarting capture", async () => {
-		const first = renderHook(useChannelsContext, { wrapper });
-		await waitFor(() =>
-			expect(first.result.current.isLoadingInputs).toBe(false),
-		);
+		const first = renderHook(useChannelsHarness, { wrapper });
+		await waitFor(() => expect(first.result.current.isLoadingApps).toBe(false));
 		const id = first.result.current.channels[0].id;
 		await act(() => first.result.current.addInput(id, "app_22"));
 		await act(() => {
@@ -346,10 +306,8 @@ describe("channel selection and restoration", () => {
 		});
 		first.unmount();
 		request.mockClear();
-		const next = renderHook(useChannelsContext, { wrapper });
-		await waitFor(() =>
-			expect(next.result.current.isLoadingInputs).toBe(false),
-		);
+		const next = renderHook(useChannelsHarness, { wrapper });
+		await waitFor(() => expect(next.result.current.isLoadingApps).toBe(false));
 		expect(next.result.current.channels).toHaveLength(2);
 		expect(next.result.current.channels[0]).toMatchObject({
 			id,
@@ -380,7 +338,7 @@ describe("channel selection and restoration", () => {
 				? pending
 				: Promise.resolve(Response.json({ apps: [] })),
 		);
-		const view = renderHook(useChannelsContext, { wrapper });
+		const view = renderHook(useChannelsHarness, { wrapper });
 		expect(posts()).toHaveLength(0);
 
 		await act(async () => finish(Response.json({}, { status: 503 })));
@@ -393,8 +351,8 @@ describe("channel selection and restoration", () => {
 });
 
 it("replaces a source with a device pair and removes it through the original tile", async () => {
-	const { result } = renderHook(useChannelsContext, { wrapper });
-	await waitFor(() => expect(result.current.isLoadingInputs).toBe(false));
+	const { result } = renderHook(useChannelsHarness, { wrapper });
+	await waitFor(() => expect(result.current.isLoadingApps).toBe(false));
 	const id = result.current.channels[0].id;
 	await act(() => result.current.addInput(id, "app_22"));
 	await act(() =>
@@ -426,13 +384,12 @@ it("replaces a source with a device pair and removes it through the original til
 });
 
 it("observes agent changes without posting a stale channel list", async () => {
-	const view = renderHook(useChannelsContext, { wrapper });
-	await waitFor(() => expect(view.result.current.isLoadingInputs).toBe(false));
+	const view = renderHook(useChannelsHarness, { wrapper });
+	await waitFor(() => expect(view.result.current.isLoadingApps).toBe(false));
 	saved.push({
 		id: "agent",
 		name: "Agent channel",
-		color: "#22c55e",
-		theme: null,
+		theme: "surf",
 		inputDetails: [],
 		listenerCount: 0,
 	});
@@ -451,8 +408,8 @@ it("observes agent changes without posting a stale channel list", async () => {
 });
 
 it("ignores an older poll that finishes after a user edit", async () => {
-	const view = renderHook(useChannelsContext, { wrapper });
-	await waitFor(() => expect(view.result.current.isLoadingInputs).toBe(false));
+	const view = renderHook(useChannelsHarness, { wrapper });
+	await waitFor(() => expect(view.result.current.isLoadingApps).toBe(false));
 	const original = request.getMockImplementation();
 	if (!original) throw new Error("Channel requests are not mocked");
 	let finish: ((response: Response) => void) | undefined;
@@ -495,7 +452,7 @@ it("re-renders state consumers only when polled channels change, and never actio
 			<StateConsumer />
 		</ChannelsProvider>,
 	);
-	await waitFor(() => expect(latest?.isLoadingInputs).toBe(false));
+	await waitFor(() => expect(latest?.isLoadingApps).toBe(false));
 	const settled = { ...renders };
 	await act(() => new Promise((resolve) => setTimeout(resolve, 1100)));
 	expect(renders).toEqual(settled);

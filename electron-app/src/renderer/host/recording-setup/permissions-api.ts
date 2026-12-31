@@ -26,17 +26,6 @@ export function unavailableStatus(error?: string): CapturePermissionStatus {
 	return { supported: true, recording: "unavailable", error };
 }
 
-export function sameStatus(
-	a: CapturePermissionStatus,
-	b: CapturePermissionStatus,
-) {
-	return (
-		a.supported === b.supported &&
-		a.recording === b.recording &&
-		a.error === b.error
-	);
-}
-
 export async function fetchPermissionStatus({
 	request,
 }: {

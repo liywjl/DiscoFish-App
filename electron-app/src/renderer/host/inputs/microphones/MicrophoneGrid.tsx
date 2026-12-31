@@ -1,10 +1,10 @@
+import { MaterialIcon } from "../../../ui/MaterialIcon";
 import {
 	describeMicrophone,
 	type MicrophoneActivity,
 	type MicrophoneOption,
 } from "../microphone-options";
 import { MicrophoneCard } from "./MicrophoneCard";
-import { NoMicrophones } from "./NoMicrophones";
 
 interface MicrophoneGridProps {
 	options: MicrophoneOption[];
@@ -21,7 +21,14 @@ export function MicrophoneGrid({
 	onToggle,
 	onFocus,
 }: MicrophoneGridProps) {
-	if (options.length === 0) return <NoMicrophones />;
+	if (options.length === 0)
+		return (
+			<div className="flex min-h-48 flex-col items-center justify-center text-center text-on-surface-variant">
+				<MaterialIcon name="mic_off" className="mb-3" />
+				<p>No microphones detected</p>
+				<p className="mt-2 text-sm">Connect a microphone or audio interface.</p>
+			</div>
+		);
 	return (
 		<>
 			<div

@@ -6,7 +6,8 @@ import { DisplayLinkActions } from "./DisplayLinkActions";
 import { PairingStatus } from "./PairingStatus";
 import { QrModeSelector } from "./QrModeSelector";
 import { needsAppPairing, resolveDisplayUrl } from "./qr-display-links";
-import { useJoiningDetails } from "./useJoiningDetails";
+import { useDisplayJoining } from "./useDisplayJoining";
+import type { P2PHost } from "./useP2PHost";
 
 const MODE_HELP: Record<QrDisplayMode, string> = {
 	browser: "A browser QR code for guests on the same Wi-Fi. No install needed.",
@@ -19,23 +20,24 @@ const QR_DISPLAY_PANEL =
 
 export function QrDisplayDialog({
 	initialMode,
+	pairing,
 	onClose,
 }: {
 	initialMode: QrDisplayMode;
+	pairing: P2PHost;
 	onClose: () => void;
 }) {
 	const [mode, setMode] = useState(initialMode);
 	const closeButton = useRef<HTMLButtonElement>(null);
-	const joining = useJoiningDetails();
-	const pairingCode = joining.p2p?.host?.enabled
-		? joining.p2p.host.pairingCode
-		: null;
+	const { browserUrl, loading, error, retry } = useDisplayJoining(pairing);
+	const { status } = pairing;
+	const pairingCode = status?.host?.enabled ? status.host.pairingCode : null;
 	const needsPairing = Boolean(
-		needsAppPairing(mode) && joining.p2p?.supported && !pairingCode,
+		needsAppPairing(mode) && status?.supported && !pairingCode,
 	);
-	const ready = !joining.loading && !joining.error;
-	const displayUrl = ready
-		? resolveDisplayUrl({ mode, browserUrl: joining.browserUrl, pairingCode })
+	const isReady = !loading && !error;
+	const displayUrl = isReady
+		? resolveDisplayUrl({ mode, browserUrl, pairingCode })
 		: "";
 
 	return (
@@ -63,37 +65,33 @@ export function QrDisplayDialog({
 			</p>
 			<QrModeSelector
 				mode={mode}
-				loading={joining.loading}
-				appSupported={Boolean(joining.p2p?.supported)}
+				loading={loading}
+				appSupported={Boolean(status?.supported)}
 				onChange={setMode}
 			/>
 			<p className="mt-3 min-h-8 text-xs text-on-surface-variant">
 				{MODE_HELP[mode]}
 			</p>
-			{joining.loading && (
+			{loading && (
 				<p role="status" className="mt-2 text-xs">
 					Loading joining details…
 				</p>
 			)}
 			<PairingStatus
-				p2p={joining.p2p}
+				p2p={status}
 				needsPairing={needsPairing}
-				enabling={joining.enabling}
-				onEnable={() => void joining.enablePairing()}
+				enabling={pairing.busy}
+				onEnable={() => void pairing.toggleHost(true)}
 			/>
-			{joining.error && (
+			{error && (
 				<div className="mt-2 text-xs text-rose-300" role="alert">
-					{joining.error}{" "}
-					<button
-						type="button"
-						className="underline"
-						onClick={() => joining.retry()}
-					>
+					{error}{" "}
+					<button type="button" className="underline" onClick={retry}>
 						Retry
 					</button>
 				</div>
 			)}
-			<DisplayLinkActions displayUrl={displayUrl} disabled={joining.enabling} />
+			<DisplayLinkActions displayUrl={displayUrl} disabled={pairing.busy} />
 			<p className="mt-3 text-[11px] text-on-surface-variant">
 				Keep DiscoFish running. Update shared displays if your network address
 				or pairing code changes.

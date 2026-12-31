@@ -1,6 +1,7 @@
 import { useQrDataUrl } from "../../ui/useQrDataUrl";
-import { ListenPanel } from "./ListenPanel";
+import { JoinPanel } from "./JoinPanel";
 import { QrFrame } from "./QrFrame";
+import { buildBrowserUrl } from "./qr-display-links";
 import { ShareActions } from "./ShareActions";
 import { useHostInfo } from "./useHostInfo";
 
@@ -10,13 +11,12 @@ export function BrowserPanel({
 	onShowDisplay?: () => void;
 }) {
 	const { info } = useHostInfo();
-	const uiPort = import.meta.env.DEV ? info?.devUiPort : info?.prodUiPort;
-	const listenerUrl = info ? `http://${info.ip}:${uiPort}/` : "";
+	const listenerUrl = info ? buildBrowserUrl(info, import.meta.env.DEV) : "";
 
 	const browserQr = useQrDataUrl(listenerUrl);
 
 	return (
-		<ListenPanel
+		<JoinPanel
 			testId="listen-path-browser"
 			intro={
 				<p className="text-[10px] leading-snug text-on-surface-variant/80 text-center">

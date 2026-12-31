@@ -1,7 +1,9 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { hostFetch } from "../../server-api/host-api";
+import { HostInfoProvider } from "./HostInfoProvider";
 import { QrDisplayDialog } from "./QrDisplayDialog";
+import { useP2PHost } from "./useP2PHost";
 
 vi.mock("../../server-api/host-api", () => ({ hostFetch: vi.fn() }));
 vi.mock("qrcode", () => ({
@@ -16,12 +18,31 @@ function displayHref() {
 		.getAttribute("href");
 }
 
+function Dialog({ onClose }: { onClose: () => void }) {
+	const pairing = useP2PHost(false);
+	return (
+		<QrDisplayDialog
+			initialMode="browser"
+			pairing={pairing}
+			onClose={onClose}
+		/>
+	);
+}
+
+function renderDialog() {
+	return render(
+		<HostInfoProvider>
+			<Dialog onClose={() => {}} />
+		</HostInfoProvider>,
+	);
+}
+
 function jsonResponse(body: unknown) {
 	return new Response(JSON.stringify(body), { status: 200 });
 }
 
 async function openDialogAtOldAddress() {
-	render(<QrDisplayDialog initialMode="browser" onClose={() => {}} />);
+	renderDialog();
 	await waitFor(() => expect(displayHref()).toContain("10.78.0.10"));
 }
 

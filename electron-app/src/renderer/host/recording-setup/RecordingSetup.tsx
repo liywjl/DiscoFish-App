@@ -1,7 +1,7 @@
 import { useDelayedBusy } from "../requests/useDelayedBusy";
 import { usePermissions } from "./permissions-context";
 import { RecordingAccessPanel } from "./RecordingAccessPanel";
-import { needsRecordingSetup } from "./recording-setup";
+import { needsRecordingSetup } from "./recording-action";
 
 export function RecordingSetup() {
 	const permissions = usePermissions();

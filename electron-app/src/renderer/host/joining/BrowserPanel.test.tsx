@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hostFetch } from "../../server-api/host-api";
 import { BrowserPanel } from "./BrowserPanel";
+import { HostInfoProvider } from "./HostInfoProvider";
 
 vi.mock("../../server-api/host-api", () => ({ hostFetch: vi.fn() }));
 vi.mock("qrcode", () => ({
@@ -30,7 +31,11 @@ beforeEach(() => {
 
 describe("BrowserPanel", () => {
 	it("follows the host onto a new network", async () => {
-		render(<BrowserPanel />);
+		render(
+			<HostInfoProvider>
+				<BrowserPanel />
+			</HostInfoProvider>,
+		);
 		await waitFor(() => expect(shownLink()).toBe("http://localhost:3456/"));
 
 		hostAddress = "192.168.1.20";

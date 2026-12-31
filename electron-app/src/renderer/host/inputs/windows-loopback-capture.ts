@@ -1,8 +1,9 @@
+import { appStreamId } from "../../../shared/channel-input";
 import type { CapturableApp } from "../../../shared/recorder-messages";
 
 const SYSTEM_AUDIO_ID = 1;
 const SYSTEM_AUDIO_NAME = "System Audio";
-const SYSTEM_AUDIO_STREAM_ID = `app_${SYSTEM_AUDIO_ID}`;
+const SYSTEM_AUDIO_STREAM_ID = appStreamId({ id: SYSTEM_AUDIO_ID });
 export const SYSTEM_AUDIO_SOURCE: CapturableApp = {
 	id: SYSTEM_AUDIO_ID,
 	title: "Everything playing on this computer",

@@ -37,9 +37,8 @@ const HOSTING_STEPS = [
 ] as const;
 
 export function ChannelList() {
-	const { channels, availableInputOptions, isLoadingInputs } =
-		useChannelsState();
-	const { addChannel: onAddChannel } = useChannelActions();
+	const { channels } = useChannelsState();
+	const { addChannel } = useChannelActions();
 	const levels = useChannelAudioLevels();
 
 	return (
@@ -86,7 +85,7 @@ export function ChannelList() {
 					<button
 						type="button"
 						className={ADD_CHANNEL_BUTTON}
-						onClick={onAddChannel}
+						onClick={addChannel}
 						data-testid="add-channel-button"
 						data-tooltip-id="channel-list-tooltip"
 						data-tooltip-content="Create a new channel"
@@ -103,7 +102,7 @@ export function ChannelList() {
 					{channels.length === 0 ? (
 						<button
 							type="button"
-							onClick={onAddChannel}
+							onClick={addChannel}
 							className={EMPTY_CHANNELS_BUTTON}
 							data-testid="empty-channels-message"
 						>
@@ -116,18 +115,12 @@ export function ChannelList() {
 					) : (
 						<>
 							{channels.map((ch) => (
-								<ChannelCard
-									key={ch.id}
-									channel={ch}
-									availableInputs={availableInputOptions}
-									isLoadingInputs={isLoadingInputs}
-									levels={levels}
-								/>
+								<ChannelCard key={ch.id} channel={ch} levels={levels} />
 							))}
 
 							<button
 								type="button"
-								onClick={onAddChannel}
+								onClick={addChannel}
 								className={NEXT_CHANNEL_BUTTON}
 							>
 								<div className="flex h-8 w-16 shrink-0 items-center justify-center">

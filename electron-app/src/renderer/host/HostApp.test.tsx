@@ -23,6 +23,9 @@ vi.mock("./recording-setup/PermissionsProvider", () => ({
 vi.mock("./channels/channels-context", () => ({
 	ChannelsProvider: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock("./joining/HostInfoProvider", () => ({
+	HostInfoProvider: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("./inputs/WindowsAudioCapture", () => ({
 	WindowsAudioCapture: () => null,
 }));

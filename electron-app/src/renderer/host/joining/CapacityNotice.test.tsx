@@ -18,6 +18,7 @@ const channels = (count: number): Channel[] =>
 	Array.from({ length: count }, (_, index) => ({
 		id: String(index),
 		name: "Music",
+		theme: "disco",
 		inputs: [{ streamId: "shared", name: "Shared", pid: 1 }],
 		listeners: 0,
 	}));

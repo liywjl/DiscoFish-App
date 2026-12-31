@@ -1,5 +1,5 @@
 import { MaterialIcon } from "../../ui/MaterialIcon";
-import { ListenTabs } from "../joining/ListenTabs";
+import { JoinTabs } from "../joining/JoinTabs";
 import { UpdateButton } from "../settings/UpdateButton";
 
 export function Sidebar() {
@@ -9,7 +9,7 @@ export function Sidebar() {
 				<h3 className="text-secondary text-[10px] font-bold uppercase tracking-widest mb-2.5">
 					Listen on your phone
 				</h3>
-				<ListenTabs tabs={["browser", "app"]} showQrDisplay />
+				<JoinTabs showQrDisplay />
 			</section>
 
 			<div className="mt-auto pt-4">

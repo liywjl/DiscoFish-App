@@ -28,8 +28,8 @@ const channel = (id: string): Channel => ({
 it("renders one shared tooltip for every channel card", () => {
 	const state: ChannelsState = {
 		channels: [channel("a"), channel("b"), channel("c")],
-		availableInputOptions: [],
-		isLoadingInputs: false,
+		appOptions: [],
+		isLoadingApps: false,
 	};
 	const actions = new Proxy({}, { get: () => vi.fn() }) as ChannelActions;
 	render(

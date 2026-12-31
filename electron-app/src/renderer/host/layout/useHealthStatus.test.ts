@@ -3,7 +3,8 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hostFetch } from "../../server-api/host-api";
 import { basePerfPayload } from "../../testing/perf-payload";
-import { assessHealth, useHealthMonitor } from "./useHealthStatus";
+import { assessHealth } from "./health-assessment";
+import { useHealthMonitor } from "./useHealthStatus";
 
 describe("assessHealth", () => {
 	it("accepts performance payloads with backpressure counters", () => {

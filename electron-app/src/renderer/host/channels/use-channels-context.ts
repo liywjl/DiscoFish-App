@@ -1,12 +1,12 @@
 import { createContext, useContext } from "react";
 import type { AudioInputDevice } from "../../../shared/recorder-messages";
-import type { Channel, InputOption } from "./channel-types";
+import type { AppOption, Channel } from "./channel-types";
 
 export interface ChannelsState {
 	channels: Channel[];
 	listenerCount?: number;
-	availableInputOptions: InputOption[];
-	isLoadingInputs: boolean;
+	appOptions: AppOption[];
+	isLoadingApps: boolean;
 }
 
 export interface ChannelActions {
@@ -17,7 +17,7 @@ export interface ChannelActions {
 	) => Promise<void>;
 	setInputDevice: (
 		channelId: string,
-		sourceId: string,
+		appId: string,
 		device: AudioInputDevice | null,
 		firstChannel: number,
 	) => Promise<void>;
@@ -26,8 +26,8 @@ export interface ChannelActions {
 	removeChannel: (id: string) => Promise<void>;
 	renameChannel: (id: string, name: string) => void;
 	setChannelTheme: (id: string, themeId: string) => void;
-	addInput: (channelId: string, sourceId: string) => Promise<void>;
-	refreshInputs: () => void;
+	addInput: (channelId: string, appId: string) => Promise<void>;
+	refreshApps: () => void;
 	removeInput: (channelId: string, sourceId: string) => Promise<void>;
 }
 
@@ -45,8 +45,4 @@ export function useChannelsState() {
 
 export function useChannelActions() {
 	return required(useContext(ChannelActionsContext), "useChannelActions");
-}
-
-export function useChannelsContext(): ChannelsState & ChannelActions {
-	return { ...useChannelsState(), ...useChannelActions() };
 }
