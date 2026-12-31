@@ -2,7 +2,7 @@ import type {
 	AudioQualityMetrics,
 	AudioSyncMetrics,
 } from "../hooks/useAudioPlayer";
-import type { Status } from "../hooks/useWebSocketStream";
+import type { ConnectionStatus } from "../lib/listener-connection";
 
 export type NoticeTone = "buffering" | "unstable" | "attention";
 
@@ -11,7 +11,7 @@ export interface PlaybackNoticeContent {
 	message: string;
 }
 
-const CONNECTION_DOT_STYLES: Record<Status, string> = {
+const CONNECTION_DOT_STYLES: Record<ConnectionStatus, string> = {
 	connecting: "bg-amber-400",
 	connected: "bg-emerald-400",
 	playing: "bg-emerald-400",
@@ -26,7 +26,7 @@ const SYNC_DOT_STYLES: Record<AudioSyncMetrics["health"], string> = {
 };
 
 interface ListenState {
-	status: Status;
+	status: ConnectionStatus;
 	statusText: string;
 	isPlaying: boolean;
 	sync: AudioSyncMetrics;

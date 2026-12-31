@@ -52,7 +52,7 @@ export type DebugTones = {
 		session: ListenerSession,
 		request: DebugToneRequest,
 	): void;
-	stop(ws: WebSocket): string | undefined;
+	stop(ws: WebSocket): void;
 	stopAll(): void;
 };
 
@@ -68,24 +68,19 @@ export function createDebugTones({
 }: DebugToneDeps): DebugTones {
 	const timers = new Map<WebSocket, ReturnType<typeof setInterval>>();
 
-	function stop(ws: WebSocket): string | undefined {
+	function stop(ws: WebSocket) {
 		clearInterval(timers.get(ws));
 		timers.delete(ws);
 		const session = sessions.get(ws);
 		const debugToneId = session?.debugToneId;
-		if (!session || !debugToneId) return undefined;
-		resetTimelineCounter(frameCounters, "stream", debugToneId);
+		if (!session || !debugToneId) return;
+		resetTimelineCounter(frameCounters, "tone", debugToneId);
 		session.debugToneId = undefined;
-		return debugToneId;
 	}
 
 	function finish(ws: WebSocket) {
-		const debugToneId = stop(ws);
-		if (!debugToneId) return;
-		sendStateChange(
-			ws,
-			encodeControlMessage({ type: "stream_ended", streamId: debugToneId }),
-		);
+		stop(ws);
+		sendStateChange(ws, encodeControlMessage({ type: "debug_tone_ended" }));
 	}
 
 	function start(
@@ -138,12 +133,9 @@ export function createDebugTones({
 			});
 			phase = tonePacket.nextPhase;
 			emittedFrames += packetFrames;
-			fanout.send(
-				"stream",
-				debugToneId,
-				bufferFromSamples(tonePacket.samples),
-				[ws],
-			);
+			fanout.send("tone", debugToneId, bufferFromSamples(tonePacket.samples), [
+				ws,
+			]);
 
 			if (emittedFrames >= totalFrames) finish(ws);
 		};
@@ -151,9 +143,8 @@ export function createDebugTones({
 		sendStateChange(
 			ws,
 			encodeControlMessage({
-				type: "subscribed",
-				streamId: debugToneId,
-				appName: `Debug tone ${roundedFrequency}Hz`,
+				type: "debug_tone_started",
+				label: `Debug tone ${roundedFrequency}Hz`,
 			}),
 		);
 		emitTonePacket();

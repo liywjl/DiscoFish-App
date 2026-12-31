@@ -98,6 +98,6 @@ it("pushes meter levels to the authenticated host and never to listeners", async
 			audioLevels(hostMessages).at(-1)?.streamLevels.window_1,
 		).toBeGreaterThan(0),
 	);
-	expect(listenerMessages.map((message) => message.type)).toContain("streams");
+	expect(listenerMessages.map((message) => message.type)).toContain("channels");
 	expect(audioLevels(listenerMessages)).toEqual([]);
 });

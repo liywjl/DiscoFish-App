@@ -255,8 +255,7 @@ export function createAudioRouter({
 	function route(data: Buffer) {
 		const frame = decodeHelperFrame(data);
 		if (!frame) return;
-		const stream = streams.get(frame.streamId);
-		if (!stream) return;
+		if (!streams.has(frame.streamId)) return;
 		if (!isValidPcmFloat32ByteLength(frame.payload.byteLength, CHANNELS)) {
 			rejectInvalidAudio();
 			return;
@@ -272,10 +271,6 @@ export function createAudioRouter({
 				: bufferFromSamples(playbackSamples);
 		updateMeter(frame.streamId, playbackSamples, meterLevel(stats));
 
-		// Direct stream subscribers always receive the raw per-source
-		// payload — they chose to listen to this stream specifically.
-		if (stream.clients.size > 0)
-			fanout.send("stream", frame.streamId, playbackPayload, stream.clients);
 		routeToChannels(frame.streamId, playbackSamples, playbackPayload);
 		lastHeardAt.set(frame.streamId, Date.now());
 	}

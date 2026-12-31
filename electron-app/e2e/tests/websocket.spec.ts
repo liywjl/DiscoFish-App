@@ -32,7 +32,7 @@ test.describe("WebSocket Connections", () => {
 			});
 		});
 		expect(JSON.parse(message)).toMatchObject({
-			type: "streams",
+			type: "channels",
 			channels: expect.any(Array),
 		});
 	});

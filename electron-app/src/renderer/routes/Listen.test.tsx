@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChannelInfo } from "../../shared/listener-messages";
 import Listen from "./Listen";
 
-const { useAudioPlayer, useWebSocketStream } = vi.hoisted(() => ({
+const { useAudioPlayer, useListenerConnection } = vi.hoisted(() => ({
 	useAudioPlayer: vi.fn(),
-	useWebSocketStream: vi.fn(),
+	useListenerConnection: vi.fn(),
 }));
 
 vi.mock("../hooks/useAudioPlayer", () => ({ useAudioPlayer }));
-vi.mock("../hooks/useWebSocketStream", () => ({ useWebSocketStream }));
+vi.mock("../hooks/useListenerConnection", () => ({ useListenerConnection }));
 
 const channels: ChannelInfo[] = [
 	{
@@ -35,21 +35,15 @@ function listenerState() {
 		status: "connected",
 		statusText: "Connected",
 		channels,
-		streams: [
-			{ id: "first", appName: "First input", appPid: 1, clientCount: 0 },
-			{ id: "second", appName: "Second input", appPid: 2, clientCount: 0 },
-		],
+		chosenChannelId: null as string | null,
 		currentChannelId: null as string | null,
-		currentStreamId: null as string | null,
 		subscriptionLoss: null as string | null,
 		config: { sampleRate: 48000, channels: 2 },
 		clockEstimate: null,
-		subscribe: vi.fn(),
-		subscribeToChannel: vi.fn(),
-		subscribeToDebugTone: vi.fn(),
-		unsubscribe: vi.fn(),
+		joinChannel: vi.fn(),
+		playDebugTone: vi.fn(),
+		leave: vi.fn(),
 		setOnAudioData: vi.fn(),
-		isSubscribeTarget: vi.fn((_target: { channelId?: string }) => false),
 	};
 }
 
@@ -82,14 +76,15 @@ describe("listener selection", () => {
 	it("keeps the first selected nondefault channel while its acknowledgement is pending", () => {
 		const socket = listenerState();
 		const player = playerState();
-		useWebSocketStream.mockReturnValue(socket);
+		useListenerConnection.mockReturnValue(socket);
 		useAudioPlayer.mockReturnValue(player);
 		const { rerender } = render(<Listen />);
 		fireEvent.click(screen.getAllByTestId("channel-option")[1]);
-		expect(socket.subscribeToChannel.mock.calls).toEqual([["green"]]);
+		expect(socket.joinChannel.mock.calls).toEqual([["green"]]);
 		expect(player.ensureAudio).toHaveBeenCalledTimes(1);
 		expect(player.togglePlay).toHaveBeenCalledTimes(1);
 
+		socket.chosenChannelId = "green";
 		socket.currentChannelId = "green";
 		player.isPlaying = true;
 		rerender(<Listen />);
@@ -101,46 +96,31 @@ describe("listener selection", () => {
 		expect(
 			screen.getByRole("dialog", { name: "Channel theme display" }),
 		).toHaveStyle({ backgroundColor: "#22c55e" });
-		expect(socket.subscribeToChannel.mock.calls).toEqual([["green"]]);
-	});
-
-	it("starts a selected nondefault stream without subscribing to the first stream", () => {
-		const socket = { ...listenerState(), channels: [] };
-		const player = playerState();
-		useWebSocketStream.mockReturnValue(socket);
-		useAudioPlayer.mockReturnValue(player);
-		const { rerender } = render(<Listen />);
-		fireEvent.click(screen.getAllByTestId("stream-option")[1]);
-		expect(socket.subscribe.mock.calls).toEqual([["second"]]);
-		expect(player.togglePlay).toHaveBeenCalledTimes(1);
-		socket.currentStreamId = "second";
-		rerender(<Listen />);
-		expect(screen.getAllByTestId("stream-option")[1]).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		expect(socket.joinChannel.mock.calls).toEqual([["green"]]);
 	});
 
 	it("switches channels while playing without pausing", () => {
-		const socket = { ...listenerState(), currentChannelId: "red" };
+		const socket = {
+			...listenerState(),
+			chosenChannelId: "red",
+			currentChannelId: "red",
+		};
 		const player = { ...playerState(), isPlaying: true };
-		useWebSocketStream.mockReturnValue(socket);
+		useListenerConnection.mockReturnValue(socket);
 		useAudioPlayer.mockReturnValue(player);
 		render(<Listen />);
 		fireEvent.click(screen.getAllByTestId("channel-option")[1]);
-		expect(socket.subscribeToChannel.mock.calls).toEqual([["green"]]);
+		expect(socket.joinChannel.mock.calls).toEqual([["green"]]);
 		expect(player.togglePlay).not.toHaveBeenCalled();
 	});
 
 	it("leaves the audio alone when tapping the channel already playing", () => {
 		const stream = listenerState();
 		stream.currentChannelId = "red";
-		stream.isSubscribeTarget.mockImplementation(
-			(target: { channelId?: string }) => target.channelId === "red",
-		);
+		stream.chosenChannelId = "red";
 		const player = playerState();
 		player.isPlaying = true;
-		useWebSocketStream.mockReturnValue(stream);
+		useListenerConnection.mockReturnValue(stream);
 		useAudioPlayer.mockReturnValue(player);
 		render(<Listen />);
 		player.resetAudio.mockClear();
@@ -148,48 +128,44 @@ describe("listener selection", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Red room/ }));
 
 		expect(player.resetAudio).not.toHaveBeenCalled();
-		expect(stream.subscribeToChannel).not.toHaveBeenCalled();
+		expect(stream.joinChannel).not.toHaveBeenCalled();
 	});
 
 	it("resumes when tapping the selected channel while paused", () => {
 		const stream = listenerState();
 		stream.currentChannelId = "red";
-		stream.isSubscribeTarget.mockImplementation(
-			(target: { channelId?: string }) => target.channelId === "red",
-		);
+		stream.chosenChannelId = "red";
 		const player = playerState();
-		useWebSocketStream.mockReturnValue(stream);
+		useListenerConnection.mockReturnValue(stream);
 		useAudioPlayer.mockReturnValue(player);
 		render(<Listen />);
 
 		fireEvent.click(screen.getByRole("button", { name: /Red room/ }));
 
 		expect(player.togglePlay).toHaveBeenCalledOnce();
-		expect(stream.subscribeToChannel).not.toHaveBeenCalled();
+		expect(stream.joinChannel).not.toHaveBeenCalled();
 	});
 
 	it("goes back to the playing channel when tapped before another's switch lands", () => {
 		const stream = listenerState();
 		stream.currentChannelId = "red";
-		stream.isSubscribeTarget.mockImplementation(
-			(target: { channelId?: string }) => target.channelId === "green",
-		);
+		stream.chosenChannelId = "green";
 		const player = playerState();
 		player.isPlaying = true;
-		useWebSocketStream.mockReturnValue(stream);
+		useListenerConnection.mockReturnValue(stream);
 		useAudioPlayer.mockReturnValue(player);
 		render(<Listen />);
 
 		fireEvent.click(screen.getByRole("button", { name: /Red room/ }));
 
-		expect(stream.subscribeToChannel).toHaveBeenCalledWith("red");
+		expect(stream.joinChannel).toHaveBeenCalledWith("red");
 	});
 
 	it("stops playback once when the host removes the playing channel", () => {
 		const socket = listenerState();
 		socket.currentChannelId = "red";
 		const player = { ...playerState(), isPlaying: true };
-		useWebSocketStream.mockReturnValue(socket);
+		useListenerConnection.mockReturnValue(socket);
 		useAudioPlayer.mockReturnValue(player);
 		const { rerender } = render(<Listen />);
 		expect(player.pauseAudio).not.toHaveBeenCalled();
@@ -208,7 +184,7 @@ describe("listener selection", () => {
 	});
 
 	it("leaves a listener playing when the media Play action arrives", () => {
-		useWebSocketStream.mockReturnValue(listenerState());
+		useListenerConnection.mockReturnValue(listenerState());
 		const player = { ...playerState(), isPlaying: true };
 		useAudioPlayer.mockReturnValue(player);
 		render(<Listen />);
@@ -220,30 +196,31 @@ describe("listener selection", () => {
 
 	it("treats the media Play key like the Play button", () => {
 		const stream = listenerState();
-		useWebSocketStream.mockReturnValue(stream);
+		useListenerConnection.mockReturnValue(stream);
 		useAudioPlayer.mockReturnValue(playerState());
 		render(<Listen />);
 
 		const options = useAudioPlayer.mock.calls[0][0];
 		options.onMediaPlay();
 
-		expect(stream.subscribeToChannel).toHaveBeenCalledWith("red");
+		expect(stream.joinChannel).toHaveBeenCalledWith("red");
 	});
 
 	it("uses the first channel only when Play has no existing selection", () => {
 		const socket = listenerState();
 		const player = playerState();
-		useWebSocketStream.mockReturnValue(socket);
+		useListenerConnection.mockReturnValue(socket);
 		useAudioPlayer.mockReturnValue(player);
 		const { rerender } = render(<Listen />);
 		fireEvent.click(screen.getByTestId("play-pause-button"));
-		expect(socket.subscribeToChannel.mock.calls).toEqual([["red"]]);
+		expect(socket.joinChannel.mock.calls).toEqual([["red"]]);
 		expect(player.togglePlay).toHaveBeenCalledTimes(1);
 
+		socket.chosenChannelId = "green";
 		socket.currentChannelId = "green";
 		rerender(<Listen />);
 		fireEvent.click(screen.getByTestId("play-pause-button"));
-		expect(socket.subscribeToChannel.mock.calls).toEqual([["red"]]);
+		expect(socket.joinChannel.mock.calls).toEqual([["red"]]);
 		expect(player.togglePlay).toHaveBeenCalledTimes(2);
 	});
 });

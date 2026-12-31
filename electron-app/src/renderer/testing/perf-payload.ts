@@ -20,10 +20,6 @@ export function basePerfPayload(): PerfPayload {
 			audioBytesPerSec: 0,
 			audioBytesTotal: 0,
 		},
-		listeners: {
-			total: 0,
-			streams: [],
-		},
 		users: {
 			count: 0,
 			clients: [],

@@ -124,7 +124,7 @@ export function createAudioServer({
 		audioProcessing,
 		diagnostics,
 		platform,
-		broadcastStreamList: broadcasts.streamList,
+		broadcastChannelList: broadcasts.channelList,
 	});
 	const { sessions, encoders, debugTones, router: audioRouter } = audio;
 	const isCaptureInUse = (streamId: string) =>
@@ -164,7 +164,7 @@ export function createAudioServer({
 		});
 	};
 	const broadcastChannelChange = () => {
-		broadcasts.streamList();
+		broadcasts.channelList();
 		announceChannelInputs();
 	};
 	const gateway: CaptureGateway = macosPermissions
@@ -174,7 +174,6 @@ export function createAudioServer({
 		sessions,
 		debugTones,
 		findChannel: (channelId) => state.channels.get(channelId),
-		findStream: (streamId) => state.streams.get(streamId),
 		isOpusReady: (timelineKey) => encoders.isOpusReady(timelineKey),
 		scheduleListenerCountBroadcast: broadcasts.scheduleListenerCount,
 	});
@@ -225,7 +224,7 @@ export function createAudioServer({
 				gateway,
 				helper: helper.link,
 				state,
-				broadcastStreamList: broadcastChannelChange,
+				broadcastChannelList: broadcastChannelChange,
 			}),
 			channelRoutes({
 				state,
@@ -233,7 +232,7 @@ export function createAudioServer({
 				encoders,
 				router: audioRouter,
 				helper: helper.link,
-				broadcastStreamList: broadcastChannelChange,
+				broadcastChannelList: broadcastChannelChange,
 			}),
 		],
 	});

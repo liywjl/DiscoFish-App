@@ -11,7 +11,6 @@ import {
 type StreamEventHandler = (event: StreamEvent) => void;
 
 export interface StreamConnection {
-	readonly isOpen: boolean;
 	send(message: string): void;
 	stopDecoding(): void;
 	close(): void;
@@ -32,7 +31,6 @@ export interface StreamWorker {
 interface WorkerConnectionState {
 	connectionId: number;
 	onEvent: StreamEventHandler;
-	isOpen: boolean;
 }
 
 type MainThreadTransportOptions = Pick<
@@ -55,12 +53,6 @@ export function createMainThreadTransport(
 	};
 }
 
-function isOpenAfter(event: StreamEvent, wasOpen: boolean): boolean {
-	if (event.type === "open") return true;
-	if (event.type === "closed") return false;
-	return wasOpen;
-}
-
 export function createWorkerTransport(
 	worker: StreamWorker,
 	pageTimeOrigin: number,
@@ -76,7 +68,6 @@ export function createWorkerTransport(
 	worker.onmessage = ({ data }) => {
 		const connection = active;
 		if (connection?.connectionId !== data.connectionId) return;
-		connection.isOpen = isOpenAfter(data.event, connection.isOpen);
 		connection.onEvent(data.event);
 	};
 	worker.onerror = () => {
@@ -87,7 +78,7 @@ export function createWorkerTransport(
 	return {
 		connect(url, onEvent) {
 			const connectionId = ++nextConnectionId;
-			const connection = { connectionId, onEvent, isOpen: false };
+			const connection = { connectionId, onEvent };
 			active = connection;
 			worker.postMessage({
 				type: "connect",
@@ -97,9 +88,6 @@ export function createWorkerTransport(
 			});
 			if (hasFailed) queueMicrotask(() => reportFailure(connection));
 			return {
-				get isOpen() {
-					return connection.isOpen;
-				},
 				send: (message) =>
 					worker.postMessage({ type: "send", connectionId, message }),
 				stopDecoding: () =>
@@ -152,9 +140,6 @@ export function createFallbackTransport(
 			};
 			connection = transport.connect(url, handleEvent);
 			return {
-				get isOpen() {
-					return connection.isOpen;
-				},
 				send: (message) => connection.send(message),
 				stopDecoding: () => connection.stopDecoding(),
 				close: () => connection.close(),

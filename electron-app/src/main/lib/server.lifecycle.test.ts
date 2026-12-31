@@ -211,28 +211,24 @@ describe("listener subscriptions", () => {
 });
 
 describe("helper lifecycle", () => {
-	it("detaches stream listeners and releases encoders when the helper leaves", async () => {
+	it("keeps channel listeners and releases encoders when the helper leaves", async () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
 		await createChannels(["music"], ["window_1"]);
-		const streamListener = await connectListener();
 		const channelListener = await connectListener();
-		await subscribe(streamListener, { streamId: "window_1" });
 		await subscribe(channelListener, { channelId: "music", codecs: ["opus"] });
 		const arrived = nextAudio(channelListener);
 		helper.send(audioFrame());
 		await arrived;
 		const destroy = vi.spyOn(TimelineOpusEncoder.prototype, "destroy");
-		const ended = nextControl(streamListener, "stream_ended");
 		helper.close();
-		expect(await ended).toMatchObject({ streamId: "window_1" });
 		await vi.waitFor(() => expect(server?.state.helperConnected).toBe(false));
 		expect(destroy).toHaveBeenCalled();
 		const perf = await (await api("perf")).json();
 		expect(
-			perf.users.clients.map((client: Command) => client.streamId),
-		).toEqual([undefined, undefined]);
+			perf.users.clients.map((client: Command) => client.channelId),
+		).toEqual(["music"]);
 		expect(await listenerCount()).toBe(1);
 	});
 

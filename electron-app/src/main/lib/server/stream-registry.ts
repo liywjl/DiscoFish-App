@@ -1,20 +1,15 @@
 import type { Diagnostics } from "@discofish/protocol";
-import { encodeControlMessage } from "../../../shared/listener-messages";
 import type { AudioRouter } from "./audio-router";
-import { sendStateChange } from "./backpressure";
 import type { JsonRecord } from "./json-record";
-import type { ListenerSessions } from "./listener-sessions";
 import type { ServerState } from "./state-types";
-import { getTimelineKey, resetTimelineCounter } from "./timeline";
 import type { TimelineEncoders } from "./timeline-encoders";
 
 type StreamRegistryDeps = {
-	state: Pick<ServerState, "streams" | "timelineFrameCounters">;
-	sessions: Pick<ListenerSessions, "detach">;
+	streams: ServerState["streams"];
 	router: Pick<AudioRouter, "forgetStream" | "reset">;
-	encoders: Pick<TimelineEncoders, "release" | "releaseAll">;
+	encoders: Pick<TimelineEncoders, "releaseAll">;
 	diagnostics: Diagnostics;
-	broadcastStreamList(): void;
+	broadcastChannelList(): void;
 };
 
 export type StreamRegistry = {
@@ -24,25 +19,15 @@ export type StreamRegistry = {
 };
 
 export function createStreamRegistry({
-	state,
-	sessions,
+	streams,
 	router,
 	encoders,
 	diagnostics,
-	broadcastStreamList,
+	broadcastChannelList,
 }: StreamRegistryDeps): StreamRegistry {
 	function endStream(streamId: string): boolean {
-		const stream = state.streams.get(streamId);
-		if (!stream) return false;
-		const ended = encodeControlMessage({ type: "stream_ended", streamId });
-		for (const client of [...stream.clients]) {
-			sendStateChange(client, ended);
-			sessions.detach(client);
-		}
-		state.streams.delete(streamId);
+		if (!streams.delete(streamId)) return false;
 		router.forgetStream(streamId);
-		resetTimelineCounter(state.timelineFrameCounters, "stream", streamId);
-		encoders.release(getTimelineKey("stream", streamId));
 		return true;
 	}
 
@@ -50,26 +35,25 @@ export function createStreamRegistry({
 		register(message) {
 			const { streamId } = message;
 			if (typeof streamId !== "string" || !streamId) return;
-			if (state.streams.has(streamId)) return;
-			state.streams.set(streamId, {
+			if (streams.has(streamId)) return;
+			streams.set(streamId, {
 				id: streamId,
 				appPid: Number(message.appPid),
 				appName: String(message.appName || "Unknown"),
-				clients: new Set(),
 			});
-			diagnostics.record("capture.started", { streams: state.streams.size });
-			broadcastStreamList();
+			diagnostics.record("capture.started", { streams: streams.size });
+			broadcastChannelList();
 		},
 		stop(streamId) {
 			if (!endStream(streamId)) return;
-			diagnostics.record("capture.stopped", { streams: state.streams.size });
-			broadcastStreamList();
+			diagnostics.record("capture.stopped", { streams: streams.size });
+			broadcastChannelList();
 		},
 		endAll() {
-			for (const streamId of [...state.streams.keys()]) endStream(streamId);
+			for (const streamId of [...streams.keys()]) endStream(streamId);
 			router.reset();
 			encoders.releaseAll();
-			broadcastStreamList();
+			broadcastChannelList();
 		},
 	};
 }

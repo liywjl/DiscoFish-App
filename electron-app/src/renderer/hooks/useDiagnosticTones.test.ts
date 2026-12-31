@@ -104,8 +104,8 @@ function createOptions(
 		resetAudio: vi.fn(),
 		processAudioData: vi.fn(),
 		setOnAudioData: vi.fn(),
-		subscribeToDebugTone: vi.fn(),
-		unsubscribe: vi.fn(),
+		playServerDebugTone: vi.fn(),
+		leaveChannel: vi.fn(),
 		...overrides,
 	};
 }
@@ -144,7 +144,7 @@ describe("useDiagnosticTones", () => {
 		const directSink = setOnAudioData.mock.lastCall?.[0];
 		expect(directSink).toBeTypeOf("function");
 		expect(directSink).not.toBe(options.processAudioData);
-		expect(options.subscribeToDebugTone).toHaveBeenCalledWith({
+		expect(options.playServerDebugTone).toHaveBeenCalledWith({
 			frequencyHz: 440,
 			gain: 0.12,
 			durationMs: 1000,
@@ -199,7 +199,7 @@ describe("useDiagnosticTones", () => {
 		});
 		await flushOutputStartup();
 
-		expect(options.subscribeToDebugTone).not.toHaveBeenCalled();
+		expect(options.playServerDebugTone).not.toHaveBeenCalled();
 		expect(options.setOnAudioData).toHaveBeenLastCalledWith(
 			options.processAudioData,
 		);

@@ -6,25 +6,18 @@ function parse(message: unknown) {
 }
 
 describe("parseListenerMessage", () => {
-	it("reads channel and legacy stream subscriptions", () => {
+	it("reads channel subscriptions", () => {
 		expect(
 			parse({ type: "subscribe", channelId: "main", codecs: ["opus"] }),
 		).toEqual({
 			type: "subscribe",
 			channelId: "main",
-			streamId: undefined,
 			codecs: ["opus"],
 		});
-		const legacy = parse({ type: "subscribe", streamId: 7 });
-		expect(legacy).toMatchObject({ streamId: "7" });
-		expect(legacy).not.toHaveProperty("channelId", expect.anything());
 	});
 
-	it("treats empty ids as no target", () => {
-		expect(parse({ type: "subscribe", channelId: "" })).toEqual({
-			type: "subscribe",
-			channelId: undefined,
-		});
+	it("rejects a subscription that names no channel", () => {
+		expect(parse({ type: "subscribe" })).toBeNull();
 	});
 
 	it("passes loose numbers through for clamping", () => {
@@ -45,7 +38,6 @@ describe("parseListenerMessage", () => {
 
 	it.each([
 		'{"type":"subscribe","channelId":{"toString":null,"valueOf":null}}',
-		'{"type":"subscribe","streamId":{"toString":1}}',
 		'{"type":"clock_sync_request","clientTimeMs":{"toString":null,"valueOf":null}}',
 		'{"type":"subscribe_debug_tone","gain":{"valueOf":1,"toString":1}}',
 	])("rejects a value that can't be converted: %s", (frame) => {

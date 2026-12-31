@@ -85,7 +85,7 @@ function countStreamsMessages(client: WebSocket) {
 	const counter = { count: 0 };
 	client.on("message", (data, isBinary) => {
 		if (isBinary) return;
-		if (JSON.parse(data.toString()).type === "streams") counter.count++;
+		if (JSON.parse(data.toString()).type === "channels") counter.count++;
 	});
 	return counter;
 }

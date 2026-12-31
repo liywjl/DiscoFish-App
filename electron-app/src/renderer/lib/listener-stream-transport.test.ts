@@ -47,14 +47,13 @@ afterEach(() => {
 });
 
 describe("createWorkerTransport", () => {
-	it("streams through the worker and tracks whether the socket is open", () => {
+	it("streams through the worker", () => {
 		const worker = new InMemoryStreamWorker();
 		const transport = createWorkerTransport(worker, performance.timeOrigin);
 		const { events, onEvent } = recordEvents();
 
 		const connection = transport.connect(STREAM_URL, onEvent);
 		const socket = latestSocket();
-		expect(connection.isOpen).toBe(false);
 
 		socket.open();
 		socket.send.mockClear();
@@ -72,7 +71,6 @@ describe("createWorkerTransport", () => {
 		const audio = events[1];
 		assert(audio.type === "audio", "Expected an audio event");
 		expect(Array.from(new Float32Array(audio.audio))).toEqual([0.5, -0.5]);
-		expect(connection.isOpen).toBe(false);
 	});
 
 	it("ignores events from connections it has moved past", () => {
@@ -97,7 +95,12 @@ describe("createWorkerTransport", () => {
 		const { events, onEvent } = recordEvents();
 		const connection = transport.connect(STREAM_URL, onEvent);
 		const socket = latestSocket();
-		socket.receiveJson({ type: "subscribed", channelId: "red", codec: "opus" });
+		socket.receiveJson({
+			type: "subscribed",
+			channelId: "red",
+			channelName: "red",
+			codec: "opus",
+		});
 		await flushMicrotasks();
 
 		connection.stopDecoding();
@@ -166,7 +169,6 @@ describe("createFallbackTransport", () => {
 		expect(FakeStreamSocket.instances[0].close).toHaveBeenCalledOnce();
 		expect(mainThreadSocket.url).toBe(STREAM_URL);
 		expect(events).toEqual([{ type: "open" }]);
-		expect(connection.isOpen).toBe(true);
 		expect(mainThreadSocket.send.mock.calls).toEqual([["hello"]]);
 	});
 
@@ -179,12 +181,14 @@ describe("createFallbackTransport", () => {
 		latestSocket().receiveJson({
 			type: "subscribed",
 			channelId: "red",
+			channelName: "red",
 			codec: "opus",
 		});
 		const mainThreadSocket = latestSocket();
 		mainThreadSocket.receiveJson({
 			type: "subscribed",
 			channelId: "red",
+			channelName: "red",
 			codec: "opus",
 		});
 		mainThreadSocket.receive(opusPacket(4));
@@ -200,7 +204,12 @@ describe("createFallbackTransport", () => {
 		const { events, onEvent } = recordEvents();
 		transport.connect(STREAM_URL, onEvent);
 
-		const subscribed = { type: "subscribed", channelId: "red", codec: "opus" };
+		const subscribed = {
+			type: "subscribed",
+			channelId: "red",
+			channelName: "red",
+			codec: "opus",
+		};
 		latestSocket().receiveJson(subscribed);
 		latestSocket().receiveJson(subscribed);
 

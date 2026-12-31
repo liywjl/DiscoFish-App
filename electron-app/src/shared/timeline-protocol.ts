@@ -15,7 +15,7 @@ const TIMELINE_AUDIO_V2_FIXED_HEADER_BYTES = 37;
 export const TIMELINE_AUDIO_CODEC_PCM_F32 = 0;
 const TIMELINE_AUDIO_CODEC_OPUS = 1;
 
-export type TimelineKind = "stream" | "channel";
+export type TimelineKind = "tone" | "channel";
 export type TimelineAudioCodec = "pcm" | "opus";
 
 export interface TimelineAudioMetadata {
@@ -79,7 +79,7 @@ function getTimelineKindByte(kind: TimelineKind): number {
 }
 
 function getTimelineKind(byte: number): TimelineKind {
-	return byte === 2 ? "channel" : "stream";
+	return byte === 2 ? "channel" : "tone";
 }
 
 export function isTimelineAudioPacket(

@@ -1,5 +1,5 @@
 import type { AudioQualityMetrics } from "../../hooks/useAudioPlayer";
-import type { Status } from "../../hooks/useWebSocketStream";
+import type { ConnectionStatus } from "../../lib/listener-connection";
 
 type ConnectionLevel = "ok" | "warn" | "alert" | "idle";
 
@@ -10,7 +10,7 @@ interface ConnectionState {
 }
 
 interface ConnectionPillProps {
-	status: Status;
+	status: ConnectionStatus;
 	isPlaying: boolean;
 	quality: AudioQualityMetrics;
 }

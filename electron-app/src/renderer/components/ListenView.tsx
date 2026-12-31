@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getChannelAppearance } from "../../shared/channel-colours";
-import type { ChannelInfo, StreamInfo } from "../../shared/listener-messages";
+import type { ChannelInfo } from "../../shared/listener-messages";
 import type {
 	AudioQualityMetrics,
 	AudioSyncMetrics,
@@ -8,13 +8,13 @@ import type {
 import type { DiagnosticTonesControls } from "../hooks/useDiagnosticTones";
 import { usePartyMode } from "../hooks/usePartyMode";
 import { useThemeMotion } from "../hooks/useThemeMotion";
-import type { Status } from "../hooks/useWebSocketStream";
 import {
 	describePlayback,
 	isWaitingForInputs,
 	playbackNotice,
 	statusDotClass,
 } from "../lib/listen-status";
+import type { ConnectionStatus } from "../lib/listener-connection";
 import type { SubscriptionLoss } from "../lib/subscription-loss";
 import { ChannelBackdrop } from "./channel-theme/ChannelBackdrop";
 import { type ListenDialog, ListenDialogs } from "./listen-view/ListenDialogs";
@@ -28,18 +28,15 @@ import { SubscriptionLossNotice } from "./listen-view/SubscriptionLossNotice";
 
 export interface ListenViewProps {
 	animatedThemes?: boolean;
-	status: Status;
+	status: ConnectionStatus;
 	statusText: string;
-	streams: StreamInfo[];
 	channels: ChannelInfo[];
-	currentStreamId: string | null;
 	currentChannelId: string | null;
 	subscriptionLoss?: SubscriptionLoss | null;
 	isPlaying: boolean;
 	quality: AudioQualityMetrics;
 	sync: AudioSyncMetrics;
 	getAnalyser: () => AnalyserNode | null;
-	onSelectStream: (streamId: string) => void;
 	onSelectChannel: (channelId: string) => void;
 	onTogglePlay: () => void;
 	onResync: () => void;
@@ -52,12 +49,10 @@ const PLAYER =
 
 function nowPlayingTitle(
 	channel: ChannelInfo | undefined,
-	stream: StreamInfo | undefined,
-	hasContent: boolean,
+	hasChannels: boolean,
 ) {
 	if (channel) return channel.name;
-	if (stream) return stream.appName;
-	return hasContent ? "Pick a channel" : "Nothing playing";
+	return hasChannels ? "Pick a channel" : "Nothing playing";
 }
 
 function channelAppearance(channel: ChannelInfo, channels: ChannelInfo[]) {
@@ -68,16 +63,13 @@ export function ListenView({
 	animatedThemes = false,
 	status,
 	statusText,
-	streams,
 	channels,
-	currentStreamId,
 	currentChannelId,
 	subscriptionLoss = null,
 	isPlaying,
 	quality,
 	sync,
 	getAnalyser,
-	onSelectStream,
 	onSelectChannel,
 	onTogglePlay,
 	onResync,
@@ -91,14 +83,13 @@ export function ListenView({
 	const activeChannel = channels.find(
 		(channel) => channel.id === currentChannelId,
 	);
-	const activeStream = streams.find((stream) => stream.id === currentStreamId);
 	const activeAppearance =
 		activeChannel && channelAppearance(activeChannel, channels);
 
 	const listenState = { status, statusText, isPlaying, sync };
 	const hasNoInputs = isWaitingForInputs(listenState, activeChannel);
 	const syncStatusText = describePlayback(listenState, activeChannel);
-	const hasContent = channels.length > 0 || streams.length > 0;
+	const hasChannels = channels.length > 0;
 	const artwork = animatedThemes ? activeAppearance?.theme : undefined;
 
 	return (
@@ -130,14 +121,11 @@ export function ListenView({
 				<div className="mt-3 flex-1 min-h-0 overflow-y-auto">
 					<ListenOptions
 						channels={channels}
-						streams={streams}
 						currentChannelId={currentChannelId}
-						currentStreamId={currentStreamId}
 						isPlaying={isPlaying}
 						animatedThemes={animatedThemes}
 						getAnalyser={getAnalyser}
 						onSelectChannel={onSelectChannel}
-						onSelectStream={onSelectStream}
 					/>
 				</div>
 
@@ -146,7 +134,7 @@ export function ListenView({
 				)}
 
 				<PlayerDock
-					title={nowPlayingTitle(activeChannel, activeStream, hasContent)}
+					title={nowPlayingTitle(activeChannel, hasChannels)}
 					tile={
 						<NowPlayingTile colour={activeAppearance?.value} theme={artwork} />
 					}
@@ -154,7 +142,7 @@ export function ListenView({
 					statusText={syncStatusText}
 					statusDotClass={statusDotClass(listenState)}
 					isPlaying={isPlaying}
-					canPlay={hasContent}
+					canPlay={hasChannels}
 					canShowColour={activeChannel !== undefined}
 					canResync={sync.canResync}
 					onTogglePlay={onTogglePlay}

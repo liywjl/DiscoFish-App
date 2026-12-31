@@ -150,9 +150,9 @@ describe("timeline audio protocol", () => {
 		);
 	});
 
-	it("keeps independent stream identity in the packet header", () => {
+	it("keeps tones and channels apart in the packet header", () => {
 		const encodedA = encodeTimelineAudioPacket(
-			{ ...metadata, timelineKind: "stream", timelineId: "debug_tone_440hz" },
+			{ ...metadata, timelineKind: "tone", timelineId: "debug_tone_440hz" },
 			new Float32Array([0, 0]),
 		);
 		const encodedB = encodeTimelineAudioPacket(
@@ -161,7 +161,7 @@ describe("timeline audio protocol", () => {
 		);
 
 		expect(decodeTimelineAudioPacket(encodedA)?.metadata).toMatchObject({
-			timelineKind: "stream",
+			timelineKind: "tone",
 			timelineId: "debug_tone_440hz",
 		});
 		expect(decodeTimelineAudioPacket(encodedB)?.metadata).toMatchObject({

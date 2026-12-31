@@ -50,7 +50,7 @@ async function channelFixture(context: BrowserContext, animatedThemes = true) {
 	const broadcast = () => {
 		const { channels } = host.snapshot();
 		for (const socket of sockets)
-			socket.send(JSON.stringify({ type: "streams", streams: [], channels }));
+			socket.send(JSON.stringify({ type: "channels", channels }));
 	};
 	const host: FakeHostChannels = new FakeHostChannels(
 		[
@@ -83,6 +83,7 @@ async function channelFixture(context: BrowserContext, animatedThemes = true) {
 					JSON.stringify({
 						type: "subscribed",
 						channelId: request.channelId,
+						channelName: request.channelId,
 						codec: "pcm",
 					}),
 				);

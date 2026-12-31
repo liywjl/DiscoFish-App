@@ -120,13 +120,13 @@ it("broadcasts channel colours and preserves them for older host updates", async
 	try {
 		const [initial] = await initialSnapshot;
 		expect(JSON.parse(initial.toString())).toMatchObject({
-			type: "streams",
+			type: "channels",
 			channels: [],
 		});
 		const broadcast = new Promise<Record<string, unknown>>((resolve) => {
 			ws.on("message", (data) => {
 				const message = JSON.parse(data.toString());
-				if (message.type === "streams") resolve(message);
+				if (message.type === "channels") resolve(message);
 			});
 		});
 		expect((await postChannel(channel)).status).toBe(200);
@@ -166,13 +166,13 @@ it("broadcasts themes, preserves omitted themes, rejects unknown IDs, and clears
 	try {
 		const [initial] = await initialSnapshot;
 		expect(JSON.parse(initial.toString())).toMatchObject({
-			type: "streams",
+			type: "channels",
 			channels: [],
 		});
 		const broadcast = new Promise<Record<string, unknown>>((resolve) => {
 			ws.on("message", (data) => {
 				const message = JSON.parse(data.toString());
-				if (message.type === "streams") resolve(message);
+				if (message.type === "channels") resolve(message);
 			});
 		});
 		expect((await post({ theme: "jelly", color: "#3b82f6" })).status).toBe(200);

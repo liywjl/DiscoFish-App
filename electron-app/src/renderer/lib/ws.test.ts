@@ -1,120 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type {
-	ChannelInfo,
-	ControlMessage,
-	StreamInfo,
-} from "../../shared/listener-messages";
 import { makeWsUrl, parseControlMessage } from "./ws";
-
-// Test the type guards and message structure
-describe("ControlMessage types", () => {
-	it("streams message has correct structure", () => {
-		const msg: ControlMessage = {
-			type: "streams",
-			streams: [
-				{ id: "window_1", appName: "Chrome", appPid: 1234, clientCount: 2 },
-			],
-			channels: [
-				{
-					id: "ch_1",
-					name: "Channel 1",
-					inputs: [],
-					streamIds: [],
-					listenerCount: 1,
-				},
-			],
-			config: { sampleRate: 48000, channels: 2 },
-		};
-
-		expect(msg.type).toBe("streams");
-		expect(msg.streams).toHaveLength(1);
-		expect(msg.streams[0].appName).toBe("Chrome");
-		expect(msg.config?.sampleRate).toBe(48000);
-	});
-
-	it("subscribed message with channel has correct structure", () => {
-		const msg: ControlMessage = {
-			type: "subscribed",
-			channelId: "ch_abc",
-			channelName: "My Channel",
-		};
-
-		expect(msg.type).toBe("subscribed");
-		expect(msg.channelId).toBe("ch_abc");
-		expect(msg.channelName).toBe("My Channel");
-		expect(msg.streamId).toBeUndefined();
-	});
-
-	it("subscribed message with stream has correct structure", () => {
-		const msg: ControlMessage = {
-			type: "subscribed",
-			streamId: "window_123",
-			appName: "Safari",
-		};
-
-		expect(msg.type).toBe("subscribed");
-		expect(msg.streamId).toBe("window_123");
-		expect(msg.appName).toBe("Safari");
-	});
-
-	it("stream_ended message has correct structure", () => {
-		const msg: ControlMessage = {
-			type: "stream_ended",
-			streamId: "window_456",
-		};
-
-		expect(msg.type).toBe("stream_ended");
-		expect(msg.streamId).toBe("window_456");
-	});
-});
-
-describe("StreamInfo type", () => {
-	it("represents a stream with all fields", () => {
-		const stream: StreamInfo = {
-			id: "window_1",
-			appName: "Firefox",
-			appPid: 5678,
-			clientCount: 3,
-		};
-
-		expect(stream.id).toBe("window_1");
-		expect(stream.appName).toBe("Firefox");
-		expect(stream.appPid).toBe(5678);
-		expect(stream.clientCount).toBe(3);
-	});
-});
-
-describe("ChannelInfo type", () => {
-	it("represents a channel with all fields", () => {
-		const channel: ChannelInfo = {
-			id: "ch_1",
-			name: "Music",
-			inputs: ["Spotify", "YouTube"],
-			streamIds: ["window_100", "window_200"],
-			listenerCount: 5,
-		};
-
-		expect(channel.id).toBe("ch_1");
-		expect(channel.name).toBe("Music");
-		expect(channel.inputs).toEqual(["Spotify", "YouTube"]);
-		expect(channel.streamIds).toEqual(["window_100", "window_200"]);
-		expect(channel.listenerCount).toBe(5);
-	});
-
-	it("represents an empty channel", () => {
-		const channel: ChannelInfo = {
-			id: "ch_empty",
-			name: "Empty Channel",
-			inputs: [],
-			streamIds: [],
-			listenerCount: 0,
-		};
-
-		expect(channel.inputs).toHaveLength(0);
-		expect(channel.streamIds).toHaveLength(0);
-		expect(channel.listenerCount).toBe(0);
-	});
-});
 
 describe("makeWsUrl", () => {
 	afterEach(() => vi.unstubAllGlobals());
@@ -140,8 +25,7 @@ describe("makeWsUrl", () => {
 describe("parseControlMessage", () => {
 	it("accepts well-formed control messages", () => {
 		const message = {
-			type: "streams",
-			streams: [],
+			type: "channels",
 			channels: [],
 			config: { sampleRate: 48000, channels: 2 },
 		};
@@ -163,22 +47,19 @@ describe("parseControlMessage", () => {
 		["null", "null"],
 		["an unknown type", '{"type":"surprise"}'],
 		["an inherited key as type", '{"type":"toString"}'],
-		[
-			"streams without arrays",
-			'{"type":"streams","streams":null,"channels":[]}',
-		],
+		["channels without an array", '{"type":"channels","channels":null}'],
 		[
 			"a bad server config",
-			'{"type":"streams","streams":[],"channels":[],"config":{"sampleRate":"48k"}}',
+			'{"type":"channels","channels":[],"config":{"sampleRate":"48k"}}',
 		],
-		["a stream end without an id", '{"type":"stream_ended"}'],
+		["a tone without a label", '{"type":"debug_tone_started"}'],
 		[
 			"a clock sync response with a string time",
 			'{"type":"clock_sync_response","clientTimeMs":"1","serverTimeMs":2}',
 		],
 		[
 			"a subscription with a numeric channel",
-			'{"type":"subscribed","channelId":3}',
+			'{"type":"subscribed","channelId":3,"channelName":"Red"}',
 		],
 	])("rejects %s", (_label, data) => {
 		expect(parseControlMessage(data)).toBeNull();

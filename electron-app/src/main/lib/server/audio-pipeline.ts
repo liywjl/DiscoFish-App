@@ -1,5 +1,4 @@
 import type { Diagnostics } from "@discofish/protocol";
-import type { TimelineKind } from "../../../shared/timeline-protocol";
 import type { AudioProcessing } from "./audio-processing";
 import { createAudioRouter } from "./audio-router";
 import type { StreamChannelIndex } from "./channel-map";
@@ -17,7 +16,7 @@ type AudioPipelineDeps = {
 	audioProcessing: AudioProcessing;
 	diagnostics: Diagnostics;
 	platform: NodeJS.Platform;
-	broadcastStreamList(): void;
+	broadcastChannelList(): void;
 };
 
 export function createAudioPipeline({
@@ -26,15 +25,12 @@ export function createAudioPipeline({
 	audioProcessing,
 	diagnostics,
 	platform,
-	broadcastStreamList,
+	broadcastChannelList,
 }: AudioPipelineDeps) {
 	const frameCounters = state.timelineFrameCounters;
 	const encoders = new TimelineEncoders(() => audioProcessing.createEncoder());
 	const sessions = new ListenerSessions(
-		(kind: TimelineKind, id: string) => {
-			if (kind === "channel") return state.channels.get(id)?.clients;
-			return state.streams.get(id)?.clients;
-		},
+		(channelId) => state.channels.get(channelId),
 		// What it holds would play as a blip for the next listener, however old.
 		(timelineKey) => encoders.release(timelineKey),
 	);
@@ -56,12 +52,11 @@ export function createAudioPipeline({
 		mix: audioProcessing.mix,
 	});
 	const streams = createStreamRegistry({
-		state,
-		sessions,
+		streams: state.streams,
 		router,
 		encoders,
 		diagnostics,
-		broadcastStreamList,
+		broadcastChannelList,
 	});
 
 	return {
