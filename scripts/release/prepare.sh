@@ -23,8 +23,8 @@ current=$(app_version)
 node -e '
   const [current, next] = process.argv.slice(1).map((v) => v.split(".").map(Number));
   const firstDifference = next.map((part, i) => part - current[i]).find((d) => d !== 0);
-  if (!(firstDifference > 0)) process.exit(1);
-' "$current" "$version" || fail "$version must be newer than the current $current."
+  if (firstDifference < 0) process.exit(1);
+' "$current" "$version" || fail "$version is older than the current $current."
 
 bash scripts/release/check.sh
 
@@ -37,6 +37,6 @@ node -e '
 [[ "$(app_version)" == "$version" ]] || fail "Could not set the version in electron-app/package.json."
 
 git add electron-app/package.json "$notes"
-git commit -q -m "Prepare desktop $version release"
+git diff --cached --quiet || git commit -q -m "Prepare desktop $version release"
 git push -q origin main
 echo "main is at $(git rev-parse --short HEAD), version $version. Next: scripts/release/build-mac.sh"

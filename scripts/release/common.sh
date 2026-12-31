@@ -30,6 +30,10 @@ require_up_to_date_main() {
     fail "Build from origin/main: git switch main && git pull --ff-only"
 }
 
+is_alpha() {
+  [[ "$1" == 0.* ]]
+}
+
 release_directory() {
   echo "electron-app/out/release/$1/$2"
 }

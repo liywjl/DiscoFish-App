@@ -14,6 +14,14 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
+> [!WARNING]
+> **DiscoFish is alpha software.** Expect rough edges, and updates that change or
+> break things. It comes with no warranty.
+>
+> Try it with your own network, phones and headphones before a real party, and
+> have another way to play music ready. When something breaks,
+> [tell us](https://github.com/liywjl/DiscoFish-App/issues/new?template=bug_report.yml).
+
 - **Several channels at once.** Run a main floor, disco classics and drum & bass
   side by side. Guests switch whenever they like.
 - **Nothing to install on the same Wi-Fi.** Guests listen in their browser. The
@@ -35,6 +43,9 @@
 | [Mac, Intel](https://discofishapp.com/api/downloads/latest?platform=macos-x64&redirect=1) | macOS 13 or later | Apps, microphones, audio devices |
 | [Windows](https://discofishapp.com/api/downloads/latest?platform=windows&redirect=1) | Windows 10 or later, 64-bit | Everything the computer plays |
 | [Linux](https://discofishapp.com/api/downloads/latest?platform=linux&redirect=1) | 64-bit Intel or AMD, [PipeWire](electron-app/LINUX.md) | Apps, or everything the computer plays |
+
+Alpha versions start with `0.`. Your installed app tells you when there is a new
+one. Versions 1.0.0 to 1.0.9 came first and are older than any `0.` version.
 
 Guests who aren't on your Wi-Fi need the app for
 [iPhone](https://apps.apple.com/app/discofish-silent-disco/id6800667857) or
