@@ -9,9 +9,8 @@ From the repository root, with Node 24 and the pinned pnpm:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm lint
-pnpm check:desktop
-pnpm --filter ./electron-app exec tsc --noEmit
+pnpm check
+pnpm --filter ./electron-app test
 pnpm --filter ./electron-app run build
 pnpm --filter ./electron-app run test:cli
 ```

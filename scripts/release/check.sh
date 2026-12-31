@@ -10,8 +10,7 @@ step() {
 }
 
 step pnpm install --frozen-lockfile
-step pnpm lint
-step pnpm --filter ./electron-app exec tsc --noEmit
+step pnpm check
 step pnpm test
 step pnpm --filter ./electron-app run build
 step pnpm --filter ./electron-app run test:cli

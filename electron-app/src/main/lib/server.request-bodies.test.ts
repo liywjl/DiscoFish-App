@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import express from "express";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createAudioServer } from "./server";
 import { createHttpApp } from "./server/http-app";
 import type { ServerApi } from "./server/state-types";
@@ -93,12 +93,12 @@ it("discards the body of a request from someone without the token", async () => 
 		`POST /api/host/channels HTTP/1.1\r\n${host}\r\nTransfer-Encoding: chunked\r\n\r\n`,
 	);
 	socket.write("1\r\nx\r\n".repeat(1000));
+	await vi.waitFor(() => expect(requests).toHaveLength(2));
 	await delay(100);
-	const unread = requests[1]?.readableLength;
+	const unread = requests[1].readableLength;
 	socket.destroy();
 	plain.closeAllConnections();
 	await new Promise((resolve) => plain.close(resolve));
 
-	expect(requests).toHaveLength(2);
 	expect(unread).toBe(0);
 });

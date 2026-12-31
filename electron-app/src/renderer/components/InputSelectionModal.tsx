@@ -3,8 +3,6 @@ import { InputSelectionDialog } from "./input-selection/InputSelectionDialog";
 import { OpenRecordingSetup } from "./input-selection/OpenRecordingSetup";
 import type { InputSelectionModalProps } from "./input-selection/types";
 
-export type { InputSelectionModalProps } from "./input-selection/types";
-
 export function InputSelectionModal(props: InputSelectionModalProps) {
 	const permissions = usePermissions();
 	const blocked = permissions?.blocked ?? false;
