@@ -12,9 +12,9 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { collectEvidence } from "./verification/evidence.mjs";
 import { runCommand } from "./verification/process.mjs";
 import { coverageGaps, makeProfile } from "./verification/profiles.mjs";
-import { collectEvidence, writeReport } from "./verification/report.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const { values } = parseArgs({
@@ -89,6 +89,22 @@ function initialReport() {
 	};
 }
 
+function writeSummary(report) {
+	writeFileSync(
+		path.join(output, "summary.json"),
+		`${JSON.stringify(report, null, 2)}\n`,
+		{ mode: 0o600 },
+	);
+}
+
+function printProblems(report) {
+	const problems = report.checks.filter((entry) => entry.status !== "passed");
+	for (const { status, name, reason, log } of problems) {
+		const explanation = reason ?? `see ${path.join(output, log)}`;
+		console.log(`${status}: ${name}: ${explanation}`);
+	}
+}
+
 function skipReason(entry, { interrupted, buildFailed }) {
 	if (interrupted) return "Run interrupted";
 	if (buildFailed && dependsOnBuild(entry)) return "Required build failed";
@@ -150,7 +166,7 @@ async function runChecks(report, signal) {
 			await runCheck(entry, signal);
 			if (isBuild(entry) && entry.status !== "passed") buildFailed = true;
 		}
-		writeReport(output, report);
+		writeSummary(report);
 	}
 }
 
@@ -165,13 +181,14 @@ async function verify() {
 	try {
 		mkdirSync(output, { recursive: true, mode: 0o700 });
 		const report = initialReport();
-		writeReport(output, report);
+		writeSummary(report);
 		await runChecks(report, controller.signal);
 		const passed = report.checks.every((entry) => entry.status === "passed");
 		report.status = passed ? "passed" : "failed";
 		report.finishedAt = new Date().toISOString();
-		writeReport(output, report);
-		console.log(`Local report: ${path.join(output, "index.html")}`);
+		writeSummary(report);
+		printProblems(report);
+		console.log(`Results: ${path.join(output, "summary.json")}`);
 		if (!passed) process.exitCode = 1;
 	} finally {
 		process.off("SIGINT", abort);

@@ -56,7 +56,7 @@ export function makeProfile(profile, { output, duration = 12 }) {
 				"--test",
 				"scripts/verification/verification.test.mjs",
 			],
-			scope: "Runner deadlines, reporting and local inference boundary",
+			scope: "Runner deadlines, evidence and support reports",
 			timeoutMs: 30000,
 		},
 	];
@@ -79,17 +79,6 @@ export function makeProfile(profile, { output, duration = 12 }) {
 				"chromium-*",
 			],
 			"Real Chromium Opus playback, channel changes, reconnect, local diagnostic artifacts",
-		),
-		desktop(
-			"dashboard-ui",
-			[
-				"exec",
-				"playwright",
-				"test",
-				"--config",
-				"playwright.dashboard.config.ts",
-			],
-			"Dashboard findings, evidence navigation, filters and responsive layout",
 		),
 	];
 	const capacity = (name, args) => ({

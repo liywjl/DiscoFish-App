@@ -92,17 +92,9 @@ function desktopEvidence(check, read) {
 		check.status = "failed";
 }
 
-const browserResultFiles = {
-	"browser-playback": "browser-results.json",
-	"dashboard-ui": "dashboard-results.json",
-};
-
 function browserEvidence(check, read) {
-	const filename = browserResultFiles[check.name];
-	const result = read(filename);
-	check.artifacts = [filename];
-	if (check.name === "browser-playback")
-		check.artifacts.unshift("browser-report/index.html");
+	const result = read("browser-results.json");
+	check.artifacts = ["browser-report/index.html", "browser-results.json"];
 	check.measurements = result.stats;
 	check.evidence = {
 		cases: browserCases(result.suites ?? []),
@@ -171,7 +163,7 @@ function capacityEvidence(check, read) {
 
 function evidenceCollectorFor(check) {
 	if (check.name === "desktop-tests") return desktopEvidence;
-	if (check.name in browserResultFiles) return browserEvidence;
+	if (check.name === "browser-playback") return browserEvidence;
 	if (check.name.startsWith("capacity-")) return capacityEvidence;
 	return null;
 }
@@ -180,36 +172,4 @@ export function collectEvidence(check, directory) {
 	const read = (filename) =>
 		JSON.parse(readFileSync(path.join(directory, filename), "utf8"));
 	evidenceCollectorFor(check)?.(check, read);
-}
-
-export function refreshEvidence(directory, report) {
-	const refreshed = structuredClone(report);
-	if (report.fixture) return refreshed;
-	for (const check of refreshed.checks) {
-		if (["pending", "skipped"].includes(check.status)) continue;
-		try {
-			collectEvidence(check, directory);
-		} catch {
-			check.evidenceWarning =
-				"Source artifact is missing or invalid. Displaying retained measurements; inspect the command log.";
-		}
-	}
-	return refreshed;
-}
-
-export function analysisSummary(report) {
-	return {
-		...report,
-		checks: report.checks.map(({ log, evidence, ...check }) => ({
-			...check,
-			evidence: evidence && {
-				options: evidence.options,
-				healthy: evidence.healthy,
-				slow: evidence.slow,
-				issueCount: evidence.issueCount,
-				issues: evidence.issues?.map(({ message, ...issue }) => issue),
-				cases: evidence.cases?.map(({ message, diagnostics, ...item }) => item),
-			},
-		})),
-	};
 }

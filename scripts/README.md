@@ -7,10 +7,7 @@ Run everything from the repo root with Node 24. Capacity and verification script
 | Guest page with live reload and made-up music | `pnpm demo` | [Contributing](../CONTRIBUTING.md) |
 | Local verification baseline | `pnpm verify:local` | [Verification](verification/README.md) |
 | Browser playback and capacity verification | `pnpm verify:local --profile full` | [Verification](verification/README.md) |
-| Open a verification dashboard | `pnpm verify:view RUN_DIRECTORY` | [Verification](verification/README.md) |
-| Analyse a run with a local model | `pnpm verify:analyze RUN_DIRECTORY --model LOCAL_MODEL` | [Verification](verification/README.md) |
 | Inspect support reports | `pnpm verify:import REPORT.json` | [Verification](verification/README.md) |
-| Demo dashboard with invented failures | `pnpm verify:demo` | [Verification](verification/README.md) |
 | One listener capacity scenario | `node scripts/capacity/cli.mjs --clients 300 --duration 120` | [Capacity](capacity/README.md) |
 | 500/512-listener LAN and P2P baseline | `node scripts/performance/capacity.mjs test-results/performance` | [Performance](performance/README.md) |
 | Isolate input, channel and listener costs | `node scripts/performance/bottlenecks.mjs test-results/bottlenecks/run` | [Performance](performance/README.md) |

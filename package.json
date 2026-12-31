@@ -22,10 +22,7 @@
 		"knip": "knip",
 		"check:structure": "fallow architecture && fallow duplication && fallow health --complexity",
 		"verify:local": "node scripts/verify-local.mjs",
-		"verify:analyze": "node scripts/analyze-verification.mjs",
-		"verify:view": "node scripts/view-verification.mjs",
 		"verify:import": "node scripts/import-support-reports.mjs",
-		"verify:demo": "node scripts/demo-verification.mjs",
 		"build:iroh": "node transport/iroh/scripts/build.mjs",
 		"listen:iroh": "node transport/iroh/scripts/listen.mjs"
 	},
