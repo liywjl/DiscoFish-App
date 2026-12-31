@@ -34,6 +34,7 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 		availableInputOptions,
 		isLoadingChannels,
 		addChannel,
+		ensureChannel,
 		removeChannel,
 		renameChannel,
 		setChannelTheme,
@@ -76,6 +77,7 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 	const actions = useMemo<ChannelActions>(
 		() => ({
 			addChannel,
+			ensureChannel,
 			removeChannel,
 			renameChannel,
 			setChannelTheme,
@@ -87,6 +89,7 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 		}),
 		[
 			addChannel,
+			ensureChannel,
 			removeChannel,
 			renameChannel,
 			setChannelTheme,

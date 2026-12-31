@@ -332,6 +332,10 @@ export function useWebSocketStream(
 				resubscribeIfChannelReturned(message.channels || []);
 			},
 			subscribed: (message) => {
+				const isForEarlierChoice =
+					lastSubscribeTargetRef.current !== null &&
+					!isSubscribeTarget(message);
+				if (isForEarlierChoice) return;
 				isResumingRef.current = false;
 				listenerDiagnostics.record("transport.subscribed", {
 					opus: message.codec === "opus",
@@ -351,6 +355,7 @@ export function useWebSocketStream(
 		[
 			finishSwitching,
 			handleServerError,
+			isSubscribeTarget,
 			resubscribeIfChannelReturned,
 			showSubscription,
 		],

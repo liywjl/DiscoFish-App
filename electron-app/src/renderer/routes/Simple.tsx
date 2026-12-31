@@ -35,17 +35,15 @@ export default function Simple() {
 		channels,
 		availableInputOptions,
 		isLoadingInputs,
-		addChannel,
+		ensureChannel,
 		refreshInputs,
 		removeInput,
 	} = useChannelsContext();
 	const { errors, dismiss: dismissError } = useServerErrors();
 
 	useEffect(() => {
-		if (channels.length === 0) {
-			addChannel();
-		}
-	}, [channels.length, addChannel]);
+		if (channels.length === 0) ensureChannel();
+	}, [channels.length, ensureChannel]);
 
 	const channel = channels[0];
 
