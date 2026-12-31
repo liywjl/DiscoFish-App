@@ -14,6 +14,7 @@ const {
 	traceFullscreen,
 	captureFailure,
 } = require("./smoke-fullscreen.cjs");
+const { quietLaunchArgs } = require("./smoke-launch.cjs");
 
 const origin = "http://127.0.0.1:3456";
 const delay = (milliseconds) =>
@@ -587,6 +588,7 @@ async function main() {
 			"--remote-debugging-port=0",
 			"--mute-audio",
 			`--user-data-dir=${profile}`,
+			...quietLaunchArgs(),
 		];
 		if (process.env.DISCOFISH_SMOKE_NO_SANDBOX === "1") {
 			assert.equal(process.platform, "linux", "Sandbox override is Linux-only");

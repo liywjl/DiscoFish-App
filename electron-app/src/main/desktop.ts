@@ -5,6 +5,7 @@ import { app, BrowserWindow, dialog, nativeImage } from "electron";
 import squirrelStartup from "electron-squirrel-startup";
 import { DEFAULT_HOST_PORT, VITE_DEV_PORT } from "../shared/ports";
 import { registerAutomation } from "./lib/automation/setup";
+import { isInBackground } from "./lib/background-mode";
 import { type CaptureBackend, createCaptureBackend } from "./lib/capture";
 import { registerControlTokenIpc } from "./lib/control-token-ipc";
 import { createHostIpc } from "./lib/host-ipc";
@@ -27,6 +28,7 @@ const diagnostics = createDiagnostics();
 const SERVER_PORT = DEFAULT_HOST_PORT;
 const profileDirectory = app.commandLine.getSwitchValue("user-data-dir");
 if (profileDirectory) app.setPath("userData", path.resolve(profileDirectory));
+if (isInBackground()) app.dock?.hide();
 /**
  * Listener pages use Vite's same-origin WebSocket proxy in development.
  * Retain explicit localhost allowances for development clients that connect
@@ -158,10 +160,10 @@ function createHostWindow() {
 		diagnostics.record("renderer.exited"),
 	);
 
-	const isDev = !app.isPackaged;
+	const showsDevTools = !app.isPackaged && !isInBackground();
 
 	// Always open DevTools in dev, even if navigation fails.
-	if (isDev) {
+	if (showsDevTools) {
 		win.webContents.openDevTools({ mode: "detach" });
 	}
 

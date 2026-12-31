@@ -1,6 +1,10 @@
 import path from "node:path";
 import { app, BrowserWindow, Menu, session, shell } from "electron";
 import { DEFAULT_HOST_PORT, VITE_DEV_PORT } from "../../shared/ports";
+import {
+	backgroundWebPreferences,
+	backgroundWindowOptions,
+} from "./background-mode";
 import { allowSources } from "./content-security-policy";
 import { LOOPBACK_HOST, loopbackOrigin } from "./loopback";
 import { CONTENT_SECURITY_POLICY } from "./server/security-headers";
@@ -112,7 +116,9 @@ export function createMainWindow(serverPort: number) {
 			: {}),
 		backgroundColor: "#020617",
 		icon: iconPath,
+		...backgroundWindowOptions(),
 		webPreferences: {
+			...backgroundWebPreferences(),
 			nodeIntegration: false,
 			contextIsolation: true,
 			sandbox: true,
