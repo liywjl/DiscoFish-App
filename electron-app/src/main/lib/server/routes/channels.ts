@@ -19,8 +19,7 @@ import type { ListenerSessions } from "../listener-sessions";
 import { errorMessage } from "../request-errors";
 import { listChannels, listStreams } from "../serialization";
 import type { ChannelState, ServerState } from "../state-types";
-import { getTimelineKey, resetTimelineCounter } from "../timeline";
-import type { TimelineEncoders } from "../timeline-encoders";
+import type { TimelineFanout } from "../timeline/timeline-fanout";
 
 function channelRemovedMessage(channelId: string): string {
 	return encodeControlMessage({
@@ -34,7 +33,7 @@ function channelRemovedMessage(channelId: string): string {
 type ChannelRouteDeps = {
 	state: ServerState;
 	sessions: Pick<ListenerSessions, "detach" | "listeningCount">;
-	encoders: Pick<TimelineEncoders, "release">;
+	fanout: Pick<TimelineFanout, "retire">;
 	router: Pick<AudioRouter, "pruneMixers">;
 	helper: Pick<HelperLink, "stopCaptureIfUnused">;
 	broadcastChannelList(): void;
@@ -43,7 +42,7 @@ type ChannelRouteDeps = {
 export function channelRoutes({
 	state,
 	sessions,
-	encoders,
+	fanout,
 	router: audioRouter,
 	helper,
 	broadcastChannelList,
@@ -90,8 +89,7 @@ export function channelRoutes({
 				sessions.detach(client);
 				sendStateChange(client, removed);
 			}
-			resetTimelineCounter(state.timelineFrameCounters, "channel", channel.id);
-			encoders.release(getTimelineKey("channel", channel.id));
+			fanout.retire("channel", channel.id);
 		},
 		pruneMixers: () => audioRouter.pruneMixers(state.channels),
 	};

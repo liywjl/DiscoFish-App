@@ -1,4 +1,4 @@
-import type { AudioPacketEncoder } from "./audio-processing";
+import type { AudioPacketEncoder } from "../audio-processing";
 
 // Opus prediction state belongs to one timeline; sharing encoders corrupts audio.
 // Each encoder is created lazily and can fall back to PCM independently.

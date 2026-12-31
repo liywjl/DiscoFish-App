@@ -1,9 +1,6 @@
 import { expect, it } from "vitest";
-import {
-	createChannelMixState,
-	pushSamples,
-	tryEmitMixed,
-} from "./channelMixer";
+import { ChannelMix } from "./channel-mix";
+import { mixSamples } from "./mix-samples";
 
 const PACKET_FLOATS = 960; // 10ms of stereo at 48kHz
 
@@ -44,17 +41,17 @@ function concat(chunks: Float32Array[]) {
 // An idle browser tab sends silence into the mix while a player in the same
 // channel closes its stream after one track and opens another for the next.
 function mixWithTrackChange({ gapMs }: { gapMs: number }) {
-	const state = createChannelMixState();
+	const mix = new ChannelMix(mixSamples);
 	const ids = ["idle-tab", "player"];
 	const output: Float32Array[] = [];
 	let now = 1_000;
 	let frame = 0;
 	const tick = (playerPacket: Float32Array | null) => {
-		pushSamples(state, "idle-tab", new Float32Array(PACKET_FLOATS), now);
-		if (playerPacket) pushSamples(state, "player", playerPacket, now);
-		for (let mixed = tryEmitMixed(state, ids, now); mixed; ) {
+		mix.add("idle-tab", new Float32Array(PACKET_FLOATS), now);
+		if (playerPacket) mix.add("player", playerPacket, now);
+		for (let mixed = mix.nextChunk(ids, now); mixed; ) {
 			output.push(mixed);
-			mixed = tryEmitMixed(state, ids, now);
+			mixed = mix.nextChunk(ids, now);
 		}
 		now += 10;
 		frame += PACKET_FLOATS / 2;
@@ -77,20 +74,20 @@ it("starts the next track without the end of the last one when a player reopens 
 // Both apps stop at the same moment; later one comes back, here as the silence
 // of a browser tab's idle stream, or after a host stall with what it held.
 function mixAfterWholeMixQuiet({ quietMs }: { quietMs: number }) {
-	const state = createChannelMixState();
+	const mix = new ChannelMix(mixSamples);
 	const ids = ["tab", "player"];
 	const output: Float32Array[] = [];
 	let now = 1_000;
 	let frame = 0;
 	const drain = () => {
-		for (let mixed = tryEmitMixed(state, ids, now); mixed; ) {
+		for (let mixed = mix.nextChunk(ids, now); mixed; ) {
 			output.push(mixed);
-			mixed = tryEmitMixed(state, ids, now);
+			mixed = mix.nextChunk(ids, now);
 		}
 	};
 	for (let p = 0; p < 51; p++) {
-		pushSamples(state, "tab", tonePacket(700, frame), now);
-		pushSamples(state, "player", tonePacket(900, frame), now);
+		mix.add("tab", tonePacket(700, frame), now);
+		mix.add("player", tonePacket(900, frame), now);
 		drain();
 		now += 10;
 		frame += PACKET_FLOATS / 2;
@@ -98,8 +95,8 @@ function mixAfterWholeMixQuiet({ quietMs }: { quietMs: number }) {
 	now += quietMs;
 	const returnsAt = output.length;
 	for (let p = 0; p < 20; p++) {
-		pushSamples(state, "tab", tonePacket(700, frame), now);
-		pushSamples(state, "player", tonePacket(900, frame), now);
+		mix.add("tab", tonePacket(700, frame), now);
+		mix.add("player", tonePacket(900, frame), now);
 		drain();
 		now += 10;
 		frame += PACKET_FLOATS / 2;
@@ -108,24 +105,24 @@ function mixAfterWholeMixQuiet({ quietMs }: { quietMs: number }) {
 }
 
 it("plays nothing old when a mixed channel comes back half a minute after every input stopped", () => {
-	const state = createChannelMixState();
+	const mix = new ChannelMix(mixSamples);
 	const ids = ["tab", "player"];
 	let now = 1_000;
 	let frame = 0;
 	for (let p = 0; p < 51; p++) {
-		pushSamples(state, "tab", tonePacket(700, frame), now);
-		pushSamples(state, "player", tonePacket(900, frame), now);
-		while (tryEmitMixed(state, ids, now));
+		mix.add("tab", tonePacket(700, frame), now);
+		mix.add("player", tonePacket(900, frame), now);
+		while (mix.nextChunk(ids, now));
 		now += 10;
 		frame += PACKET_FLOATS / 2;
 	}
 	now += 30_000;
 	const output: Float32Array[] = [];
 	for (let p = 0; p < 10; p++) {
-		pushSamples(state, "tab", new Float32Array(PACKET_FLOATS), now);
-		for (let mixed = tryEmitMixed(state, ids, now); mixed; ) {
+		mix.add("tab", new Float32Array(PACKET_FLOATS), now);
+		for (let mixed = mix.nextChunk(ids, now); mixed; ) {
 			output.push(mixed);
-			mixed = tryEmitMixed(state, ids, now);
+			mixed = mix.nextChunk(ids, now);
 		}
 		now += 10;
 	}

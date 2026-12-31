@@ -1,13 +1,12 @@
 import { createDiagnostics } from "@discofish/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
-import { calculateChunkServerTimeMs } from "../../../shared/timeline-clock";
+import { calculateChunkServerTimeMs } from "../../../../shared/timeline-clock";
 import {
 	decodeTimelineAudioPacket,
 	type TimelineAudioMetadata,
-} from "../../../shared/timeline-protocol";
-import { SAMPLE_RATE } from "./audio-config";
-import { resetTimelineCounter, type TimelineCounter } from "./timeline";
+} from "../../../../shared/timeline-protocol";
+import { SAMPLE_RATE } from "../audio-config";
 import { createTimelineFanout } from "./timeline-fanout";
 
 const FRAMES_PER_PACKET = 960;
@@ -21,10 +20,8 @@ function createHarness() {
 		nowMs += ms;
 		vi.advanceTimersByTime(ms);
 	}
-	const frameCounters = new Map<string, TimelineCounter>();
 	const fanout = createTimelineFanout({
-		frameCounters,
-		encoders: { encoderFor: vi.fn() },
+		encoders: { encoderFor: vi.fn(), release: vi.fn() },
 		sessions: {
 			receivesOpus: () => false,
 			hasOpusSubscribers: () => false,
@@ -55,8 +52,9 @@ function createHarness() {
 
 	return {
 		packets,
-		frameCounters,
-		send: () => fanout.send("channel", "red", payload, [client]),
+		retire: () => fanout.retire("channel", "red"),
+		send: (channelId = "red") =>
+			fanout.send("channel", channelId, payload, [client]),
 		sendPackets(count: number) {
 			for (let packet = 0; packet < count; packet++) {
 				fanout.send("channel", "red", payload, [client]);
@@ -287,15 +285,33 @@ describe("createTimelineFanout timeline", () => {
 	});
 
 	it("drops a packet held after a pause when its timeline is retired", () => {
-		const { packets, frameCounters, send, sendPackets, advance } =
-			createHarness();
+		const { packets, retire, send, sendPackets, advance } = createHarness();
 		sendPackets(10);
 		advance(450);
 		send();
-		resetTimelineCounter(frameCounters, "channel", "red");
+		retire();
 
 		advance(PACKET_MS);
 		expect(packets).toHaveLength(10);
+	});
+
+	it("starts a retired channel's timeline again from the beginning", () => {
+		const { packets, retire, send, sendPackets } = createHarness();
+		sendPackets(10);
+		retire();
+		send();
+
+		expect(packets[10].firstFrameIndex).toBe(0);
+	});
+
+	it("keeps each channel on its own timeline", () => {
+		const { packets, send, sendPackets } = createHarness();
+		sendPackets(10);
+		send("blue");
+		send();
+
+		expect(packets[10].firstFrameIndex).toBe(0);
+		expect(packets[11].firstFrameIndex).toBe(10 * FRAMES_PER_PACKET);
 	});
 
 	it("moves on in steps too small to hear for a slow sample clock", () => {

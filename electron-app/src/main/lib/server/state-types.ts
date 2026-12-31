@@ -5,7 +5,6 @@ import type { ChannelInput } from "../../../shared/channel-input";
 import type { P2PHostStatus } from "../../../shared/host-payloads";
 import type { AudioProcessing } from "./audio-processing";
 import type { ChannelMap } from "./channel-map";
-import type { TimelineCounter } from "./timeline";
 
 export type StreamState = {
 	id: string;
@@ -29,7 +28,6 @@ export type ServerState = {
 	helperConnected: boolean;
 	streams: Map<string, StreamState>;
 	channels: ChannelMap;
-	timelineFrameCounters: Map<string, TimelineCounter>;
 };
 
 export type ServerApi = {

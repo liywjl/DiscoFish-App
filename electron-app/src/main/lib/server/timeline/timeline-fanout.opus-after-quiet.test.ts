@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import WebSocket from "ws";
-import { OpusStreamDecoder } from "../../../renderer/lib/opus-stream-decoder";
-import { createWasmOpusDecoder } from "../../../renderer/lib/wasm-opus-decoder";
-import { decodeTimelineAudioPacket } from "../../../shared/timeline-protocol";
-import { ListenerSessions } from "./listener-sessions";
-import { TimelineOpusEncoder } from "./opus-encoder";
+import { OpusStreamDecoder } from "../../../../renderer/lib/opus-stream-decoder";
+import { createWasmOpusDecoder } from "../../../../renderer/lib/wasm-opus-decoder";
+import { decodeTimelineAudioPacket } from "../../../../shared/timeline-protocol";
+import { ListenerSessions } from "../listener-sessions";
+import { TimelineOpusEncoder } from "../opus-encoder";
 import { TimelineEncoders } from "./timeline-encoders";
 import { createTimelineFanout } from "./timeline-fanout";
 
@@ -55,7 +55,6 @@ function listenOnOpus() {
 	const channel = { id: "c2", clients };
 	const sessions = new ListenerSessions(() => channel);
 	const fanout = createTimelineFanout({
-		frameCounters: new Map(),
 		encoders: new TimelineEncoders(() => new TimelineOpusEncoder()),
 		sessions,
 		metrics: { audio: { encodeTimes: [] }, recordSentAudio() {} } as never,

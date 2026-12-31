@@ -2,7 +2,7 @@ import { HelperFrameKind } from "@discofish/protocol";
 import { describe, expect, it, vi } from "vitest";
 import { createAudioRouter } from "./audio-router";
 import { ChannelMap, StreamChannelIndex } from "./channel-map";
-import { mixSamples } from "./channelMixer";
+import { mixSamples } from "./mix/mix-samples";
 import type { ChannelState, StreamState } from "./state-types";
 
 const HEADER = 8;

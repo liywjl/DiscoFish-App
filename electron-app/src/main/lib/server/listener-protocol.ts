@@ -7,7 +7,7 @@ import type { DebugTones } from "./debug-tone-session";
 import { parseJsonRecord } from "./json-record";
 import type { ListenerSession, ListenerSessions } from "./listener-sessions";
 import type { ChannelState } from "./state-types";
-import { getTimelineKey } from "./timeline";
+import { getTimelineKey } from "./timeline/timeline";
 
 const looseNumber = z
 	.unknown()
