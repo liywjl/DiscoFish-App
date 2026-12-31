@@ -8,7 +8,6 @@ import { TRACKS } from "./tracks.mjs";
 
 const require = createRequire(import.meta.url);
 const { createAudioServer } = require("../../dist/main/server/audio-server");
-const { getChannelTheme } = require("../../dist/main/shared/channel-themes");
 const { DEFAULT_HOST_PORT } = require("../../dist/main/shared/ports");
 
 const FRAMES_PER_PACKET = SAMPLE_RATE / 50;
@@ -63,9 +62,7 @@ function addChannel(server, capture, { name, theme }, index) {
 		id: name,
 		name,
 		theme,
-		color: getChannelTheme(theme).ink,
-		inputs: ["Demo music"],
-		streamIds: [streamId],
+		inputs: [{ streamId, name: "Demo music", pid: appPid }],
 		clients: new Set(),
 	});
 }

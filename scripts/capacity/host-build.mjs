@@ -12,8 +12,3 @@ const buildRoot = path.resolve(
 
 export const requireHostBuild = (modulePath) =>
 	require(path.join(buildRoot, modulePath));
-
-export function loadAudioProcessor() {
-	const processor = process.env.DISCOFISH_AUDIO_PROCESSOR;
-	return processor ? require(path.resolve(processor)) : undefined;
-}

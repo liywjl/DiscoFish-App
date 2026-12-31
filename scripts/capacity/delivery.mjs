@@ -1,7 +1,7 @@
 const deliveryHistogramBuckets = 2001;
 const lastBucket = deliveryHistogramBuckets - 1;
 
-export function histogramPercentile(histogram, fraction) {
+function histogramPercentile(histogram, fraction) {
 	const total = histogram.reduce((sum, count) => sum + count, 0);
 	if (!total) return null;
 	let count = 0;
@@ -10,15 +10,6 @@ export function histogramPercentile(histogram, fraction) {
 		if (count >= total * fraction) return ms;
 	}
 	return null;
-}
-
-export function mergeHistograms(histograms) {
-	const merged = new Array(deliveryHistogramBuckets).fill(0);
-	for (const histogram of histograms)
-		histogram.forEach((count, index) => {
-			merged[index] += count;
-		});
-	return merged;
 }
 
 export class DeliveryRecorder {
@@ -35,12 +26,11 @@ export class DeliveryRecorder {
 		if (deliveryMs < 0) this.negativeSamples++;
 	}
 
-	summary({ includeHistogram }) {
+	summary() {
 		return {
 			scope:
 				"Same-machine host packet timestamp to client receive, including encoding and transport; 1 ms histogram, last bucket >= 2000 ms. Excludes capture, decoding, playback buffering and audible latency.",
 			samples: this.samples,
-			histogram: includeHistogram ? Array.from(this.histogram) : undefined,
 			p50Ms: histogramPercentile(this.histogram, 0.5),
 			p95Ms: histogramPercentile(this.histogram, 0.95),
 			p99Ms: histogramPercentile(this.histogram, 0.99),

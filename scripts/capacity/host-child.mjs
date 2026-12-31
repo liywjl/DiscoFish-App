@@ -26,8 +26,8 @@ async function shutdown(host, peers, measurement) {
 	process.exit(0);
 }
 
-async function runHost(transport, fixture) {
-	const host = await startSyntheticHost(fixture);
+async function runHost(transport) {
+	const host = await startSyntheticHost();
 	const peers = await startPeerTransport(transport, host.port);
 	const measurement = new HostMeasurement({
 		capture: host.capture,
@@ -55,5 +55,5 @@ async function runHost(transport, fixture) {
 	});
 }
 
-const [transport, fixture] = process.argv.slice(2);
-runHost(transport, JSON.parse(fixture)).catch(reportFailure);
+const [transport] = process.argv.slice(2);
+runHost(transport).catch(reportFailure);

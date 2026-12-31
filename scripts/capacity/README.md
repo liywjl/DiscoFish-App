@@ -1,6 +1,6 @@
 # Local listener capacity
 
-Build the production audio server, then run the standalone harness:
+Build the audio server, then run one scenario:
 
 ```sh
 pnpm --filter ./electron-app run build:main
@@ -13,16 +13,25 @@ node scripts/capacity/cli.mjs --clients 300 --duration 90 --scenario disruption 
 node scripts/capacity/cli.mjs --clients 30 --duration 30 --codec pcm --report test-results/capacity/pcm.json
 ```
 
-Run scenarios sequentially, without builds or other benchmarks competing for CPU. The harness starts an isolated server on a temporary port and shuts it down afterward. It does not capture or play real audio and does not touch a running DiscoFish instance. Reports under `test-results` are ignored by Git.
+Run one at a time, with no builds or benchmarks competing for CPU. The test starts its own server on a temporary port. It captures and plays no real audio and leaves a running DiscoFish alone.
 
-Two channels receive single sources and a third mixes two sources. Four synthetic stereo sources enter through the normal authenticated capture-helper socket. The host and listener generator run in separate Node processes on the same computer. Every listener requests one channel, normally with Opus. Source packets contain continuous tones with harmonics and low-level noise.
+## What it runs
 
-The report records per-listener audio duration, actual codecs, timeline discontinuities, arrival stalls and unexpected disconnects. Host measurements include process CPU (100% means one logical core), peak resident memory, event-loop delay, source scheduling delay and backpressure counters. Host memory excludes Electron, native capture and music applications. Byte rates include DiscoFish framing, but exclude TCP/IP, Ethernet/Wi-Fi, TLS and P2P overhead. The server's existing `averageEncodeTimeMs` counter does not measure actual encoding and must not be used as evidence of encoding cost.
+- Three channels: two with one source, one mixing two.
+- Four made-up stereo sources, sent through the authenticated recorder socket.
+- The host and the listeners in separate Node processes on one computer.
+- With `--transport p2p`, one HyperDHT node and encrypted tunnel per listener, on a private network. This does not test discovery, NAT traversal or mobile data.
 
-With `--transport p2p`, each listener has its own HyperDHT node and encrypted tunnel through the production P2P manager. A private loopback DHT isolates the load from the public discovery network. The final peer count must match the requested listener count. This exercises encryption and connection fan-out, but not Internet discovery, NAT traversal or cellular connectivity.
+Set `DISCOFISH_HOST_CPU_PROFILE_DIR` to an empty folder to record a CPU profile of the host.
 
-The disruption scenario pauses five PCM readers after two seconds, switches up to 30 other listeners at 30% of the run, and reconnects up to 30 more at 50%. PCM intentionally fills slow-reader queues quickly. Paused listeners are reported separately; healthy listeners must continue without timeline gaps or unexpected disconnects. Each accepted subscription is counted to verify the planned changes completed. Healthy listeners must receive at least the requested duration minus one second for intentional transitions.
+## Reading the report
 
-A passing steady run requires every listener to receive the full requested audio duration, no timeline gaps, no invalid packets or unexpected closures, and no PCM fallback when testing Opus. Inspect arrival gaps and host scheduling delay separately: a pass does not establish audible playback quality. The harness does not decode 300–500 simultaneous streams; real Opus decoding is checked by the listener decoder integration tests.
+It records audio received per listener, codecs, timeline gaps, arrival stalls and unexpected disconnects, plus host CPU (100% is one core), peak memory, event-loop delay and backpressure.
 
-These tests establish local server delivery only. They do not establish physical Wi-Fi capacity, phone playback/decoding, Bluetooth alignment, background/locked-phone behavior, native capture reliability, HTTPS, public-network P2P connectivity or Internet bandwidth. Before an event, repeat testing through the intended network with representative phones and perform an on-site rehearsal.
+Byte rates leave out network overhead. `averageEncodeTimeMs` does not measure encoding, so don't use it for that.
+
+A steady run passes when every listener gets all the audio, with no timeline gaps, bad packets or unexpected closes, and no PCM when testing Opus.
+
+The disruption scenario pauses five PCM readers, moves up to 30 listeners to another channel and reconnects up to 30 more. Everyone else must keep playing without gaps.
+
+A pass shows that this computer can deliver the audio. It says nothing about Wi-Fi, phones, Bluetooth, locked screens or real capture. Rehearse on site before an event.

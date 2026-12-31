@@ -49,8 +49,7 @@ binary or change downloaded desktop installers. No server-side relay is added.
 
 ## Local verification
 
-Run `pnpm check:desktop`, `pnpm lint` and the desktop build commands in
-[CONTRIBUTING](../CONTRIBUTING.md). CLI tests exercise the real HTTP/WebSocket
+Run `pnpm check` and `pnpm --filter ./electron-app test`. CLI tests exercise the real HTTP/WebSocket
 server with a simulated capture helper, including source selection, host access
 protection, missing sources, occupied ports and shutdown with connected listeners.
 

@@ -40,8 +40,8 @@ async function main() {
 		server.state.channels.set(`lab-${id}`, {
 			id: `lab-${id}`,
 			name: `Tone ${id}`,
-			inputs: [`Fixture ${id}`],
-			streamIds: [`app_${id}`],
+			theme: "disco",
+			inputs: [{ streamId: `app_${id}`, name: `Fixture ${id}`, pid: id }],
 			clients: new Set(),
 		});
 	}

@@ -5,19 +5,13 @@ of the macOS Swift/ScreenCaptureKit helper.
 
 ## Requirements
 
-- Node 24 and the pnpm version pinned in the root `package.json` for development.
 - **PipeWire** 0.3.52 or newer, plus the `pw-record` and `pw-dump` CLI tools. These ship in
   `pipewire-bin` (Debian/Ubuntu) or `pipewire-utils` (Fedora/Arch). If they are
   missing the app still starts, and the UI shows an "Audio Capture Unavailable"
   banner naming the missing tools.
 - PulseAudio-only systems are **not** supported.
 
-From the repository root:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
+To run from source, see [Get it running](../CONTRIBUTING.md#get-it-running).
 
 ## Electron's sandbox
 
@@ -147,7 +141,7 @@ rows, or System Audio, until that's addressed.
 
 ## How it works
 
-`src/main/recorders/linux/helper.ts` is the Linux counterpart to `swift-recorder.ts`. It
+`src/main/recorders/linux/linux-recorder.ts` is the Linux counterpart to `mac-recorder.ts`. It
 runs in the main process and connects to the audio server as a WebSocket client
 on `/api/audio-input`, speaking the same protocol the Swift helper does, so
 the server is platform-agnostic. Beside it in `src/main/recorders/linux`:
@@ -156,7 +150,7 @@ the server is platform-agnostic. Beside it in `src/main/recorders/linux`:
   `pipewire.ts` reads with `pw-dump`.
 - `captures.ts` keeps every shared input on the stream its app is playing.
 - `capture.ts` is one shared input, `stream-follower.ts` decides which of its
-  app's streams to record, and `recorder.ts` runs `pw-record`.
+  app's streams to record, and `pw-record.ts` runs `pw-record`.
 
 Inputs are identified by the app's pid (system audio uses a reserved u32 max, so
 the two can't collide), which is what the protocol's u32 stream id carries.
@@ -165,11 +159,3 @@ Matching a stream back to its app tries binary, then name, then pid-ancestry.
 More than one signal is needed because apps report themselves inconsistently and
 multi-process apps play from a child — Firefox's audio comes from a content
 process, not the pid we listed — so a plain pid compare misses.
-
-## Publishing
-
-Build and verify the ZIP locally, then attach it as `DiscoFish-VERSION-linux-x64.zip`
-to a `linux-vVERSION` GitHub release with `release-linux.json` and `SHA256SUMS`.
-The manifest uses the website's `AppRelease` fields and a download URL under
-`https://discofishapp.com/releases/linux/VERSION/`. Include both files in the checksum list.
-[build-linux.sh](../scripts/release/README.md) creates all three files. The website reads this manifest for Linux downloads and update checks.
