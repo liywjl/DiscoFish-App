@@ -2,9 +2,11 @@ import { useState } from "react";
 import { useAudioInputDevices } from "../../hooks/useAudioInputDevices";
 import { hasCaptureChange } from "../../lib/device-capture";
 import { errorMessage } from "../../lib/read-error";
-import { MaterialIcon } from "../MaterialIcon";
+import { CaptureError } from "./CaptureError";
+import { CaptureScopeNotes } from "./CaptureScopeNotes";
 import { CaptureScopeOption } from "./CaptureScopeOption";
 import { DevicePairPicker } from "./DevicePairPicker";
+import { InputHeading } from "./InputHeading";
 import type { InputAudioSettingsProps } from "./types";
 
 export function DeviceCaptureSettings({
@@ -54,14 +56,7 @@ export function DeviceCaptureSettings({
 
 	return (
 		<div className="min-w-0" data-testid="input-audio-settings">
-			<h3 className="text-sm font-semibold text-on-surface break-words">
-				{input.name}
-			</h3>
-			{input.detail && (
-				<p className="mt-1 text-xs text-on-surface-variant break-words">
-					{input.detail}
-				</p>
-			)}
+			<InputHeading input={input} />
 			<fieldset
 				disabled={!selected || busy}
 				className="mt-4 space-y-2 disabled:opacity-60"
@@ -102,30 +97,8 @@ export function DeviceCaptureSettings({
 					</div>
 				)}
 			</fieldset>
-			{!deviceMode && (
-				<p className="mt-3 text-xs leading-relaxed text-on-surface-variant">
-					Selecting a window on macOS captures audio from its application. Other
-					windows in the same application may share this audio.
-				</p>
-			)}
-			{!selected && (
-				<p className="mt-3 text-xs text-on-surface-variant">
-					Select this input to change its audio settings.
-				</p>
-			)}
-			{error && (
-				<div role="alert" className="mt-3 break-words text-xs text-rose-300">
-					{error}
-					<button
-						type="button"
-						onClick={refreshDevices}
-						className="mt-2 flex items-center gap-1 text-primary"
-					>
-						<MaterialIcon name="refresh" className="text-sm" />
-						Refresh devices
-					</button>
-				</div>
-			)}
+			<CaptureScopeNotes deviceMode={deviceMode} selected={selected} />
+			<CaptureError message={error} onRefreshDevices={refreshDevices} />
 			{onSetInputDevice && selected && (
 				<button
 					type="button"

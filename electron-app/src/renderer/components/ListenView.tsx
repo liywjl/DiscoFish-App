@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { getChannelAppearance } from "../../shared/channel-colours";
 import type { ChannelInfo, StreamInfo } from "../../shared/listener-messages";
 import type {
@@ -10,19 +10,17 @@ import { usePartyMode } from "../hooks/usePartyMode";
 import { useThemeMotion } from "../hooks/useThemeMotion";
 import type { Status } from "../hooks/useWebSocketStream";
 import {
-	describeSyncStatus,
+	describePlayback,
 	isWaitingForInputs,
-	NO_INPUTS_STATUS,
 	playbackNotice,
 	statusDotClass,
 } from "../lib/listen-status";
 import type { SubscriptionLoss } from "../lib/subscription-loss";
-import { AudioDiagnosticsPanel } from "./AudioDiagnosticsPanel";
-import { ChannelPartyMode } from "./ChannelPartyMode";
 import { ChannelBackdrop } from "./channel-theme/ChannelBackdrop";
-import { InfoModal } from "./InfoModal";
+import { type ListenDialog, ListenDialogs } from "./listen-view/ListenDialogs";
 import { ListenHeader } from "./listen-view/ListenHeader";
 import { ListenOptions } from "./listen-view/ListenOptions";
+import { ListenParty } from "./listen-view/ListenParty";
 import { NowPlayingTile } from "./listen-view/NowPlayingTile";
 import { PlaybackNotice } from "./listen-view/PlaybackNotice";
 import { PlayerDock } from "./listen-view/PlayerDock";
@@ -49,8 +47,6 @@ export interface ListenViewProps {
 	onRefresh?: () => void;
 }
 
-type ListenDialog = "info" | "diagnostics";
-
 const PLAYER =
 	"relative isolate no-drag h-full w-full max-w-md flex-col min-h-0 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-[max(env(safe-area-inset-bottom),1rem)]";
 
@@ -64,18 +60,8 @@ function nowPlayingTitle(
 	return hasContent ? "Pick a channel" : "Nothing playing";
 }
 
-// A restarted host lists no channels for a moment, and the display has to
-// survive that: a phone in fullscreen can't reopen it without a tap.
-function useChannelThroughReconnect(
-	activeChannel: ListenViewProps["channels"][number] | undefined,
-	status: ListenViewProps["status"],
-) {
-	const lastActiveChannel = useRef(activeChannel);
-	if (activeChannel) lastActiveChannel.current = activeChannel;
-	const isReconnecting = status === "connecting";
-	return (
-		activeChannel ?? (isReconnecting ? lastActiveChannel.current : undefined)
-	);
+function channelAppearance(channel: ChannelInfo, channels: ChannelInfo[]) {
+	return getChannelAppearance(channel, channels.indexOf(channel));
 }
 
 export function ListenView({
@@ -106,23 +92,14 @@ export function ListenView({
 		(channel) => channel.id === currentChannelId,
 	);
 	const activeStream = streams.find((stream) => stream.id === currentStreamId);
-	const activeAppearance = activeChannel
-		? getChannelAppearance(activeChannel, channels.indexOf(activeChannel))
-		: undefined;
-	const { isOpen: partyOpen, close: closeParty } = party;
-	const partyChannel = useChannelThroughReconnect(activeChannel, status);
-
-	useEffect(() => {
-		if (partyOpen && !partyChannel) closeParty();
-	}, [partyOpen, partyChannel, closeParty]);
+	const activeAppearance =
+		activeChannel && channelAppearance(activeChannel, channels);
 
 	const listenState = { status, statusText, isPlaying, sync };
 	const hasNoInputs = isWaitingForInputs(listenState, activeChannel);
-	const syncStatusText = hasNoInputs
-		? NO_INPUTS_STATUS
-		: describeSyncStatus(listenState);
+	const syncStatusText = describePlayback(listenState, activeChannel);
 	const hasContent = channels.length > 0 || streams.length > 0;
-	const showBackdrop = animatedThemes && activeChannel && !partyOpen;
+	const artwork = animatedThemes ? activeAppearance?.theme : undefined;
 
 	return (
 		<div
@@ -130,12 +107,12 @@ export function ListenView({
 			className="h-dvh flex justify-center bg-surface drag overflow-hidden"
 		>
 			<div
-				className={`${partyOpen ? "hidden" : "flex"} ${PLAYER}`}
+				className={`${party.isOpen ? "hidden" : "flex"} ${PLAYER}`}
 				data-testid="listen-player"
 			>
-				{showBackdrop && activeAppearance && (
+				{artwork && activeChannel && !party.isOpen && (
 					<ChannelBackdrop
-						theme={activeAppearance.theme}
+						theme={artwork}
 						listenerCount={activeChannel.listenerCount}
 						isPlaying={isPlaying && motionAllowed}
 					/>
@@ -171,10 +148,7 @@ export function ListenView({
 				<PlayerDock
 					title={nowPlayingTitle(activeChannel, activeStream, hasContent)}
 					tile={
-						<NowPlayingTile
-							colour={activeAppearance?.value}
-							theme={animatedThemes ? activeAppearance?.theme : undefined}
-						/>
+						<NowPlayingTile colour={activeAppearance?.value} theme={artwork} />
 					}
 					colour={activeAppearance?.value}
 					statusText={syncStatusText}
@@ -189,39 +163,31 @@ export function ListenView({
 				/>
 			</div>
 
-			{partyOpen && partyChannel && (
-				<ChannelPartyMode
-					animatedThemes={animatedThemes}
-					channel={partyChannel}
-					channels={activeChannel ? channels : [partyChannel]}
-					statusText={status === "connecting" ? statusText : syncStatusText}
-					isPlaying={isPlaying}
-					canResync={sync.canResync}
-					onTogglePlay={onTogglePlay}
-					onResync={onResync}
-					onClose={closeParty}
-				/>
-			)}
-
-			{dialog === "info" && (
-				<InfoModal
-					onClose={closeDialog}
-					status={status}
-					quality={quality}
-					isPlaying={isPlaying}
-				/>
-			)}
-			{dialog === "diagnostics" && diagnostics && (
-				<AudioDiagnosticsPanel
-					statusText={syncStatusText}
-					isPlaying={isPlaying}
-					quality={quality}
-					sync={sync}
-					diagnostics={diagnostics}
-					onClose={closeDialog}
-					onResync={onResync}
-				/>
-			)}
+			<ListenParty
+				isOpen={party.isOpen}
+				animatedThemes={animatedThemes}
+				activeChannel={activeChannel}
+				channels={channels}
+				status={status}
+				connectionText={statusText}
+				playbackText={syncStatusText}
+				isPlaying={isPlaying}
+				canResync={sync.canResync}
+				onTogglePlay={onTogglePlay}
+				onResync={onResync}
+				onClose={party.close}
+			/>
+			<ListenDialogs
+				dialog={dialog}
+				status={status}
+				statusText={syncStatusText}
+				isPlaying={isPlaying}
+				quality={quality}
+				sync={sync}
+				diagnostics={diagnostics}
+				onClose={closeDialog}
+				onResync={onResync}
+			/>
 		</div>
 	);
 }

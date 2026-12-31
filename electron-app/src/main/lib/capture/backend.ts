@@ -1,7 +1,7 @@
 export const SOURCE_KINDS = ["windows", "microphones", "devices"] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
-type CaptureCapabilities = {
+export type CaptureCapabilities = {
 	sourceKinds: readonly SourceKind[];
 	macosPermissions: boolean;
 	headless: boolean;

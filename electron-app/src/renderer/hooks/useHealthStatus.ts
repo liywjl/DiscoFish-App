@@ -11,14 +11,29 @@ export interface HealthAssessment {
 	message: string;
 }
 
-const CPU_WARN = 70;
-const CPU_ALERT = 85;
-const ENCODE_WARN_MS = 10;
-const ENCODE_ALERT_MS = 20;
-const LAG_WARN_MS = 20;
-const LAG_ALERT_MS = 50;
-const RTT_WARN_MS = 80;
-const RTT_ALERT_MS = 180;
+const CPU_LIMITS = { warn: 70, alert: 85 };
+const ENCODE_LIMITS_MS = { warn: 10, alert: 20 };
+const LAG_LIMITS_MS = { warn: 20, alert: 50 };
+const RTT_LIMITS_MS = { warn: 80, alert: 180 };
+
+type PressureLevel = "warn" | "alert";
+
+function isComputerAt(
+	level: PressureLevel,
+	{ cpu, audioQuality, eventLoop }: PerfPayload,
+) {
+	return (
+		cpu.percent >= CPU_LIMITS[level] ||
+		audioQuality.averageEncodeTimeMs > ENCODE_LIMITS_MS[level] ||
+		eventLoop.lagMs > LAG_LIMITS_MS[level]
+	);
+}
+
+function isNetworkAt(level: PressureLevel, { users }: PerfPayload) {
+	return users.clients.some(
+		({ lastRttMs = 0 }) => lastRttMs >= RTT_LIMITS_MS[level],
+	);
+}
 
 export function assessHealth(data: PerfPayload | null): HealthAssessment {
 	if (!data) {
@@ -28,24 +43,7 @@ export function assessHealth(data: PerfPayload | null): HealthAssessment {
 			message: "Measuring your computer and network…",
 		};
 	}
-
-	const cpu = data.cpu?.percent ?? 0;
-	const encode = data.audioQuality?.averageEncodeTimeMs ?? 0;
-	const lag = data.eventLoop?.lagMs ?? 0;
-	const clients = data.users?.clients ?? [];
-	const hasListeners = clients.length > 0;
-	const worstRtt = hasListeners
-		? Math.max(...clients.map((c) => c.lastRttMs ?? 0))
-		: 0;
-
-	const macAlert =
-		cpu >= CPU_ALERT || encode > ENCODE_ALERT_MS || lag > LAG_ALERT_MS;
-	const macWarn =
-		cpu >= CPU_WARN || encode > ENCODE_WARN_MS || lag > LAG_WARN_MS;
-	const netAlert = hasListeners && worstRtt >= RTT_ALERT_MS;
-	const netWarn = hasListeners && worstRtt >= RTT_WARN_MS;
-
-	if (macAlert) {
+	if (isComputerAt("alert", data)) {
 		return {
 			level: "alert",
 			label: "Computer strained",
@@ -53,7 +51,7 @@ export function assessHealth(data: PerfPayload | null): HealthAssessment {
 				"Your computer is struggling — audio may stutter. Try closing other apps or removing a channel.",
 		};
 	}
-	if (netAlert) {
+	if (isNetworkAt("alert", data)) {
 		return {
 			level: "alert",
 			label: "Network latency high",
@@ -61,7 +59,7 @@ export function assessHealth(data: PerfPayload | null): HealthAssessment {
 				"Some listeners may hear stutters. Check the host and listener connections.",
 		};
 	}
-	if (macWarn) {
+	if (isComputerAt("warn", data)) {
 		return {
 			level: "warn",
 			label: "Computer busy",
@@ -69,7 +67,7 @@ export function assessHealth(data: PerfPayload | null): HealthAssessment {
 				"Your computer is working harder than usual. Audio should still sound fine — heads up in case things get busier.",
 		};
 	}
-	if (netWarn) {
+	if (isNetworkAt("warn", data)) {
 		return {
 			level: "warn",
 			label: "Network latency elevated",
@@ -80,9 +78,10 @@ export function assessHealth(data: PerfPayload | null): HealthAssessment {
 	return {
 		level: "ok",
 		label: "System OK",
-		message: hasListeners
-			? "System performance is good — your computer is keeping up and listeners are connected cleanly."
-			: "System performance is good — your computer is keeping up. Waiting for listeners to tune in.",
+		message:
+			data.users.clients.length > 0
+				? "System performance is good — your computer is keeping up and listeners are connected cleanly."
+				: "System performance is good — your computer is keeping up. Waiting for listeners to tune in.",
 	};
 }
 
