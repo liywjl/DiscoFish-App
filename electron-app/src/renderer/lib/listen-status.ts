@@ -47,8 +47,6 @@ export function describeSyncStatus(state: ListenState) {
 	return isFineTuning(sync) ? `${sync.label} · fine-tuning sync` : sync.label;
 }
 
-export const NO_INPUTS_STATUS = "No inputs in this channel";
-
 // Nothing will arrive until the host adds an input, so neither "Playing" nor
 // "Syncing audio" is true, however long the listener waits.
 export function isWaitingForInputs(
@@ -56,6 +54,14 @@ export function isWaitingForInputs(
 	channel?: { inputs: unknown[] },
 ) {
 	return isPlaying && status !== "connecting" && channel?.inputs.length === 0;
+}
+
+export function describePlayback(
+	state: ListenState,
+	channel?: { inputs: unknown[] },
+) {
+	if (isWaitingForInputs(state, channel)) return "No inputs in this channel";
+	return describeSyncStatus(state);
 }
 
 export function statusDotClass({ status, isPlaying, sync }: ListenState) {

@@ -5,11 +5,11 @@ import { channelAccentBorder } from "../lib/channel-accent";
 import type { Channel, InputOption } from "../lib/types";
 import { useChannelActions } from "../lib/use-channels-context";
 import { pluralize } from "../lib/utils";
+import { ChannelInputsDialog } from "./ChannelInputsDialog";
 import { ChannelMeter } from "./ChannelMeter";
 import { ChannelInputs } from "./channel-card/ChannelInputs";
 import { ChannelNameInput } from "./channel-card/ChannelNameInput";
 import { ChannelThemePicker } from "./channel-theme/ChannelThemePicker";
-import { InputSelectionModal } from "./InputSelectionModal";
 import { MaterialIcon } from "./MaterialIcon";
 import { OverflowModal } from "./OverflowModal";
 
@@ -38,12 +38,9 @@ export const ChannelCard = memo(function ChannelCard({
 	levels,
 }: ChannelCardProps) {
 	const {
-		setInputDevice,
-		addMicrophone,
 		setChannelTheme,
 		removeChannel,
 		renameChannel,
-		addInput,
 		refreshInputs,
 		removeInput,
 	} = useChannelActions();
@@ -138,22 +135,11 @@ export const ChannelCard = memo(function ChannelCard({
 			)}
 
 			{dialog === "inputs" && (
-				<InputSelectionModal
-					onAddMicrophone={(device, inputChannel) =>
-						addMicrophone(channel.id, device, inputChannel)
-					}
-					onClose={closeDialog}
+				<ChannelInputsDialog
+					channel={channel}
 					availableInputs={availableInputs}
-					selectedInputs={channel.inputs.map(
-						(input) => input.sourceId ?? input.streamId,
-					)}
-					selectedDetails={channel.inputs}
-					onSetInputDevice={(sourceId, device, pair) =>
-						setInputDevice(channel.id, sourceId, device, pair)
-					}
-					onAddInput={(sourceId) => addInput(channel.id, sourceId)}
-					onRemoveInput={removeChannelInput}
 					isLoading={isLoadingInputs}
+					onClose={closeDialog}
 				/>
 			)}
 

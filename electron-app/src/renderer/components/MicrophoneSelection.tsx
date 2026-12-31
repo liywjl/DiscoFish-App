@@ -3,7 +3,10 @@ import type {
 	AudioInputDevice,
 	ChannelInput,
 } from "../../shared/channel-input";
-import { useMicrophoneList } from "../hooks/useMicrophoneList";
+import {
+	type MicrophoneList,
+	useMicrophoneList,
+} from "../hooks/useMicrophoneList";
 import { getHostBridge } from "../lib/host-api";
 import {
 	canResume,
@@ -14,9 +17,8 @@ import {
 import { errorMessage } from "../lib/read-error";
 import { MaterialIcon } from "./MaterialIcon";
 import { MicrophoneAccessNotice } from "./microphones/MicrophoneAccessNotice";
-import { MicrophoneCard } from "./microphones/MicrophoneCard";
+import { MicrophoneGrid } from "./microphones/MicrophoneGrid";
 import { MicrophoneSettingsPanel } from "./microphones/MicrophoneSettingsPanel";
-import { NoMicrophones } from "./microphones/NoMicrophones";
 
 export type AddMicrophone = (
 	device: AudioInputDevice,
@@ -29,6 +31,11 @@ interface MicrophoneSelectionProps {
 	onRemove: (sourceId: string) => void | Promise<void>;
 }
 
+const NOTHING_FOUND_YET: Pick<MicrophoneList, "devices" | "activeStreamIds"> = {
+	devices: [],
+	activeStreamIds: [],
+};
+
 export function MicrophoneSelection({
 	selectedInputs,
 	onAdd,
@@ -39,11 +46,9 @@ export function MicrophoneSelection({
 	const [pendingId, setPendingId] = useState<string | null>(null);
 	const [focusedId, setFocusedId] = useState<string | null>(null);
 	const busy = pendingId !== null;
-	const activity = {
-		pendingId,
-		activeStreamIds: list?.activeStreamIds ?? [],
-	};
-	const options = microphoneOptions(list?.devices ?? [], selectedInputs);
+	const { devices, activeStreamIds } = list ?? NOTHING_FOUND_YET;
+	const activity = { pendingId, activeStreamIds };
+	const options = microphoneOptions(devices, selectedInputs);
 	const focused =
 		options.find((option) => option.id === focusedId) ??
 		options.find((option) => option.selected);
@@ -127,27 +132,14 @@ export function MicrophoneSelection({
 						{problem}
 					</p>
 				)}
-				{list && options.length === 0 && <NoMicrophones />}
-				<div
-					className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,140px),1fr))] gap-2"
-					data-testid="microphone-grid"
-				>
-					{options.map((option) => (
-						<MicrophoneCard
-							key={option.id}
-							option={option}
-							description={describeMicrophone(option, activity)}
-							focused={focused?.id === option.id}
-							busy={busy}
-							onToggle={toggle}
-							onFocus={setFocusedId}
-						/>
-					))}
-				</div>
-				{options.length > 0 && (
-					<p className="mt-4 text-xs text-on-surface-variant">
-						Select one or more inputs to share with this channel.
-					</p>
+				{(list || options.length > 0) && (
+					<MicrophoneGrid
+						options={options}
+						activity={activity}
+						focusedId={focused?.id}
+						onToggle={toggle}
+						onFocus={setFocusedId}
+					/>
 				)}
 				{busy && (
 					<p role="status" className="mt-3 text-sm text-on-surface">
@@ -159,9 +151,7 @@ export function MicrophoneSelection({
 			<MicrophoneSettingsPanel
 				option={focused}
 				description={focused ? describeMicrophone(focused, activity) : ""}
-				resumable={
-					focused ? canResume(focused, activity.activeStreamIds) : false
-				}
+				resumable={focused ? canResume(focused, activeStreamIds) : false}
 				busy={busy}
 				onResume={resume}
 				onToggle={toggle}

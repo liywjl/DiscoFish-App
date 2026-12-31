@@ -10,6 +10,7 @@ import { Link, MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { useHealthStatus } from "../hooks/useHealthStatus";
 import { hostFetch } from "../lib/host-api";
+import { basePerfPayload } from "../testing/perf-payload";
 import App from "./App";
 
 vi.mock("../lib/host-api", () => ({ hostFetch: vi.fn() }));
@@ -55,7 +56,7 @@ it("keeps the host health monitor and its status across Simple/Advanced navigati
 	vi.useFakeTimers();
 	vi.mocked(hostFetch).mockResolvedValue({
 		ok: true,
-		json: async () => ({ cpu: { percent: 20 } }),
+		json: async () => basePerfPayload(),
 	} as Response);
 	await act(async () => {
 		render(
@@ -73,9 +74,11 @@ it("keeps the host health monitor and its status across Simple/Advanced navigati
 	expect(hostFetch).toHaveBeenCalledOnce();
 
 	// Real overload is still detected while the badge is hidden in Simple.
+	const overloaded = basePerfPayload();
+	overloaded.cpu.percent = 95;
 	vi.mocked(hostFetch).mockResolvedValue({
 		ok: true,
-		json: async () => ({ cpu: { percent: 95 } }),
+		json: async () => overloaded,
 	} as Response);
 	await act(() => vi.advanceTimersByTimeAsync(10000));
 	expect(hostFetch).toHaveBeenCalledTimes(3);

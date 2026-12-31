@@ -11,33 +11,7 @@
 		"maxCyclomatic": 15,
 		"maxCognitive": 15,
 		"maxCrap": 0,
-		"failOnStaleThresholdOverride": "stale",
-		"thresholdOverrides": [
-			{
-				"files": ["electron-app/src/renderer/components/ListenView.tsx"],
-				"functions": ["ListenView"],
-				"maxCyclomatic": 24
-			},
-			{
-				"files": ["electron-app/src/renderer/hooks/useHealthStatus.ts"],
-				"functions": ["assessHealth"],
-				"maxCyclomatic": 22
-			},
-			{
-				"files": [
-					"electron-app/src/renderer/components/audio-settings/DeviceCaptureSettings.tsx"
-				],
-				"functions": ["DeviceCaptureSettings"],
-				"maxCyclomatic": 19
-			},
-			{
-				"files": [
-					"electron-app/src/renderer/components/MicrophoneSelection.tsx"
-				],
-				"functions": ["MicrophoneSelection"],
-				"maxCyclomatic": 17
-			}
-		]
+		"failOnStaleThresholdOverride": "stale"
 	},
 	"boundaries": {
 		"zones": [
@@ -102,11 +76,6 @@
 		}
 	],
 	"duplication": {
-		"ignoredClones": [
-			"dup:f84a9f0354cdc9b8:2",
-			"dup:26a53f63e601f140:2",
-			"dup:c4aa9b425ac850a2:2",
-			"dup:01118fb778f44980:2"
-		]
+		"ignoredClones": ["dup:26a53f63e601f140:2", "dup:c4aa9b425ac850a2:2"]
 	}
 }

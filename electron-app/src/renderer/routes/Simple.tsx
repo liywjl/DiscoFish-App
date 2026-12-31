@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { InputAvatar } from "@/components/InputAvatar";
-import { InputSelectionModal } from "@/components/InputSelectionModal";
 import { LogoMark } from "@/components/LogoMark";
 import { ListenTabs } from "@/components/listen/ListenTabs";
 import { MaterialIcon } from "@/components/MaterialIcon";
@@ -13,6 +12,7 @@ import { useHostInfo } from "@/hooks/useHostInfo";
 import { useServerErrors } from "@/hooks/useServerErrors";
 import { useChannelsContext } from "@/lib/use-channels-context";
 import { CapacityNotice } from "../components/CapacityNotice";
+import { ChannelInputsDialog } from "../components/ChannelInputsDialog";
 import { ChannelMeter } from "../components/ChannelMeter";
 import { NetworkSetupHelp } from "../components/NetworkSetupHelp";
 import { RecordingSetupButton } from "../components/RecordingSetupButton";
@@ -36,10 +36,7 @@ export default function Simple() {
 		availableInputOptions,
 		isLoadingInputs,
 		addChannel,
-		addInput,
 		refreshInputs,
-		setInputDevice,
-		addMicrophone,
 		removeInput,
 	} = useChannelsContext();
 	const { errors, dismiss: dismissError } = useServerErrors();
@@ -261,22 +258,11 @@ export default function Simple() {
 			<UpdateButton className="shrink-0 px-3 pb-2" />
 
 			{inputModalOpen && (
-				<InputSelectionModal
-					onAddMicrophone={(device, inputChannel) =>
-						addMicrophone(channel.id, device, inputChannel)
-					}
-					onClose={() => setInputModalOpen(false)}
+				<ChannelInputsDialog
+					channel={channel}
 					availableInputs={availableInputOptions}
-					selectedInputs={channel.inputs.map(
-						(input) => input.sourceId ?? input.streamId,
-					)}
-					selectedDetails={channel.inputs}
-					onSetInputDevice={(sourceId, device, pair) =>
-						setInputDevice(channel.id, sourceId, device, pair)
-					}
-					onAddInput={(sourceId) => addInput(channel.id, sourceId)}
-					onRemoveInput={(sourceId) => removeInput(channel.id, sourceId)}
 					isLoading={isLoadingInputs}
+					onClose={() => setInputModalOpen(false)}
 				/>
 			)}
 		</div>
