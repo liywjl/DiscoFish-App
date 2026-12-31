@@ -9,14 +9,14 @@ function channel(id: string, streamIds: string[]): ChannelState {
 describe("StreamChannelIndex", () => {
 	it("finds every channel routing a stream", () => {
 		const channels = new ChannelMap();
-		channels.set("one", channel("one", ["stream_1", "stream_2"]));
-		channels.set("two", channel("two", ["stream_1"]));
+		channels.set("one", channel("one", ["window_1", "window_2"]));
+		channels.set("two", channel("two", ["window_1"]));
 		const index = new StreamChannelIndex(() => channels);
-		expect(index.channelsFor("stream_1").map(({ id }) => id)).toEqual([
+		expect(index.channelsFor("window_1").map(({ id }) => id)).toEqual([
 			"one",
 			"two",
 		]);
-		expect(index.channelsFor("stream_3")).toEqual([]);
+		expect(index.channelsFor("window_3")).toEqual([]);
 	});
 
 	it("follows map edits, marked input edits and replaced maps", () => {
@@ -24,17 +24,17 @@ describe("StreamChannelIndex", () => {
 		const index = new StreamChannelIndex(() => channels);
 		const music = channel("music", []);
 		channels.set("music", music);
-		expect(index.channelsFor("stream_1")).toEqual([]);
+		expect(index.channelsFor("window_1")).toEqual([]);
 
-		music.streamIds.push("stream_1");
+		music.streamIds.push("window_1");
 		channels.markInputsChanged();
-		expect(index.channelsFor("stream_1")).toEqual([music]);
+		expect(index.channelsFor("window_1")).toEqual([music]);
 
 		channels.delete("music");
-		expect(index.channelsFor("stream_1")).toEqual([]);
+		expect(index.channelsFor("window_1")).toEqual([]);
 
 		channels = new ChannelMap();
-		channels.set("talk", channel("talk", ["stream_1"]));
-		expect(index.channelsFor("stream_1").map(({ id }) => id)).toEqual(["talk"]);
+		channels.set("talk", channel("talk", ["window_1"]));
+		expect(index.channelsFor("window_1").map(({ id }) => id)).toEqual(["talk"]);
 	});
 });

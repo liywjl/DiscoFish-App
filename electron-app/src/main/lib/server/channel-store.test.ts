@@ -36,10 +36,10 @@ describe("readChannelList", () => {
 	});
 
 	it("keeps listeners and saved inputs of channels that already exist", () => {
-		const existing = channel("a", ["stream_1"]);
-		existing.inputDetails = [{ streamId: "stream_1", name: "Music", pid: 1 }];
+		const existing = channel("a", ["window_1"]);
+		existing.inputDetails = [{ streamId: "window_1", name: "Music", pid: 1 }];
 		const reading = readChannelList(
-			[{ id: "a", name: "Renamed", streamIds: ["stream_1"] }],
+			[{ id: "a", name: "Renamed", streamIds: ["window_1"] }],
 			channelMap(existing),
 		);
 		const next = reading.problem ? undefined : reading.channels.get("a");
@@ -86,35 +86,35 @@ describe("normalizeChannel", () => {
 describe("diffChannels", () => {
 	it("reports removed channels and every previous stream", () => {
 		const previous = channelMap(
-			channel("kept", ["stream_1"]),
-			channel("rerouted", ["stream_2"]),
-			channel("removed", ["stream_3"]),
+			channel("kept", ["window_1"]),
+			channel("rerouted", ["window_2"]),
+			channel("removed", ["window_3"]),
 		);
 		const next = channelMap(
-			channel("kept", ["stream_1"]),
-			channel("rerouted", ["stream_2", "stream_4"]),
+			channel("kept", ["window_1"]),
+			channel("rerouted", ["window_2", "window_4"]),
 		);
 		const diff = diffChannels(previous, next);
 		expect(diff.removed.map(({ id }) => id)).toEqual(["removed"]);
 		expect(diff.previousStreamIds).toEqual([
-			"stream_1",
-			"stream_2",
-			"stream_3",
+			"window_1",
+			"window_2",
+			"window_3",
 		]);
 	});
 
 	it("drives each effect from the diff", () => {
-		const removed = channel("removed", ["stream_3"]);
+		const removed = channel("removed", ["window_3"]);
 		const effects = {
 			stopCaptureIfUnused: vi.fn(),
 			retireChannel: vi.fn(),
 			pruneMixers: vi.fn(),
 		};
 		applyChannelDiff(
-			{ removed: [removed], previousStreamIds: ["stream_3"] },
+			{ removed: [removed], previousStreamIds: ["window_3"] },
 			effects,
 		);
-		expect(effects.stopCaptureIfUnused).toHaveBeenCalledWith("stream_3");
+		expect(effects.stopCaptureIfUnused).toHaveBeenCalledWith("window_3");
 		expect(effects.retireChannel).toHaveBeenCalledWith(removed);
 		expect(effects.pruneMixers).toHaveBeenCalledOnce();
 	});

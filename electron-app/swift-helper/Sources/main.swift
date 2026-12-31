@@ -167,24 +167,6 @@ class AudioCaptureManager {
         return Dictionary(regular.map { ($0.processIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    func listApps() async throws -> [[String: Any]] {
-        try requireRecordingAccess()
-        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-        let runningApps = regularApplicationsByPID()
-
-        return content.applications.compactMap { app in
-            // Only include regular apps
-            guard let runningApp = runningApps[app.processID] else { return nil }
-            var appInfo: [String: Any] = [
-                "pid": app.processID,
-                "name": app.applicationName,
-                "bundleId": app.bundleIdentifier
-            ]
-            appInfo["icon"] = icons.base64PNG(for: runningApp)
-            return appInfo
-        }
-    }
-
     private func isListableWindow(_ window: SCWindow) -> Bool {
         guard let title = window.title, !title.isEmpty else { return false }
         guard window.windowLayer == 0 else { return false }
@@ -246,18 +228,10 @@ class AudioCaptureManager {
         }
     }
 
-    func startCapture(pid: pid_t, appName: String) async throws {
-        try requireRecordingAccess()
-        try await startScreenCapture(ScreenAudioCapture(target: .app(pid: pid, appName: appName), webSocket: webSocket))
-    }
-
     func startWindowCapture(windowID: CGWindowID, windowTitle: String, ownerPID: pid_t, ownerAppName: String) async throws {
         try requireRecordingAccess()
-        let target = ScreenCaptureTarget.window(windowID: windowID, windowTitle: windowTitle, ownerPID: ownerPID, ownerAppName: ownerAppName)
-        try await startScreenCapture(ScreenAudioCapture(target: target, webSocket: webSocket))
-    }
-
-    private func startScreenCapture(_ capture: ScreenAudioCapture) async throws {
+        let window = CapturedWindow(id: windowID, title: windowTitle, ownerPID: ownerPID, ownerAppName: ownerAppName)
+        let capture = ScreenAudioCapture(window: window, webSocket: webSocket)
         capture.onStoppedWithError = { [screenCaptures] capture in
             screenCaptures.forget(capture)
         }
@@ -369,7 +343,6 @@ class AudioCaptureApp {
                     ])
                 case "connected":
                     print("✅ Server acknowledged connection")
-                    // Request apps list after connection
 
                 case "list_microphones", "start_microphone_capture":
                     var response: [String: Any] = ["type": "microphone_response", "requestId": json["requestId"] as? String ?? ""]
@@ -399,17 +372,6 @@ class AudioCaptureApp {
                     } catch { response["error"] = error.localizedDescription }
                     webSocket.sendJSON(response)
                 
-                case "list_apps":
-                    print("📋 Fetching apps list...")
-                    let apps = try await captureManager?.listApps() ?? []
-                    print("📋 Found \(apps.count) apps")
-                    webSocket.sendJSON([
-                        "type": "apps_list",
-                        "requestId": json["requestId"] ?? "",
-                        "apps": apps
-                    ])
-                    print("📤 Sent apps list")
-                
                 case "list_windows":
                     let windows = try await captureManager?.listWindows() ?? []
                     webSocket.sendJSON([
@@ -417,16 +379,6 @@ class AudioCaptureApp {
                         "requestId": json["requestId"] ?? "",
                         "windows": windows
                     ])
-                
-                case "start_capture":
-                    guard let pid = json["appPid"] as? Int,
-                          let appName = json["appName"] as? String else {
-                        webSocket.sendJSON(invalidCaptureRequest(json))
-                        return
-                    }
-                    print("🎬 Starting capture for \(appName) (PID: \(pid))")
-                    try await captureManager?.startCapture(pid: pid_t(pid), appName: appName)
-                    webSocket.sendJSON(["type": "capture_started", "requestId": json["requestId"] ?? ""])
                 
                 case "start_window_capture":
                     guard let windowID = json["windowID"] as? Int,

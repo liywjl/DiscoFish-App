@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { once } from "node:events";
 import net from "node:net";
+import { HelperFrameKind } from "@discofish/protocol";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import type { AudioLevelsMessage } from "../../shared/host-events";
@@ -39,19 +40,20 @@ async function connectHelper() {
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
-			streamId: "stream_1",
+			streamId: "window_1",
 			appPid: 1,
 			appName: "Fixture",
 		}),
 	);
 	await vi.waitFor(() =>
-		expect(server.state.streams.has("stream_1")).toBe(true),
+		expect(server.state.streams.has("window_1")).toBe(true),
 	);
 	return helper;
 }
 
 function loudFrame() {
 	const packet = Buffer.alloc(8 + FRAMES * 2 * Float32Array.BYTES_PER_ELEMENT);
+	packet.writeUInt32LE(HelperFrameKind.window, 0);
 	packet.writeUInt32LE(1, 4);
 	for (let offset = 8; offset < packet.length; offset += 4)
 		packet.writeFloatLE(0.5, offset);
@@ -93,7 +95,7 @@ it("pushes meter levels to the authenticated host and never to listeners", async
 	helper.send(loudFrame());
 	await vi.waitFor(() =>
 		expect(
-			audioLevels(hostMessages).at(-1)?.streamLevels.stream_1,
+			audioLevels(hostMessages).at(-1)?.streamLevels.window_1,
 		).toBeGreaterThan(0),
 	);
 	expect(listenerMessages.map((message) => message.type)).toContain("streams");

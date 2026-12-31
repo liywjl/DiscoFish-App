@@ -12,8 +12,6 @@ import type { StreamRegistry } from "./stream-registry";
 export const HELPER_REPLACED_CLOSE_CODE = 4001;
 const DEVICE_REQUEST_TIMEOUT_MS = 30_000;
 
-export type HelperListReply = "windows_list" | "apps_list";
-
 export type DeviceReply = {
 	devices?: unknown[];
 	streamId?: string;
@@ -28,13 +26,13 @@ export type HelperLink = {
 	send(message: unknown): void;
 	request(message: JsonRecord, timeoutMs?: number): Promise<JsonRecord>;
 	requestDevice(type: string, fields?: JsonRecord): Promise<DeviceReply>;
-	nextReply(type: HelperListReply, wait: ReplyWait): Promise<boolean>;
+	nextReply(type: "windows_list", wait: ReplyWait): Promise<boolean>;
 	stopCaptureIfUnused(streamId: string): void;
 	holdCaptures(covers: (streamId: string) => boolean): () => void;
 };
 
 type HelperConnectionDeps = {
-	state: Pick<ServerState, "helperConnected" | "windowsCache" | "appsCache">;
+	state: Pick<ServerState, "helperConnected" | "windowsCache">;
 	streams: StreamRegistry;
 	routeAudio(frame: Buffer): void;
 	isCaptureInUse(streamId: string): boolean;
@@ -57,15 +55,6 @@ function readWindowList(windows: unknown): WindowInfo[] {
 		ownerAppName: String(window.ownerAppName || ""),
 		bundleId: window.bundleId ? String(window.bundleId) : undefined,
 		icon: window.icon ? String(window.icon) : undefined,
-	}));
-}
-
-function readAppList(apps: unknown): ServerState["appsCache"] {
-	if (!Array.isArray(apps)) return [];
-	return apps.filter(isJsonRecord).map((app) => ({
-		pid: Number(app.pid),
-		name: String(app.name || ""),
-		icon: app.icon ? String(app.icon) : undefined,
 	}));
 }
 
@@ -187,13 +176,6 @@ export function createHelperConnection({
 				listReplies.deliver("windows_list");
 			},
 		],
-		[
-			"apps_list",
-			(message) => {
-				state.appsCache = readAppList(message.apps);
-				listReplies.deliver("apps_list");
-			},
-		],
 		["register_stream", (message) => streams.register(message)],
 		["stop_stream", (message) => streams.stop(String(message.streamId || ""))],
 	]);
@@ -225,8 +207,6 @@ export function createHelperConnection({
 		for (const complete of deviceRequests.values())
 			complete({ error: "Audio helper disconnected. Try again." });
 		state.windowsCache = [];
-		// Clear apps cache to free memory from potentially large icon base64 strings
-		state.appsCache = [];
 		listReplies.cancelAll();
 		streams.endAll();
 	}

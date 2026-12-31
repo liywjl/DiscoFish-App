@@ -584,8 +584,6 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 	private async handleMessage(raw: string): Promise<void> {
 		const msg = parseMessage(raw);
 		switch (msg?.type) {
-			case "list_apps":
-				return this.sendAppsList();
 			/**
 			 * Linux has no per-window audio: PipeWire scopes audio to a stream, not
 			 * a window. But the host UI builds its input picker solely from this
@@ -594,8 +592,6 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 			 */
 			case "list_windows":
 				return this.sendWindowsList();
-			case "start_capture":
-				return this.startRequestedCapture(msg.appPid, msg.appName);
 			case "start_window_capture":
 				return this.startRequestedCapture(msg.windowID, msg.ownerAppName);
 			case "stop_capture":
@@ -603,18 +599,6 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 			case "channel_inputs":
 				return this.placeCaptures(msg.channels);
 		}
-	}
-
-	private async sendAppsList(): Promise<void> {
-		const inputs = await this.listInputs();
-		this.send({
-			type: "apps_list",
-			apps: inputs.map((i) => ({
-				pid: i.id,
-				name: i.appName,
-				icon: i.icon,
-			})),
-		});
 	}
 
 	private async sendWindowsList(): Promise<void> {

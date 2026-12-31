@@ -55,13 +55,13 @@ describe("WindowsAudioCapture", () => {
 		const socket = await connectedSocket();
 
 		socket.onmessage?.({ data: "{not json" });
-		socket.onmessage?.({ data: '{"type":"list_apps","requestId":"r1"}' });
+		socket.onmessage?.({ data: '{"type":"list_windows","requestId":"r1"}' });
 
 		expect(warn).toHaveBeenCalledOnce();
-		expect(JSON.parse(socket.send.mock.calls[0][0])).toEqual({
-			type: "apps_list",
+		expect(JSON.parse(socket.send.mock.calls[0][0])).toMatchObject({
+			type: "windows_list",
 			requestId: "r1",
-			apps: [{ pid: 1, name: "System Audio" }],
+			windows: [{ windowID: 1, ownerAppName: "System Audio" }],
 		});
 	});
 

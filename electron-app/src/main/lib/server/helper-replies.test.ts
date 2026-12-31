@@ -9,7 +9,7 @@ describe("HelperReplyWaiters", () => {
 	it("resolves when the next reply of that type arrives", async () => {
 		const waiters = new HelperReplyWaiters();
 		const reply = waiters.next("windows_list", { timeoutMs: 1000 });
-		waiters.deliver("apps_list");
+		waiters.deliver("another_list");
 		waiters.deliver("windows_list");
 		expect(await reply).toBe(true);
 	});
@@ -25,7 +25,7 @@ describe("HelperReplyWaiters", () => {
 	it("stops waiting when the caller aborts", async () => {
 		const waiters = new HelperReplyWaiters();
 		const abort = new AbortController();
-		const reply = waiters.next("apps_list", {
+		const reply = waiters.next("another_list", {
 			timeoutMs: 60_000,
 			signal: abort.signal,
 		});
@@ -36,7 +36,7 @@ describe("HelperReplyWaiters", () => {
 	it("releases every waiter when the helper goes away", async () => {
 		const waiters = new HelperReplyWaiters();
 		const replies = [
-			waiters.next("apps_list", { timeoutMs: 60_000 }),
+			waiters.next("another_list", { timeoutMs: 60_000 }),
 			waiters.next("windows_list", { timeoutMs: 60_000 }),
 		];
 		waiters.cancelAll();

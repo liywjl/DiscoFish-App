@@ -44,7 +44,7 @@ const channel: ChannelInfo = {
 	id: "ch_1",
 	name: "Main",
 	inputs: ["Music"],
-	streamIds: ["stream_1"],
+	streamIds: ["window_1"],
 	listenerCount: 2,
 };
 

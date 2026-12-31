@@ -3,7 +3,7 @@ import CoreMedia
 private let frameHeaderBytes = 8
 
 // Binary frame format: [u32 kind LE][u32 id LE][Float32 interleaved samples...]
-// kind=0 means app capture, id=pid. kind=1 means window capture, id=windowID.
+// kind=1 means window capture, id=windowID.
 // The two-field header is required so two captures that share a pid
 // (e.g. two Chrome windows owned by the same browser process) can be
 // routed to distinct streams on the server.

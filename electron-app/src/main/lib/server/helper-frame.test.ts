@@ -12,7 +12,6 @@ function frame(header: number[], payloadBytes = 8) {
 
 describe("decodeHelperFrame", () => {
 	it.each([
-		[HelperFrameKind.app, [7], "stream_7", 8],
 		[HelperFrameKind.window, [7], "window_7", 8],
 		[HelperFrameKind.device, [7, 3], "device_7_3", 12],
 		[HelperFrameKind.microphone, [7, 2], "microphone_7_2", 12],
@@ -25,11 +24,12 @@ describe("decodeHelperFrame", () => {
 	});
 
 	it("rejects unknown kinds", () => {
+		expect(decodeHelperFrame(frame([0, 1]))).toBeNull();
 		expect(decodeHelperFrame(frame([4, 1]))).toBeNull();
 	});
 
 	it("rejects frames that carry no audio after the header", () => {
-		expect(decodeHelperFrame(frame([HelperFrameKind.app, 1], 0))).toBeNull();
+		expect(decodeHelperFrame(frame([HelperFrameKind.window, 1], 0))).toBeNull();
 		expect(
 			decodeHelperFrame(frame([HelperFrameKind.device, 1, 3], 0)),
 		).toBeNull();

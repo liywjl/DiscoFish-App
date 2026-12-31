@@ -12,7 +12,7 @@ describe("ControlMessage types", () => {
 		const msg: ControlMessage = {
 			type: "streams",
 			streams: [
-				{ id: "stream_1", appName: "Chrome", appPid: 1234, clientCount: 2 },
+				{ id: "window_1", appName: "Chrome", appPid: 1234, clientCount: 2 },
 			],
 			channels: [
 				{
@@ -48,36 +48,36 @@ describe("ControlMessage types", () => {
 	it("subscribed message with stream has correct structure", () => {
 		const msg: ControlMessage = {
 			type: "subscribed",
-			streamId: "stream_123",
+			streamId: "window_123",
 			appName: "Safari",
 		};
 
 		expect(msg.type).toBe("subscribed");
-		expect(msg.streamId).toBe("stream_123");
+		expect(msg.streamId).toBe("window_123");
 		expect(msg.appName).toBe("Safari");
 	});
 
 	it("stream_ended message has correct structure", () => {
 		const msg: ControlMessage = {
 			type: "stream_ended",
-			streamId: "stream_456",
+			streamId: "window_456",
 		};
 
 		expect(msg.type).toBe("stream_ended");
-		expect(msg.streamId).toBe("stream_456");
+		expect(msg.streamId).toBe("window_456");
 	});
 });
 
 describe("StreamInfo type", () => {
 	it("represents a stream with all fields", () => {
 		const stream: StreamInfo = {
-			id: "stream_1",
+			id: "window_1",
 			appName: "Firefox",
 			appPid: 5678,
 			clientCount: 3,
 		};
 
-		expect(stream.id).toBe("stream_1");
+		expect(stream.id).toBe("window_1");
 		expect(stream.appName).toBe("Firefox");
 		expect(stream.appPid).toBe(5678);
 		expect(stream.clientCount).toBe(3);
@@ -90,14 +90,14 @@ describe("ChannelInfo type", () => {
 			id: "ch_1",
 			name: "Music",
 			inputs: ["Spotify", "YouTube"],
-			streamIds: ["stream_100", "stream_200"],
+			streamIds: ["window_100", "window_200"],
 			listenerCount: 5,
 		};
 
 		expect(channel.id).toBe("ch_1");
 		expect(channel.name).toBe("Music");
 		expect(channel.inputs).toEqual(["Spotify", "YouTube"]);
-		expect(channel.streamIds).toEqual(["stream_100", "stream_200"]);
+		expect(channel.streamIds).toEqual(["window_100", "window_200"]);
 		expect(channel.listenerCount).toBe(5);
 	});
 

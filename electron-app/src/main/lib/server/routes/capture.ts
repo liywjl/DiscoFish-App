@@ -1,11 +1,7 @@
 import express from "express";
 import type { ChannelInput } from "../../../../shared/channel-input";
 import { HelperRequestError } from "../../helper-requests";
-import type {
-	CaptureGateway,
-	PermissionReport,
-	SourceListRoute,
-} from "../capture-gateway";
+import type { CaptureGateway, PermissionReport } from "../capture-gateway";
 import {
 	addChannelInput,
 	MAX_INPUT_NAME_LENGTH,
@@ -23,7 +19,7 @@ const MAX_DEVICE_CHANNEL = 255;
 type CaptureRouteDeps = {
 	gateway: CaptureGateway;
 	helper: HelperLink;
-	state: Pick<ServerState, "channels" | "windowsCache" | "appsCache">;
+	state: Pick<ServerState, "channels" | "windowsCache">;
 	broadcastStreamList(): void;
 };
 
@@ -177,19 +173,6 @@ export function captureRoutes({
 		broadcastStreamList();
 	}
 
-	function sourceListHandler(route: SourceListRoute): express.RequestHandler {
-		return async (_req, res) => {
-			const requestClosed = new AbortController();
-			res.once("close", () => requestClosed.abort());
-			try {
-				const body = await gateway.listSources(route, requestClosed.signal);
-				if (body) res.json(body);
-			} catch (error) {
-				helperFailure(res, error);
-			}
-		};
-	}
-
 	router.get("/permissions", (_req, res) =>
 		sendPermissionReport(res, () => gateway.permissions()),
 	);
@@ -198,25 +181,16 @@ export function captureRoutes({
 		sendPermissionReport(res, () => gateway.requestPermission()),
 	);
 
-	router.get(
-		"/windows",
-		sourceListHandler({
-			request: "list_windows",
-			reply: "windows_list",
-			field: "windows",
-			cached: () => state.windowsCache,
-		}),
-	);
-
-	router.get(
-		"/apps",
-		sourceListHandler({
-			request: "list_apps",
-			reply: "apps_list",
-			field: "apps",
-			cached: () => state.appsCache,
-		}),
-	);
+	router.get("/windows", async (_req, res) => {
+		const requestClosed = new AbortController();
+		res.once("close", () => requestClosed.abort());
+		try {
+			const body = await gateway.listWindows(requestClosed.signal);
+			if (body) res.json(body);
+		} catch (error) {
+			helperFailure(res, error);
+		}
+	});
 
 	router.get("/microphones", async (_req, res) => {
 		try {
@@ -333,21 +307,6 @@ export function captureRoutes({
 		}
 	});
 
-	router.post("/start", async (req, res) => {
-		helper.wake();
-		const pid = Number(req.body?.pid);
-		const name = String(req.body?.name || "Unknown");
-		if (!Number.isFinite(pid)) {
-			res.status(400).json({ error: "Missing pid" });
-			return;
-		}
-		await startCaptureForChannel(res, {
-			command: { type: "start_capture", appPid: pid, appName: name },
-			streamId: `stream_${pid}`,
-			channelId: optionalChannelId(req.body),
-		});
-	});
-
 	router.post("/start-window", async (req, res) => {
 		helper.wake();
 		const windowID = Number(req.body?.windowID);
@@ -378,7 +337,7 @@ export function captureRoutes({
 		});
 	});
 
-	router.post(["/stop", "/stop-window"], (req, res) => {
+	router.post("/stop", (req, res) => {
 		const streamId = String(req.body?.streamId || "");
 		if (!streamId) {
 			res.status(400).json({ error: "Missing streamId" });

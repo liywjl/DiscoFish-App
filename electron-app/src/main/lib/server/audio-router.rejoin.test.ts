@@ -10,7 +10,7 @@ const FRAMES = 960;
 
 function packet(id: number, level: number) {
 	const b = Buffer.alloc(HEADER + FRAMES * 8);
-	b.writeUInt32LE(0, 0);
+	b.writeUInt32LE(HelperFrameKind.window, 0);
 	b.writeUInt32LE(id, 4);
 	for (let i = 0; i < FRAMES * 2; i++) b.writeFloatLE(level, HEADER + i * 4);
 	return b;
@@ -24,13 +24,13 @@ describe("an input left in a channel when its partner leaves", () => {
 			id: "c",
 			name: "c",
 			inputs: [],
-			streamIds: ["stream_1", "stream_2"],
+			streamIds: ["window_1", "window_2"],
 			clients: new Set([{}]),
 		} as unknown as ChannelState;
 		channels.set("c", channel);
 		const streams = new Map([
-			["stream_1", { clients: new Set() }],
-			["stream_2", { clients: new Set() }],
+			["window_1", { clients: new Set() }],
+			["window_2", { clients: new Set() }],
 		]) as unknown as Map<string, StreamState>;
 		const sent: number[] = [];
 		const router = createAudioRouter({
@@ -51,7 +51,7 @@ describe("an input left in a channel when its partner leaves", () => {
 		});
 		const frame = (id: number, level: number) => {
 			const b = packet(id, level);
-			b.writeUInt32LE(HelperFrameKind.app, 0);
+			b.writeUInt32LE(HelperFrameKind.window, 0);
 			router.route(b);
 		};
 
@@ -60,7 +60,7 @@ describe("an input left in a channel when its partner leaves", () => {
 		frame(1, 0.11);
 		frame(1, 0.22);
 		// Input 2 leaves.
-		channel.streamIds = ["stream_1"];
+		channel.streamIds = ["window_1"];
 		channels.markInputsChanged();
 		router.pruneMixers(channels);
 		sent.length = 0;
@@ -68,7 +68,7 @@ describe("an input left in a channel when its partner leaves", () => {
 		vi.advanceTimersByTime(300000);
 		frame(1, 0.33);
 		// Input 2 comes back.
-		channel.streamIds = ["stream_1", "stream_2"];
+		channel.streamIds = ["window_1", "window_2"];
 		channels.markInputsChanged();
 		router.pruneMixers(channels);
 		sent.length = 0;

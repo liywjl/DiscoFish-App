@@ -46,7 +46,6 @@ export type ChannelSnapshot = {
 
 export type AppMeta = {
 	version: string;
-	lastUpdateCheckAt: number | null;
 };
 
 export type ListenerConnection = {

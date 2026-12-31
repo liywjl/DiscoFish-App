@@ -23,13 +23,13 @@ function createChannelPlayingOneInput() {
 		id: "c",
 		name: "c",
 		inputs: [],
-		streamIds: ["stream_1"],
+		streamIds: ["window_1"],
 		clients: new Set([{}]),
 	} as unknown as ChannelState;
 	channels.set("c", channel);
 	const streams = new Map([
-		["stream_1", { clients: new Set() }],
-		["stream_2", { clients: new Set() }],
+		["window_1", { clients: new Set() }],
+		["window_2", { clients: new Set() }],
 	]) as unknown as Map<string, StreamState>;
 	const sent: number[] = [];
 	const router = createAudioRouter({
@@ -51,7 +51,7 @@ function createChannelPlayingOneInput() {
 	});
 	const frame = (id: number, level: number) => {
 		const b = Buffer.alloc(HEADER + FRAMES * 8);
-		b.writeUInt32LE(HelperFrameKind.app, 0);
+		b.writeUInt32LE(HelperFrameKind.window, 0);
 		b.writeUInt32LE(id, 4);
 		for (let i = 0; i < FRAMES * 2; i++) b.writeFloatLE(level, HEADER + i * 4);
 		router.route(b);
@@ -74,7 +74,7 @@ it("mixes an added input in without playing it alone in place of the input alrea
 	playBoth(frame, 50);
 
 	sent.length = 0;
-	addChannelInput(channels, channel, "stream_2");
+	addChannelInput(channels, channel, "window_2");
 	playBoth(frame, 50);
 
 	expect(sent.length).toBeGreaterThanOrEqual(49);
@@ -84,15 +84,15 @@ it("mixes an added input in without playing it alone in place of the input alrea
 it("mixes an input added again in without playing it alone", () => {
 	vi.useFakeTimers();
 	const { sent, frame, channels, channel } = createChannelPlayingOneInput();
-	addChannelInput(channels, channel, "stream_2");
+	addChannelInput(channels, channel, "window_2");
 	playBoth(frame, 50);
 
 	// The second input is removed for a while, then added again.
-	channel.streamIds = ["stream_1"];
+	channel.streamIds = ["window_1"];
 	channels.markInputsChanged();
 	playBoth(frame, 50);
 	sent.length = 0;
-	addChannelInput(channels, channel, "stream_2");
+	addChannelInput(channels, channel, "window_2");
 	playBoth(frame, 50);
 
 	expect(sent.length).toBeGreaterThanOrEqual(49);

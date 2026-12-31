@@ -102,7 +102,6 @@ export class FakeHostChannels {
 			case "/api/host/channel-command":
 				return this.command(request.postDataJSON());
 			case "/api/host/stop":
-			case "/api/host/stop-window":
 				return this.stop(request.postDataJSON());
 			case "/api/host/start-window":
 				return this.startWindow(request.postDataJSON());
