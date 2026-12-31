@@ -8,7 +8,7 @@ import {
 	SUPPORT_REPORT_LIMIT,
 	serializeSupportReport,
 } from "@discofish/protocol";
-import { renderSupportDashboard } from "./verification/support-reports.mjs";
+import { describeSupportReport } from "./verification/support-reports.mjs";
 
 const files = process.argv.slice(2);
 if (files.length < 1 || files.length > 20)
@@ -37,11 +37,7 @@ for (const [index, report] of reports.entries())
 		serializeSupportReport(report),
 		{ mode: 0o600 },
 	);
-writeFileSync(
-	path.join(output, "index.html"),
-	renderSupportDashboard(reports),
-	{ mode: 0o600 },
-);
+console.log(reports.map(describeSupportReport).join("\n\n"));
 console.log(
-	`Imported ${reports.length} reports. No files were uploaded.\nOpen: ${path.join(output, "index.html")}\nOr: pnpm verify:view ${output}`,
+	`\nImported ${reports.length} reports to ${output}. Nothing was uploaded.`,
 );

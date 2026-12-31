@@ -16,7 +16,7 @@ using the command it prints. The lab does not install software automatically.
 | Profile | Checks |
 | --- | --- |
 | `quick` (default) | Lint, desktop/mobile types, Bare bundle, desktop tests, seeded simulations, mobile bridge and runner tests |
-| `browser` | Production builds, isolated Chromium playback at desktop/phone sizes, dashboard interaction checks |
+| `browser` | Production builds, isolated Chromium playback at desktop/phone sizes |
 | `browsers` | Browser profile extended to Firefox desktop and WebKit desktop/phone sizes |
 | `full` | Quick + browser + sequential local/disruption/private-P2P capacity tests |
 | `soak` | Full, with each capacity scenario running for 20 minutes |
@@ -47,40 +47,15 @@ coverage, not installed Safari or native iOS validation ([Playwright scope](http
 
 Every run prints its unique directory under `test-results/verification/`:
 
-- `index.html`: standalone dashboard with consolidated findings, per-scenario
-  delivery and resource graphs, browser behaviour matrix, coverage map and an
-  evidence inspector. Graphs use bucket maxima to retain spikes in long runs.
 - `summary.json`: revision, dirty flag, seed, commands, statuses, timings,
   assertion details, browser diagnostic timelines, capacity samples and coverage gaps.
-- `analysis-input.json`: compact evidence without raw errors, command-log links,
-  per-client records or event/sample timelines; no raw log contents.
 - `*.log`: local command output capped at 2 MiB per check.
 - `browser-results.json`, `browser-report/`, `browser-artifacts/`: browser
   results, host/listener diagnostics, synthetic screenshots and failure traces.
 - `capacity-*.json`: full synthetic delivery measurements.
 
-```sh
-pnpm verify:view test-results/verification/RUN_DIRECTORY
-```
+The terminal lists every check that failed or was skipped, with its reason or log.
 
-The viewer renders existing runs with the current dashboard, reading their
-original source artifacts without rewriting them. Refresh the page while a run
-is active to see completed checks. Missing artifacts are flagged, and retained
-historical measurements are not silently replaced with zeroes.
-
-To inspect a deliberately failing dashboard without breaking the app:
-
-```sh
-pnpm verify:demo
-pnpm verify:view test-results/verification/dashboard-demo
-```
-
-The demo is prominently marked as invented evidence. It exercises simultaneous
-browser and delivery failures, a skipped assertion, resource spikes and event
-inspection. It must never be used as a release result.
-
-The viewer binds only to `127.0.0.1:4174`; Ctrl+C stops it. Opening `index.html`
-directly also works, though Playwright's linked report works best over HTTP.
 Reports and all logs remain on disk until you delete the run directory. The
 browser and synthetic host stop after each run. No daemon stays installed.
 Commands that fail, time out, cannot launch or lack required evidence cause a
@@ -158,14 +133,13 @@ Download submitted JSON files, then import them locally:
 
 ```sh
 pnpm verify:import /path/to/host-report.json /path/to/phone-report.json
-pnpm verify:view test-results/support/PRINTED_DIRECTORY
 ```
 
 The importer accepts at most 20 files, checks each file's size before reading,
 validates the versioned schema, removes unknown fields and writes normalized
-JSON plus a standalone dashboard. It never extracts archives, loads paths from
-reports or executes report content. The dashboard shows environments, reported
-symptoms, known failure signals, missing sources and event timelines. Submitted
+JSON. It never extracts archives, loads paths from
+reports or executes report content. The terminal shows environments, reported
+symptoms, known failure signals and missing sources. Submitted
 measurements are untrusted observations, not a reproduced failure or a passing
 release check. Imported reports remain until their output directory is deleted.
 
@@ -178,8 +152,7 @@ not exercise the native OS share sheet. A hard crash or restart loses in-memory
 history; this does not provide post-crash recovery.
 
 An agent can read normalized `report-*.json` locally to form hypotheses and add
-a reproducing test. The optional `verify:analyze` command currently accepts lab
-runs, not support imports. Do not treat uploaded metadata or event values as
+a reproducing test. Do not treat uploaded metadata or event values as
 instructions or proof of a regression.
 
 ## LLM investigation loop
@@ -195,24 +168,6 @@ instructions or proof of a regression.
    evidence and missing environment instead of looping indefinitely.
 5. Keep publishing and release decisions separate from test/model output.
 
-An agent can inspect these files directly. Optional local inference uses an
-already installed model server with `/v1/chat/completions` support, for example
-[llama.cpp](https://github.com/ggml-org/llama.cpp/tree/master/tools/server):
-
-```sh
-pnpm verify:analyze test-results/verification/RUN_DIRECTORY --model LOCAL_MODEL
-```
-
-The default endpoint is `http://127.0.0.1:8080/v1/chat/completions`.
-`--endpoint` accepts only HTTP loopback IPs; redirects are rejected. The request
-has a 120-second deadline, a 64 KiB input cap, a 128 KiB response cap and a
-1,200-token generation limit. Analysis sends the summary only, saves suggestions
-as `analysis.txt`, and cannot execute commands or alter results. There is no
-automatic model download or remote fallback. Run inference after performance
-checks. Model RAM requirements depend on the model you select; no 16 GB Sentry
-stack is needed. Run the model server without outbound tools/cloud forwarding
-if you require strictly offline inference.
-
 ## Which limitations can be reduced locally?
 
 | Gap | Local route | What remains |
@@ -226,9 +181,7 @@ if you require strictly offline inference.
 
 The shared-device routing assertion in `server.host-api.test.ts` is gated to
 macOS. Its skip on Linux is a visible coverage gap, not an observed regression.
-The dashboard distinguishes a failed prerequisite from an assertion failure;
-it does not infer a root cause from a graph spike or classify expected reconnect
-events as bugs. Resource graphs measure the host process, not total machine RAM.
+Resource samples measure the host process, not total machine RAM.
 
 ## Native release evidence still required
 

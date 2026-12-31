@@ -6,7 +6,7 @@
 			"entry": [
 				"scripts/capacity/{cli,host-child}.mjs",
 				"scripts/performance/*.mjs",
-				"scripts/verification/{browser-server,dashboard}.{mjs,js}",
+				"scripts/verification/browser-server.mjs",
 				"scripts/*.mjs",
 				"scripts/**/*.test.mjs"
 			],
@@ -24,14 +24,12 @@
 				"playwright*.config.ts",
 				"e2e/tests/*.spec.ts",
 				"e2e-lab/*.spec.ts",
-				"e2e-dashboard/*.spec.mts",
 				"scripts/*.{js,cjs,mjs}"
 			],
 			"project": [
 				"src/**/*.{ts,tsx,css}",
 				"e2e/**/*.ts",
 				"e2e-lab/**/*.ts",
-				"e2e-dashboard/**/*.mts",
 				"scripts/**/*.{js,cjs,mjs}",
 				"*.config.{js,cjs,ts}"
 			]

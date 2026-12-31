@@ -71,9 +71,19 @@ test("host capture failure retains listener evidence and shows the missing host"
 	).toBeVisible();
 });
 
+function playThroughAudioElement() {
+	const NativeAudioContext = window.AudioContext;
+	window.AudioContext = class extends NativeAudioContext {
+		constructor(options?: AudioContextOptions) {
+			super({ sampleRate: 48_000, ...options });
+		}
+	};
+}
+
 test("captures blocked audio output in a reviewable report", async ({
 	page,
 }) => {
+	await page.addInitScript(playThroughAudioElement);
 	await page.addInitScript(() => {
 		HTMLMediaElement.prototype.play = () =>
 			Promise.reject(
