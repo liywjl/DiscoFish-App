@@ -4,8 +4,8 @@ import {
 	encodeTimelineAudioPacket,
 	type TimelineAudioMetadata,
 } from "../../shared/timeline-protocol";
-import type { StreamSocket } from "../lib/listener-stream-session";
-import type { OpusFrameDecoder } from "../lib/opus-stream-decoder";
+import type { StreamSocket } from "../guest/connection/listener-stream-session";
+import type { OpusFrameDecoder } from "../guest/connection/opus-stream-decoder";
 
 export class FakeStreamSocket implements StreamSocket {
 	static readonly OPEN = 1;

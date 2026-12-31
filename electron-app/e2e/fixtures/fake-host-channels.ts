@@ -1,6 +1,6 @@
 import type { Request } from "@playwright/test";
-import { applyChannelCommand } from "../../src/main/lib/server/channel-command";
-import type { ChannelState } from "../../src/main/lib/server/state-types";
+import { applyChannelCommand } from "../../src/server/channels/channel-command";
+import type { ChannelState } from "../../src/server/server-state";
 import {
 	type ChannelInput,
 	microphoneSourceId,

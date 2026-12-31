@@ -1,7 +1,7 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { build, defineConfig } from "vite";
-import { loopbackOrigin } from "./src/main/lib/loopback";
+import { loopbackOrigin } from "./src/shared/loopback";
 import { DEFAULT_HOST_PORT, VITE_DEV_PORT } from "./src/shared/ports";
 
 export default defineConfig(() => {
@@ -40,7 +40,6 @@ export default defineConfig(() => {
 		base: "/",
 		resolve: {
 			alias: {
-				"@": path.resolve(__dirname, "src/renderer"),
 				"@resources": path.resolve(__dirname, "resources"),
 			},
 		},

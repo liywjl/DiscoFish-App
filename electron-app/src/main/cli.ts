@@ -1,8 +1,8 @@
 import path from "node:path";
-import { startCliHost } from "./lib/cli-host";
-import { CLI_HELP, parseCliOptions } from "./lib/cli-options";
-import { ignoreClosedOutput } from "./lib/closed-output";
-import { getLocalIP } from "./lib/server/network";
+import { getLocalIP } from "../server/http/network";
+import { startCliHost } from "./cli/cli-host";
+import { CLI_HELP, parseCliOptions } from "./cli/cli-options";
+import { ignoreClosedOutput } from "./cli/closed-output";
 
 async function main() {
 	ignoreClosedOutput(process.stdout);

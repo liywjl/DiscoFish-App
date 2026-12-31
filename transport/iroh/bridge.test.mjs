@@ -16,8 +16,10 @@ import { IrohBridge } from "./adapter.mjs";
 const require = createRequire(import.meta.url);
 const {
 	createAudioServer,
-} = require("../../electron-app/dist/main/main/lib/server.js");
-const { P2PManager } = require("../../electron-app/dist/main/main/lib/p2p.js");
+} = require("../../electron-app/dist/main/server/audio-server.js");
+const {
+	P2PManager,
+} = require("../../electron-app/dist/main/main/remote-access/p2p.js");
 const {
 	decodeTimelineAudioPacket,
 } = require("../../electron-app/dist/main/shared/timeline-protocol.js");

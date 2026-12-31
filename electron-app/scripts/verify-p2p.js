@@ -8,8 +8,8 @@ const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const WebSocket = require("ws");
-const { createAudioServer } = require("../dist/main/main/lib/server");
-const { P2PManager } = require("../dist/main/main/lib/p2p");
+const { createAudioServer } = require("../dist/main/server/audio-server");
+const { P2PManager } = require("../dist/main/main/remote-access/p2p");
 const {
 	decodeTimelineAudioPacket,
 } = require("../dist/main/shared/timeline-protocol");

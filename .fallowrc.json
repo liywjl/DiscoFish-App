@@ -20,12 +20,36 @@
 				"patterns": ["electron-app/src/shared/**"]
 			},
 			{
+				"name": "server",
+				"patterns": ["electron-app/src/server/**"]
+			},
+			{
 				"name": "main",
 				"patterns": ["electron-app/src/main/**"]
 			},
 			{
+				"name": "guest-page",
+				"patterns": ["electron-app/src/renderer/guest/**"]
+			},
+			{
+				"name": "host-page",
+				"patterns": ["electron-app/src/renderer/host/**"]
+			},
+			{
+				"name": "page-parts",
+				"patterns": [
+					"electron-app/src/renderer/ui/**",
+					"electron-app/src/renderer/themes/**",
+					"electron-app/src/renderer/support-report/**",
+					"electron-app/src/renderer/server-api/**"
+				]
+			},
+			{
 				"name": "renderer",
-				"patterns": ["electron-app/src/renderer/**"]
+				"patterns": [
+					"electron-app/src/renderer/*",
+					"electron-app/src/renderer/testing/**"
+				]
 			},
 			{
 				"name": "protocol",
@@ -46,12 +70,28 @@
 				"allow": ["protocol"]
 			},
 			{
+				"from": "server",
+				"allow": ["shared", "protocol"]
+			},
+			{
 				"from": "main",
-				"allow": ["shared", "protocol", "iroh"]
+				"allow": ["server", "shared", "protocol", "iroh"]
+			},
+			{
+				"from": "page-parts",
+				"allow": ["shared", "protocol"]
+			},
+			{
+				"from": "guest-page",
+				"allow": ["page-parts", "shared", "protocol"]
+			},
+			{
+				"from": "host-page",
+				"allow": ["page-parts", "shared", "protocol"]
 			},
 			{
 				"from": "renderer",
-				"allow": ["shared", "protocol"]
+				"allow": ["guest-page", "host-page", "page-parts", "shared", "protocol"]
 			},
 			{
 				"from": "protocol",

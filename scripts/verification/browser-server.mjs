@@ -7,7 +7,7 @@ import WebSocket from "ws";
 const require = createRequire(import.meta.url);
 const {
 	createAudioServer,
-} = require("../../electron-app/dist/main/main/lib/server");
+} = require("../../electron-app/dist/main/server/audio-server");
 const rendererDirectory = fileURLToPath(
 	new URL("../../electron-app/.vite/renderer/main_window", import.meta.url),
 );

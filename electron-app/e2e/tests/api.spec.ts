@@ -9,7 +9,7 @@ const API_BASE = "http://127.0.0.1:3456";
 // nowhere else. A plain HTTP client — which is what Playwright's `request`
 // fixture is — has no way to get one, exactly like a LAN device or a P2P peer.
 //
-// So the shape assertions moved to src/main/lib/server.host-api.test.ts, where
+// So the shape assertions moved to src/server/channels/server.host-api.test.ts, where
 // the server can be built with a known token, and what's verified here is the
 // property that actually needs the real packaged app to be meaningful: the gate
 // is on, on every host endpoint, in a genuinely running DiscoFish.
@@ -79,7 +79,7 @@ test.describe("Listener surface stays reachable", () => {
 	// itself is not possible here: under `npm run dev` the UI is served by Vite
 	// and Express only serves the built renderer in a packaged build, so `/`
 	// legitimately 404s. The hardening headers are covered against a real server
-	// in src/main/lib/server.auth.test.ts. What is checkable here is that the
+	// in src/server/http/server.auth.test.ts. What is checkable here is that the
 	// token gate is scoped to /api/host and hasn't swallowed anything else.
 	test("the hardening headers are present on non-host routes", async ({
 		request,

@@ -22,7 +22,7 @@ Three parts have a different license:
   (https://github.com/holepunchto/bare-expo), Copyright 2024 Holepunch Inc,
   licensed under the Apache License, Version 2.0. See
   mobile-app/third-party/bare-expo.
-- electron-app/src/renderer/lib/material-icons.ts holds icon shapes from Google's
+- electron-app/src/renderer/ui/material-icons.ts holds icon shapes from Google's
   Material Symbols (https://fonts.google.com/icons), licensed under the Apache
   License, Version 2.0.
 

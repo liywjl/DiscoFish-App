@@ -5,16 +5,14 @@ const path = require("node:path");
 const net = require("node:net");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
-const { createAudioServer } = require("../dist/main/main/lib/server.js");
+const { createAudioServer } = require("../dist/main/server/audio-server.js");
 const {
 	createCommandService,
-} = require("../dist/main/main/lib/automation/commands.js");
+} = require("../dist/main/main/automation/commands.js");
 const {
 	startAutomationServer,
-} = require("../dist/main/main/lib/automation/server.js");
-const {
-	createLauncher,
-} = require("../dist/main/main/lib/automation/install.js");
+} = require("../dist/main/main/automation/server.js");
+const { createLauncher } = require("../dist/main/main/automation/install.js");
 const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
 const {
 	StdioClientTransport,

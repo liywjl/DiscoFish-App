@@ -13,17 +13,17 @@ theme**. Cancel leaves the channel unchanged.
    [`channel-themes.ts`](src/shared/channel-themes.ts): a name, a family and three
    colours. `background` is the sea, `ink` the main colour, `accent` the highlight.
 2. Draw it as SVG on a 400 × 300 canvas, in its own file under
-   [`motifs`](src/renderer/components/channel-theme/motifs). Use `currentColor` for
+   [`motifs`](src/renderer/themes/motifs). Use `currentColor` for
    the ink, `var(--pop)` for the accent and `var(--sea)` for the background.
-   [`DiscoMotif.tsx`](src/renderer/components/channel-theme/motifs/DiscoMotif.tsx)
+   [`DiscoMotif.tsx`](src/renderer/themes/motifs/DiscoMotif.tsx)
    is a short one to copy.
-3. Add it to [`motifs/index.ts`](src/renderer/components/channel-theme/motifs/index.ts).
+3. Add it to [`motifs/index.ts`](src/renderer/themes/motifs/index.ts).
    A new `ink` also needs a plain name in
    [`channel-colours.ts`](src/shared/channel-colours.ts). TypeScript complains until
    you do both.
 4. Make parts of it move with a class such as `float`, `sway`, `slide`, `rotate`,
    `ripple` or `breathe`, from
-   [`channel-theme.css`](src/renderer/components/channel-theme/channel-theme.css).
+   [`channel-theme.css`](src/renderer/themes/channel-theme.css).
 
 To see it, give a track your theme's id in
 [`scripts/demo/tracks.mjs`](scripts/demo/tracks.mjs), run `pnpm demo` and tap
@@ -46,7 +46,7 @@ direction; total creatures cap at 10, 20 or 30 according to artwork area. The fu
 numeric listener count remains visible. Other themes retain their original motifs.
 
 The palettes live in `src/shared/channel-themes.ts`; SVG artwork and motion live
-in `src/renderer/components/channel-theme`. Text and dark-surface indicators use
+in `src/renderer/themes`. Text and dark-surface indicators use
 colours with at least 4.5:1 contrast. Themes animate in the picker preview and, when
 the host enables animated themes, during playback in the theme display. Its
 **Animations on/off** control saves a motion preference for that browser; it does

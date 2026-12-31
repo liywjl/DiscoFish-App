@@ -53,9 +53,11 @@ async function worker() {
 		"Run the script without --worker to isolate PipeWire.",
 	);
 	assert(process.env.XDG_RUNTIME_DIR?.includes("discofish-native-pipewire-"));
-	const { startCliHost } = require("../dist/main/main/lib/cli-host");
-	const { parseCliOptions } = require("../dist/main/main/lib/cli-options");
-	const { SYSTEM_AUDIO_ID } = require("../dist/main/main/lib/linux/input-ids");
+	const { startCliHost } = require("../dist/main/main/cli/cli-host");
+	const { parseCliOptions } = require("../dist/main/main/cli/cli-options");
+	const {
+		SYSTEM_AUDIO_ID,
+	} = require("../dist/main/main/recorders/linux/input-ids");
 	const {
 		decodeTimelineAudioPacket,
 	} = require("../dist/main/shared/timeline-protocol");

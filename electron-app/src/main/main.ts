@@ -1,5 +1,5 @@
 import { app } from "electron";
-import { ignoreClosedOutput } from "./lib/closed-output";
+import { ignoreClosedOutput } from "./cli/closed-output";
 
 // Without this, the error box for a closed terminal blocks the main process, and
 // with it every listener's audio, until someone presses OK.
@@ -13,7 +13,7 @@ if (commandIndex >= 0) {
 		app.disableHardwareAcceleration();
 	}
 	app.dock?.hide();
-	void import("./lib/automation/cli")
+	void import("./automation/cli")
 		.then(async ({ runAutomationCli }) => {
 			await app.whenReady();
 			const code = await runAutomationCli(
