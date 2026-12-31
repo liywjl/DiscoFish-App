@@ -30,25 +30,6 @@ import { configureRequestLimits } from "./request-limits";
  * one would stop an open listener page reconnecting after a host restart.
  */
 
-/**
- * Build an http:// URL from an incoming request's Host header. Kept as a
- * utility (and for tests); returns null when the header is missing or
- * contains characters that have no business in a host, which defends any
- * header echo against injection.
- */
-export function buildHttpRedirectUrl(
-	hostHeader: string | undefined,
-	requestUrl: string | undefined,
-): string | null {
-	if (!hostHeader) return null;
-	if (!/^[A-Za-z0-9.\-:[\]]+$/.test(hostHeader)) return null;
-	const pathPart =
-		requestUrl?.startsWith("/") && !requestUrl.includes("\\")
-			? requestUrl
-			: "/";
-	return `http://${hostHeader}${pathPart}`;
-}
-
 type CertificatePems = { private: string; cert: string };
 
 function readCertificate(file: string | undefined): CertificatePems | null {

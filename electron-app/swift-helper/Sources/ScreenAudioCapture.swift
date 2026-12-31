@@ -2,81 +2,50 @@ import Foundation
 import ScreenCaptureKit
 import os
 
-@available(macOS 13.0, *)
-struct ScreenCaptureTarget {
-    let streamId: String
-    let label: String
-    let frameKind: UInt32
-    let frameId: UInt32
-    let registerMessage: [String: Any]
-    let makeFilter: (SCShareableContent) throws -> SCContentFilter
+private let windowFrameKind: UInt32 = 1
 
-    static func app(pid: pid_t, appName: String) -> ScreenCaptureTarget {
-        let streamId = "stream_\(pid)"
-        return ScreenCaptureTarget(
-            streamId: streamId,
-            label: "\(appName) (PID: \(pid))",
-            frameKind: 0,
-            frameId: UInt32(pid),
-            registerMessage: [
-                "type": "register_stream",
-                "streamId": streamId,
-                "appName": appName,
-                "appPid": pid
-            ],
-            makeFilter: { content in
-                guard content.applications.contains(where: { $0.processID == pid }) else {
-                    throw NSError(domain: "AudioCapture", code: 1, userInfo: [NSLocalizedDescriptionKey: "App not found: \(appName)"])
-                }
-                guard let display = content.displays.first else {
-                    throw NSError(domain: "AudioCapture", code: 2, userInfo: [NSLocalizedDescriptionKey: "No display found"])
-                }
-                // Exclude all apps except the one we want
-                let otherApps = content.applications.filter { $0.processID != pid }
-                return SCContentFilter(display: display, excludingApplications: otherApps, exceptingWindows: [])
-            }
-        )
+@available(macOS 13.0, *)
+struct CapturedWindow {
+    let id: CGWindowID
+    let title: String
+    let ownerPID: pid_t
+    let ownerAppName: String
+
+    var streamId: String { "window_\(id)" }
+    var label: String { "\(ownerAppName) - \(title) (WindowID: \(id))" }
+
+    var registerMessage: [String: Any] {
+        [
+            "type": "register_stream",
+            "streamId": streamId,
+            "appName": "\(ownerAppName) - \(title)",
+            "appPid": ownerPID,
+            "windowID": id,
+            "isWindowCapture": true
+        ]
     }
 
-    static func window(windowID: CGWindowID, windowTitle: String, ownerPID: pid_t, ownerAppName: String) -> ScreenCaptureTarget {
-        let streamId = "window_\(windowID)"
-        return ScreenCaptureTarget(
-            streamId: streamId,
-            label: "\(ownerAppName) - \(windowTitle) (WindowID: \(windowID))",
-            frameKind: 1,
-            frameId: UInt32(windowID),
-            registerMessage: [
-                "type": "register_stream",
-                "streamId": streamId,
-                "appName": "\(ownerAppName) - \(windowTitle)",
-                "appPid": ownerPID,
-                "windowID": windowID,
-                "isWindowCapture": true
-            ],
-            makeFilter: { content in
-                // Find the window in the shareable content
-                guard let window = content.windows.first(where: { $0.windowID == windowID }) else {
-                    throw NSError(domain: "AudioCapture", code: 3, userInfo: [NSLocalizedDescriptionKey: "Window not found: \(windowTitle)"])
-                }
-                // Window filters capture audio from the entire owning application.
-                return SCContentFilter(desktopIndependentWindow: window)
-            }
-        )
+    func makeFilter(from content: SCShareableContent) throws -> SCContentFilter {
+        guard let window = content.windows.first(where: { $0.windowID == id }) else {
+            throw NSError(domain: "AudioCapture", code: 3, userInfo: [NSLocalizedDescriptionKey: "Window not found: \(title)"])
+        }
+        // Window filters capture audio from the entire owning application.
+        return SCContentFilter(desktopIndependentWindow: window)
     }
 }
 
 @available(macOS 13.0, *)
 final class ScreenAudioCapture: NSObject, ManagedCapture, SCStreamDelegate, SCStreamOutput {
-    let target: ScreenCaptureTarget
-    var streamId: String { target.streamId }
+    let window: CapturedWindow
+    var streamId: String { window.streamId }
     private var stream: SCStream?
     private weak var webSocket: WebSocketClient?
     var onStoppedWithError: ((ScreenAudioCapture) -> Void)?
     private let registration = OSAllocatedUnfairLock(initialState: false)
     private var isRegistered: Bool { registration.withLock { $0 } }
 
-    init(target: ScreenCaptureTarget, webSocket: WebSocketClient) {
-        self.target = target
+    init(window: CapturedWindow, webSocket: WebSocketClient) {
+        self.window = window
         self.webSocket = webSocket
         super.init()
     }
@@ -84,7 +53,7 @@ final class ScreenAudioCapture: NSObject, ManagedCapture, SCStreamDelegate, SCSt
     func open() async throws {
         try requireRecordingAccess()
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-        let filter = try target.makeFilter(content)
+        let filter = try window.makeFilter(from: content)
 
         let config = SCStreamConfiguration()
         config.capturesAudio = true
@@ -98,7 +67,7 @@ final class ScreenAudioCapture: NSObject, ManagedCapture, SCStreamDelegate, SCSt
         config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
 
         stream = SCStream(filter: filter, configuration: config, delegate: self)
-        try stream?.addStreamOutput(self, type: .audio, sampleHandlerQueue: DispatchQueue(label: "audio.capture.\(target.streamId)"))
+        try stream?.addStreamOutput(self, type: .audio, sampleHandlerQueue: DispatchQueue(label: "audio.capture.\(window.streamId)"))
 
         try await stream?.startCapture()
     }
@@ -106,13 +75,13 @@ final class ScreenAudioCapture: NSObject, ManagedCapture, SCStreamDelegate, SCSt
     func close() async {
         try? await stream?.stopCapture()
         stream = nil
-        print("⏹️ Stopped capture for \(target.label)")
+        print("⏹️ Stopped capture for \(window.label)")
     }
 
     func register() {
         registration.withLock { $0 = true }
-        webSocket?.sendJSON(target.registerMessage)
-        print("✅ Started capture for \(target.label)")
+        webSocket?.sendJSON(window.registerMessage)
+        print("✅ Started capture for \(window.label)")
     }
 
     func unregister() {
@@ -127,12 +96,12 @@ final class ScreenAudioCapture: NSObject, ManagedCapture, SCStreamDelegate, SCSt
     // SCStreamOutput delegate
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .audio, isRegistered,
-              let frame = stereoFrame(kind: target.frameKind, id: target.frameId, from: sampleBuffer) else { return }
+              let frame = stereoFrame(kind: windowFrameKind, id: window.id, from: sampleBuffer) else { return }
         webSocket?.sendBinary(frame)
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
-        print("❌ Stream stopped with error for \(target.label): \(error)")
+        print("❌ Stream stopped with error for \(window.label): \(error)")
         self.stream = nil
         webSocket?.sendJSON(captureFailure(error))
         onStoppedWithError?(self)

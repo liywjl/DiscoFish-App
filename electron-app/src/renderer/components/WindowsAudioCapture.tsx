@@ -45,13 +45,6 @@ async function handleHelperMessage(
 	message: HelperMessage,
 ) {
 	switch (message.type) {
-		case "list_apps":
-			sendJson(socket, {
-				type: "apps_list",
-				requestId: message.requestId,
-				apps: [{ pid: SYSTEM_AUDIO_ID, name: SYSTEM_AUDIO_NAME }],
-			});
-			return;
 		case "list_windows":
 			sendJson(socket, {
 				type: "windows_list",
@@ -67,7 +60,6 @@ async function handleHelperMessage(
 			});
 			return;
 		case "start_window_capture":
-		case "start_capture":
 			await startAndReport(socket, capture, message.requestId);
 			return;
 		case "stop_capture":

@@ -48,7 +48,8 @@ export function createStreamRegistry({
 
 	return {
 		register(message) {
-			const streamId = String(message.streamId || `stream_${message.appPid}`);
+			const { streamId } = message;
+			if (typeof streamId !== "string" || !streamId) return;
 			if (state.streams.has(streamId)) return;
 			state.streams.set(streamId, {
 				id: streamId,

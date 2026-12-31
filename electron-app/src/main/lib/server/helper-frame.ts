@@ -11,13 +11,9 @@ type FrameLayout = {
 	headerBytes: number;
 };
 
-// App/window frames have an 8-byte kind/id header. Device frames add
+// Window frames have an 8-byte kind/id header. Device frames add
 // a 4-byte channel-pair id so captures from one device stay distinct.
 const FRAME_LAYOUTS = new Map<number, FrameLayout>([
-	[
-		HelperFrameKind.app,
-		{ streamPrefix: "stream", headerBytes: SOURCE_HEADER_BYTES },
-	],
 	[
 		HelperFrameKind.window,
 		{ streamPrefix: "window", headerBytes: SOURCE_HEADER_BYTES },

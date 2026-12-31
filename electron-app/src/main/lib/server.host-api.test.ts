@@ -58,11 +58,6 @@ describe("host control API responses", () => {
 		expect(Array.isArray(body.windows)).toBe(true);
 	});
 
-	it("GET /api/host/apps returns an array of apps", async () => {
-		const body = await getJson("/api/host/apps");
-		expect(Array.isArray(body.apps)).toBe(true);
-	});
-
 	it("GET /api/host/streams returns an array of streams", async () => {
 		const body = await getJson("/api/host/streams");
 		expect(Array.isArray(body.streams)).toBe(true);
@@ -96,20 +91,12 @@ describe("host control API request validation", () => {
 		return res.status;
 	}
 
-	it("rejects a capture start with no pid", async () => {
-		expect(await postEmpty("/api/host/start")).toBe(400);
-	});
-
 	it("rejects a capture stop with no streamId", async () => {
 		expect(await postEmpty("/api/host/stop")).toBe(400);
 	});
 
 	it("rejects a window capture start with no windowID", async () => {
 		expect(await postEmpty("/api/host/start-window")).toBe(400);
-	});
-
-	it("rejects a window capture stop with no streamId", async () => {
-		expect(await postEmpty("/api/host/stop-window")).toBe(400);
 	});
 });
 
@@ -137,7 +124,10 @@ it("broadcasts channel colours and preserves them for older host updates", async
 			channels: [],
 		});
 		const broadcast = new Promise<Record<string, unknown>>((resolve) => {
-			ws.once("message", (data) => resolve(JSON.parse(data.toString())));
+			ws.on("message", (data) => {
+				const message = JSON.parse(data.toString());
+				if (message.type === "streams") resolve(message);
+			});
 		});
 		expect((await postChannel(channel)).status).toBe(200);
 		expect((await broadcast).channels).toEqual([

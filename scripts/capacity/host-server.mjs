@@ -17,8 +17,8 @@ function sourceCountFor(fixture) {
 }
 
 function legacyStreamIds(channelIndex) {
-	if (channelIndex === 2) return ["stream_3", "stream_4"];
-	return [`stream_${channelIndex + 1}`];
+	if (channelIndex === 2) return ["window_3", "window_4"];
+	return [`window_${channelIndex + 1}`];
 }
 
 function channelStreamIds(fixture, channelIndex) {
@@ -26,7 +26,7 @@ function channelStreamIds(fixture, channelIndex) {
 	const sourceGroup = sharesSources(fixture) ? 0 : channelIndex;
 	return Array.from(
 		{ length: fixture.inputs },
-		(_, input) => `stream_${sourceGroup * fixture.inputs + input + 1}`,
+		(_, input) => `window_${sourceGroup * fixture.inputs + input + 1}`,
 	);
 }
 
@@ -59,7 +59,7 @@ function registerSources(capture, sourceCount) {
 		capture.send(
 			JSON.stringify({
 				type: "register_stream",
-				streamId: `stream_${id}`,
+				streamId: `window_${id}`,
 				appPid: id,
 				appName: `Synthetic ${id}`,
 			}),

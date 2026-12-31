@@ -4,11 +4,7 @@ import { AppInfoCard } from "./AppInfoCard";
 
 function renderVersion(version: string) {
 	render(
-		<AppInfoCard
-			meta={{ version, lastUpdateCheckAt: null }}
-			loading={false}
-			onRefresh={vi.fn()}
-		/>,
+		<AppInfoCard meta={{ version }} loading={false} onRefresh={vi.fn()} />,
 	);
 }
 

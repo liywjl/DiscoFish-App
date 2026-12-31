@@ -22,9 +22,7 @@ export function AppInfoCard({ meta, loading, onRefresh }: AppInfoCardProps) {
 		: describeVersion(meta?.version || "—");
 	const lastCheck = awaitingMeta
 		? PENDING_VALUE
-		: formatDateTime(
-				updates?.status?.lastUpdateCheckAt ?? meta?.lastUpdateCheckAt,
-			);
+		: formatDateTime(updates?.status?.lastUpdateCheckAt);
 
 	return (
 		<div className="col-span-12 md:col-span-6 settings-card">

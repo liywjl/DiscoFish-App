@@ -16,6 +16,8 @@ const {
 } = require("./smoke-fullscreen.cjs");
 const { quietLaunchArgs } = require("./smoke-launch.cjs");
 
+const WINDOW_FRAME_KIND = 1;
+
 const origin = "http://127.0.0.1:3456";
 const delay = (milliseconds) =>
 	new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -194,7 +196,7 @@ function connectStandInHelper(url) {
 		helper.send(
 			JSON.stringify({
 				type: "register_stream",
-				streamId: "stream_424242",
+				streamId: "window_424242",
 				appPid: 424242,
 				appName: "Synthetic test tone",
 			}),
@@ -240,7 +242,7 @@ async function withSyntheticAudio(page, verify) {
 				headers: { "x-control-token": window.audioStreamer.controlToken },
 			});
 			const state = await response.json();
-			return state.streams.some((stream) => stream.id === "stream_424242");
+			return state.streams.some((stream) => stream.id === "window_424242");
 		});
 		await page.evaluate(async () => {
 			const headers = { "x-control-token": window.audioStreamer.controlToken };
@@ -249,10 +251,10 @@ async function withSyntheticAudio(page, verify) {
 			const channels = state.channels.map((channel) => ({
 				...channel,
 				inputs: ["Synthetic test tone"],
-				streamIds: ["stream_424242"],
+				streamIds: ["window_424242"],
 				inputDetails: [
 					{
-						streamId: "stream_424242",
+						streamId: "window_424242",
 						name: "Synthetic test tone",
 						pid: 424242,
 					},
@@ -266,6 +268,7 @@ async function withSyntheticAudio(page, verify) {
 			if (!updated.ok) throw new Error("Synthetic channel setup failed");
 		});
 		const packet = Buffer.alloc(8 + 960 * 2 * 4);
+		packet.writeUInt32LE(WINDOW_FRAME_KIND, 0);
 		packet.writeUInt32LE(424242, 4);
 		for (let frame = 0; frame < 960; frame++) {
 			const sample = 0.05 * Math.sin((2 * Math.PI * 500 * frame) / 48000);

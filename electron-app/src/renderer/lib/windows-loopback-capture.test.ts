@@ -311,9 +311,9 @@ describe("encodeLoopbackFrame", () => {
 
 describe("parseHelperMessage", () => {
 	it("reads the message type and request id", () => {
-		expect(parseHelperMessage('{"type":"list_apps","requestId":"r1"}')).toEqual(
-			{ type: "list_apps", requestId: "r1" },
-		);
+		expect(
+			parseHelperMessage('{"type":"list_windows","requestId":"r1"}'),
+		).toEqual({ type: "list_windows", requestId: "r1" });
 	});
 
 	it.each(["not json", "[]", "null", "42"])("rejects %s", (data) => {

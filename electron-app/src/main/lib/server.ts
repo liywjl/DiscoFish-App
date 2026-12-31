@@ -75,7 +75,6 @@ export function createAudioServer({
 	const state: ServerState = {
 		port,
 		windowsCache: [],
-		appsCache: [],
 		helperConnected: false,
 		streams: new Map(),
 		channels: new ChannelMap(),
@@ -141,7 +140,6 @@ export function createAudioServer({
 		onNeedHelper,
 		onHelperDisconnected,
 		onHelperConnected: (link) => {
-			gateway.onHelperConnected(link);
 			void resumeChannelCaptures({
 				channels: state.channels.values(),
 				gateway,
@@ -171,7 +169,7 @@ export function createAudioServer({
 	};
 	const gateway: CaptureGateway = macosPermissions
 		? permissionedCaptureGateway(helper.link)
-		: legacyCaptureGateway(helper.link);
+		: legacyCaptureGateway(helper.link, () => state.windowsCache);
 	const protocol = createListenerProtocol({
 		sessions,
 		debugTones,

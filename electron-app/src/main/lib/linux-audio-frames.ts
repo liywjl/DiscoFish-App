@@ -7,11 +7,6 @@ const FRAME_SAMPLES = 960;
 export const FRAME_BYTES =
 	FRAME_SAMPLES * CHANNELS * Float32Array.BYTES_PER_ELEMENT;
 export const HEADER_BYTES = 8;
-/**
- * Frame kind, per the server's routing: kind=0 → streamId `stream_<id>`,
- * kind=1 → `window_<id>`. The host UI drives everything through the window
- * list, so captures it starts are kind=1.
- */
 const CAPTURE_FRAME_KIND = HelperFrameKind.window;
 
 const SOUND_LEVEL = 0.0001;

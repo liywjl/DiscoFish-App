@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { HelperFrameKind } from "@discofish/protocol";
 import { OpusDecoder } from "opus-decoder";
 import WebSocket from "ws";
 import { startBridge } from "../../mobile-app/backend/bridge.mjs";
@@ -73,7 +74,7 @@ test("Iroh and installed-mobile HyperDHT bridge share unchanged HTTP/audio and a
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
-			streamId: "stream_1",
+			streamId: "window_1",
 			appPid: 1,
 			appName: "Test",
 		}),
@@ -81,11 +82,12 @@ test("Iroh and installed-mobile HyperDHT bridge share unchanged HTTP/audio and a
 	server.state.channels.set("test", {
 		id: "test",
 		name: "Test",
-		inputs: ["stream_1"],
-		streamIds: ["stream_1"],
+		inputs: ["window_1"],
+		streamIds: ["window_1"],
 		clients: new Set(),
 	});
 	const samples = Buffer.alloc(8 + 960 * 2 * 4);
+	samples.writeUInt32LE(HelperFrameKind.window, 0);
 	samples.writeUInt32LE(1, 4);
 	for (let frame = 0; frame < 960; frame++) {
 		const value = Math.sin((frame * 2 * Math.PI * 440) / 48000) * 0.2;

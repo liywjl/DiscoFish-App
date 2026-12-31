@@ -38,10 +38,7 @@ export function telemetryRoutes({
 	resources,
 }: TelemetryRouteDeps): express.Router {
 	const router = express.Router();
-	const appMeta: AppMeta = {
-		version: resolveAppVersion(),
-		lastUpdateCheckAt: null,
-	};
+	const appMeta: AppMeta = { version: resolveAppVersion() };
 
 	function channelLevels(streamLevels: Record<string, number>) {
 		const levels: Record<string, number> = {};
@@ -57,12 +54,6 @@ export function telemetryRoutes({
 
 	router.get("/app-meta", (_req, res) => {
 		res.json(appMeta);
-	});
-
-	// Placeholder "check for updates" endpoint (no auto-updater wired yet).
-	router.post("/check-updates", (_req, res) => {
-		appMeta.lastUpdateCheckAt = Date.now();
-		res.json({ ok: true, ...appMeta, updateAvailable: false });
 	});
 
 	// Audio levels per channel and per stream

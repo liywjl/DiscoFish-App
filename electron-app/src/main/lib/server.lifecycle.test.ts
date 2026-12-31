@@ -2,6 +2,7 @@
 import { once } from "node:events";
 import net from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
+import { HelperFrameKind } from "@discofish/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import * as timelineProtocol from "../../shared/timeline-protocol";
@@ -53,7 +54,7 @@ async function connectHelper(
 	return helper;
 }
 
-async function registerStream(helper: WebSocket, streamId = "stream_1") {
+async function registerStream(helper: WebSocket, streamId = "window_1") {
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
@@ -117,6 +118,7 @@ async function listenerCount() {
 
 function audioFrame(streamNumber = 1) {
 	const frame = Buffer.alloc(8 + 960 * 2 * Float32Array.BYTES_PER_ELEMENT);
+	frame.writeUInt32LE(HelperFrameKind.window, 0);
 	frame.writeUInt32LE(streamNumber, 4);
 	return frame;
 }
@@ -193,7 +195,7 @@ describe("listener subscriptions", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["music"], ["stream_1"]);
+		await createChannels(["music"], ["window_1"]);
 		const listener = await connectListener();
 		expect(
 			await subscribe(listener, { channelId: "music", codecs: ["opus"] }),
@@ -213,10 +215,10 @@ describe("helper lifecycle", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["music"], ["stream_1"]);
+		await createChannels(["music"], ["window_1"]);
 		const streamListener = await connectListener();
 		const channelListener = await connectListener();
-		await subscribe(streamListener, { streamId: "stream_1" });
+		await subscribe(streamListener, { streamId: "window_1" });
 		await subscribe(channelListener, { channelId: "music", codecs: ["opus"] });
 		const arrived = nextAudio(channelListener);
 		helper.send(audioFrame());
@@ -224,7 +226,7 @@ describe("helper lifecycle", () => {
 		const destroy = vi.spyOn(TimelineOpusEncoder.prototype, "destroy");
 		const ended = nextControl(streamListener, "stream_ended");
 		helper.close();
-		expect(await ended).toMatchObject({ streamId: "stream_1" });
+		expect(await ended).toMatchObject({ streamId: "window_1" });
 		await vi.waitFor(() => expect(server?.state.helperConnected).toBe(false));
 		expect(destroy).toHaveBeenCalled();
 		const perf = await (await api("perf")).json();
@@ -250,10 +252,10 @@ describe("helper lifecycle", () => {
 		await startServer();
 		const helper = await connectHelper();
 		helper.send(
-			` ${JSON.stringify({ type: "register_stream", streamId: "stream_7", appPid: 7 })}`,
+			` ${JSON.stringify({ type: "register_stream", streamId: "window_7", appPid: 7 })}`,
 		);
 		await vi.waitFor(() =>
-			expect(server?.state.streams.has("stream_7")).toBe(true),
+			expect(server?.state.streams.has("window_7")).toBe(true),
 		);
 	});
 
@@ -271,17 +273,20 @@ describe("helper lifecycle", () => {
 });
 
 describe("capture start", () => {
-	it("refuses to start an app capture for a missing channel", async () => {
+	it("refuses to start a capture for a missing channel", async () => {
 		await startServer();
 		const commands: string[] = [];
 		await connectHelper((command) => commands.push(String(command.type)));
-		const response = await api("start", { pid: 42, channelId: "missing" });
+		const response = await api("start-window", {
+			windowID: 42,
+			channelId: "missing",
+		});
 		expect(response.status).toBe(409);
 		expect(await response.json()).toMatchObject({
 			code: "CHANNEL_UNAVAILABLE",
 		});
 		await delay(30);
-		expect(commands).not.toContain("start_capture");
+		expect(commands).not.toContain("start_window_capture");
 	});
 });
 
@@ -341,14 +346,14 @@ describe("channel timeline continuity", () => {
 	it("keeps counting when the host changes a channel's inputs", async () => {
 		await startServer();
 		const helper = await connectHelper();
-		await registerStream(helper, "stream_1");
-		await registerStream(helper, "stream_2");
-		await createChannels(["red"], ["stream_1"]);
+		await registerStream(helper, "window_1");
+		await registerStream(helper, "window_2");
+		await createChannels(["red"], ["window_1"]);
 		const listener = await connectListener();
 		await subscribe(listener, { channelId: "red" });
 
 		const before = await sendAndReadIndex(helper, listener, 1);
-		await createChannels(["red"], ["stream_2"]);
+		await createChannels(["red"], ["window_2"]);
 		const after = await sendAndReadIndex(helper, listener, 2);
 
 		expect(after).toBeGreaterThan(before);
@@ -358,7 +363,7 @@ describe("channel timeline continuity", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["red"], ["stream_1"]);
+		await createChannels(["red"], ["window_1"]);
 		const listener = await connectListener();
 		await subscribe(listener, { channelId: "red" });
 		const before = await sendAndReadIndex(helper, listener, 1);

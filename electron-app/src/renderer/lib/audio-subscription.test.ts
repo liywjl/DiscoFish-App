@@ -6,10 +6,10 @@ import {
 
 describe("audio subscription reset decisions", () => {
 	it("prefers channel subscription keys over stream keys", () => {
-		expect(getAudioSubscriptionKey("channel_1", "stream_1")).toBe(
+		expect(getAudioSubscriptionKey("channel_1", "window_1")).toBe(
 			"channel:channel_1",
 		);
-		expect(getAudioSubscriptionKey(null, "stream_1")).toBe("stream:stream_1");
+		expect(getAudioSubscriptionKey(null, "window_1")).toBe("stream:window_1");
 		expect(getAudioSubscriptionKey(null, null)).toBe(null);
 	});
 

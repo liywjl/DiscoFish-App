@@ -33,18 +33,23 @@ function packetPeak(data) {
 
 function answerHelper(socket, message, tonePid) {
 	if (message.type === "config")
-		socket.send(JSON.stringify({ type: "list_apps" }));
-	if (message.type !== "apps_list") return;
-	if (!message.apps.some((app) => app.pid === tonePid))
+		socket.send(JSON.stringify({ type: "list_windows" }));
+	if (message.type !== "windows_list") return;
+	const toneWindow = message.windows.find(
+		(window) => window.ownerPID === tonePid,
+	);
+	if (!toneWindow)
 		throw new Error(
-			"The controlled tone source is not in ScreenCaptureKit's app list",
+			"The controlled tone source is not in ScreenCaptureKit's window list",
 		);
 	console.log("Tone source found; requesting capture");
 	socket.send(
 		JSON.stringify({
-			type: "start_capture",
-			appPid: tonePid,
-			appName: "DiscoFish controlled tone",
+			type: "start_window_capture",
+			windowID: toneWindow.windowID,
+			windowTitle: toneWindow.title,
+			ownerPID: toneWindow.ownerPID,
+			ownerAppName: toneWindow.ownerAppName,
 		}),
 	);
 }

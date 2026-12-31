@@ -28,7 +28,6 @@ export type ChannelState = {
 export type ServerState = {
 	port: number;
 	windowsCache: WindowInfo[];
-	appsCache: { pid: number; name: string; icon?: string }[];
 	helperConnected: boolean;
 	streams: Map<string, StreamState>;
 	channels: ChannelMap;

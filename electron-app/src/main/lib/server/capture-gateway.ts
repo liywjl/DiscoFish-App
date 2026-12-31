@@ -1,4 +1,5 @@
-import type { HelperLink, HelperListReply } from "./helper-connection";
+import type { WindowInfo } from "../../../shared/host-payloads";
+import type { HelperLink } from "./helper-connection";
 import type { JsonRecord } from "./json-record";
 
 const HELPER_LIST_TIMEOUT_MS = 3000;
@@ -17,13 +18,6 @@ const MICROPHONES_UNSUPPORTED = {
 
 export type PermissionReport = { supported: boolean; recording: unknown };
 
-export type SourceListRoute = {
-	request: "list_windows" | "list_apps";
-	reply: HelperListReply;
-	field: "windows" | "apps";
-	cached(): unknown[];
-};
-
 type MicrophoneCapture = {
 	start(deviceUID: string, channel: number): Promise<JsonRecord>;
 };
@@ -31,14 +25,10 @@ type MicrophoneCapture = {
 export type CaptureGateway = {
 	permissions(): Promise<PermissionReport>;
 	requestPermission(): Promise<PermissionReport>;
-	listSources(
-		route: SourceListRoute,
-		requestClosed: AbortSignal,
-	): Promise<JsonRecord | null>;
+	listWindows(requestClosed: AbortSignal): Promise<JsonRecord | null>;
 	listMicrophones(): Promise<JsonRecord>;
 	microphoneCapture: MicrophoneCapture | null;
 	startCapture(command: JsonRecord): Promise<void>;
-	onHelperConnected(link: HelperLink): void;
 };
 
 export function permissionedCaptureGateway(helper: HelperLink): CaptureGateway {
@@ -62,9 +52,9 @@ export function permissionedCaptureGateway(helper: HelperLink): CaptureGateway {
 			const reply = await promptForPermission();
 			return { supported: true, recording: reply.recording };
 		},
-		async listSources(route) {
-			const reply = await helper.request({ type: route.request });
-			return { [route.field]: reply[route.field], helperConnected: true };
+		async listWindows() {
+			const reply = await helper.request({ type: "list_windows" });
+			return { windows: reply.windows, helperConnected: true };
 		},
 		async listMicrophones() {
 			const reply = await helper.request({ type: "list_microphones" });
@@ -85,33 +75,32 @@ export function permissionedCaptureGateway(helper: HelperLink): CaptureGateway {
 		async startCapture(command) {
 			await helper.request(command, CAPTURE_START_TIMEOUT_MS);
 		},
-		onHelperConnected() {},
 	};
 }
 
-export function legacyCaptureGateway(helper: HelperLink): CaptureGateway {
+export function legacyCaptureGateway(
+	helper: HelperLink,
+	cachedWindows: () => WindowInfo[],
+): CaptureGateway {
 	// Always request fresh data from helper - the user might have opened new windows
-	async function awaitFreshList(
-		route: SourceListRoute,
-		requestClosed: AbortSignal,
-	) {
-		const reply = helper.nextReply(route.reply, {
+	async function awaitFreshWindows(requestClosed: AbortSignal) {
+		const reply = helper.nextReply("windows_list", {
 			timeoutMs: HELPER_LIST_TIMEOUT_MS,
 			signal: requestClosed,
 		});
-		helper.send({ type: route.request });
+		helper.send({ type: "list_windows" });
 		await reply;
 	}
 
 	return {
 		permissions: async () => PERMISSIONS_NOT_REQUIRED,
 		requestPermission: async () => PERMISSIONS_NOT_REQUIRED,
-		async listSources(route, requestClosed) {
+		async listWindows(requestClosed) {
 			helper.wake();
-			if (helper.isConnected()) await awaitFreshList(route, requestClosed);
+			if (helper.isConnected()) await awaitFreshWindows(requestClosed);
 			if (requestClosed.aborted) return null;
 			return {
-				[route.field]: route.cached(),
+				windows: cachedWindows(),
 				helperConnected: helper.isConnected(),
 			};
 		},
@@ -124,9 +113,6 @@ export function legacyCaptureGateway(helper: HelperLink): CaptureGateway {
 				throw new Error("The audio helper is still starting. Try again.");
 			}
 			helper.send(command);
-		},
-		onHelperConnected(link) {
-			link.send({ type: "list_apps" });
 		},
 	};
 }

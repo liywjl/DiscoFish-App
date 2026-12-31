@@ -58,19 +58,6 @@ body[data-accent="green"] {
 		"opsz" 24;
 }
 
-/* Subtle ambient tint per theme — tonal, not loud gradients */
-body[data-theme="ocean"] {
-	background-color: #0a1114;
-}
-
-body[data-theme="grape"] {
-	background-color: #100d14;
-}
-
-body[data-theme="sunrise"] {
-	background-color: #120c0e;
-}
-
 @layer components {
 	.btn-primary {
 		@apply rounded-md px-4 py-2 text-sm font-semibold text-on-primary bg-primary border-0 outline-none;

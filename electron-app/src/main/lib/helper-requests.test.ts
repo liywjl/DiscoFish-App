@@ -34,7 +34,7 @@ describe("helper requests", () => {
 		const requests = new HelperRequests();
 		const send = vi.fn();
 		requests.connect(send);
-		const denied = requests.request({ type: "start_capture" });
+		const denied = requests.request({ type: "start_window_capture" });
 		requests.receive({
 			requestId: send.mock.calls[0][0].requestId,
 			code: "recording_permission_missing",

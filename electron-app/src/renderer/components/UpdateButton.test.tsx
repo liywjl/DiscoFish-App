@@ -121,7 +121,7 @@ describe("quiet update button", () => {
 		vi.stubGlobal(
 			"fetch",
 			vi.fn().mockResolvedValue({
-				json: async () => ({ version: "1.0.0", lastUpdateCheckAt: null }),
+				json: async () => ({ version: "1.0.0" }),
 			}),
 		);
 		render(
