@@ -7,9 +7,9 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 }) => {
 	const channels = new FakeHostChannels();
 	const captures: number[] = [];
-	const windows = [
-		{ windowID: 11, ownerPID: 101, ownerAppName: "AU Lab", title: "Untitled" },
-		{ windowID: 22, ownerPID: 202, ownerAppName: "AU Lab", title: "Untitled" },
+	const apps = [
+		{ id: 11, appPid: 101, appName: "AU Lab", title: "Untitled" },
+		{ id: 22, appPid: 202, appName: "AU Lab", title: "Untitled" },
 	];
 	await page.route("**/api/**", async (route) => {
 		const path = new URL(route.request().url()).pathname;
@@ -17,7 +17,7 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 		let json: unknown = channels.handle(path, route.request()) ?? {};
 		if (path === "/api/host/permissions") {
 			json = { supported: true, recording: "granted" };
-		} else if (path === "/api/host/windows") json = { windows };
+		} else if (path === "/api/host/apps") json = { apps };
 		else if (path === "/api/host/info")
 			json = { ip: "192.168.123.123", devUiPort: 5173, prodUiPort: 3456 };
 		else if (path === "/api/host/p2p")
@@ -36,9 +36,9 @@ test("advanced host preserves duplicate sources on refresh and contains sharing 
 					},
 				],
 			};
-		const isWindowStart =
-			path === "/api/host/start-capture" && body.source.kind === "window";
-		if (isWindowStart) captures.push(body.source.windowID);
+		const isAppStart =
+			path === "/api/host/start-capture" && body.source.kind === "app";
+		if (isAppStart) captures.push(body.source.id);
 		await route.fulfill({ json });
 	});
 	await routeListenerSocket(page);

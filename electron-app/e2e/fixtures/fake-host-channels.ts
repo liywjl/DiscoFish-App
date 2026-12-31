@@ -51,11 +51,11 @@ function startedInput({
 	sourceId,
 	displayName,
 }: StartCaptureBody): ChannelInput {
-	if (source.kind === "window")
+	if (source.kind === "app")
 		return {
-			streamId: `window_${source.windowID}`,
-			name: `${source.ownerAppName} - ${source.title}`,
-			pid: source.ownerPID,
+			streamId: `app_${source.id}`,
+			name: `${source.appName} - ${source.title}`,
+			pid: source.appPid,
 			source,
 		};
 	const name = displayName ?? source.deviceUID;

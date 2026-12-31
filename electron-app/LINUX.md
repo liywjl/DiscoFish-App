@@ -139,9 +139,7 @@ rows, or System Audio, until that's addressed.
 
 - **No per-window capture.** Window capture is a ScreenCaptureKit feature;
   PipeWire scopes audio to a stream, not a window, and nothing on a stream
-  references a window. Every input is exposed through the window list because
-  that is what the host UI reads, but an entry is an app or a stream — never a
-  window.
+  references a window. Every input in the list is an app or one of its streams.
 - **Silent apps need a `.desktop` entry.** A program without one appears only
   while playing, under the listed app that started it, such as a terminal, or
   as a stream row. System Audio captures it too.

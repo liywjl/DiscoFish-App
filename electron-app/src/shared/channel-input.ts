@@ -1,4 +1,4 @@
-import type { CaptureSource, WindowInfo } from "./recorder-messages";
+import type { CapturableApp, CaptureSource } from "./recorder-messages";
 
 export type ChannelInput = {
 	name: string;
@@ -20,11 +20,11 @@ export function microphoneSourceId(deviceUID: string, channel = 1): string {
 	return `microphone:${deviceUID}:${channel}`;
 }
 
-export function windowSource({
-	windowID,
+export function appSource({
+	id,
 	title,
-	ownerPID,
-	ownerAppName,
-}: WindowInfo): CaptureSource {
-	return { kind: "window", windowID, title, ownerPID, ownerAppName };
+	appPid,
+	appName,
+}: CapturableApp): CaptureSource {
+	return { kind: "app", id, title, appPid, appName };
 }

@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { windowSource } from "../../../shared/channel-input";
+import { appSource } from "../../../shared/channel-input";
 import type { ChannelSnapshot } from "../../../shared/host-payloads";
 import type {
+	CapturableApp,
 	CaptureSource,
-	WindowInfo,
 } from "../../../shared/recorder-messages";
 import { SOURCE_KINDS, type SourceKind } from "../capture/backend";
 import { createHostApiClient, HostApiError } from "../host-api-client";
@@ -28,7 +28,7 @@ export const commands = {
 			"Discover current capture sources. IDs can change between sessions.",
 		schema: z
 			.object({
-				kind: z.enum(SOURCE_KINDS).default("windows"),
+				kind: z.enum(SOURCE_KINDS).default("apps"),
 			})
 			.strict(),
 		readOnly: true,
@@ -207,22 +207,20 @@ export function createCommandService({
 			);
 		return channel;
 	}
-	async function findWindow(sourceId: string) {
-		const { windows } = await host<{ windows: WindowInfo[] }>("windows");
-		const window = windows.find(
-			(window) => `window_${window.windowID}` === sourceId,
-		);
-		if (!window)
+	async function findApp(sourceId: string) {
+		const { apps } = await host<{ apps: CapturableApp[] }>("apps");
+		const app = apps.find((app) => `app_${app.id}` === sourceId);
+		if (!app)
 			throw new CommandError(
 				"SOURCE_UNAVAILABLE",
 				"Source is unavailable. List sources again.",
 			);
-		return window;
+		return app;
 	}
 	async function resolveSource(
 		args: CommandArgs<"capture.start">,
 	): Promise<CaptureSource> {
-		if (args.source) return windowSource(await findWindow(args.source));
+		if (args.source) return appSource(await findApp(args.source));
 		const input = Number(args.input);
 		if (args.microphone)
 			return {
@@ -242,13 +240,13 @@ export function createCommandService({
 				"UNSUPPORTED",
 				"Microphone and device selection are available on macOS.",
 			);
-		if (kind !== "windows")
+		if (kind !== "apps")
 			return host(kind === "devices" ? "audio-devices" : kind);
-		const { windows } = await host<{ windows: WindowInfo[] }>("windows");
+		const { apps } = await host<{ apps: CapturableApp[] }>("apps");
 		return {
-			sources: windows.map((window) => ({
-				id: `window_${window.windowID}`,
-				name: `${window.ownerAppName} - ${window.title}`,
+			sources: apps.map((app) => ({
+				id: `app_${app.id}`,
+				name: `${app.appName} - ${app.title}`,
 			})),
 		};
 	}

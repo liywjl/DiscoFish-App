@@ -50,7 +50,7 @@ async function showAnimatedThemes(controlToken) {
 
 function addChannel(server, capture, { name, theme }, index) {
 	const appPid = index + 1;
-	const streamId = `window_${appPid}`;
+	const streamId = `app_${appPid}`;
 	capture.send(
 		JSON.stringify({
 			type: "register_stream",
@@ -81,7 +81,7 @@ function encodePacket(appPid, loop, firstFrame) {
 	const packet = Buffer.alloc(
 		HEADER_BYTES + FRAMES_PER_PACKET * BYTES_PER_STEREO_FRAME,
 	);
-	packet.writeUInt32LE(HelperFrameKind.window, 0);
+	packet.writeUInt32LE(HelperFrameKind.app, 0);
 	packet.writeUInt32LE(appPid, 4);
 	for (let frame = 0; frame < FRAMES_PER_PACKET; frame++) {
 		const sample = loop[(firstFrame + frame) % loop.length];

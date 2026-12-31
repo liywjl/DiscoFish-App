@@ -28,7 +28,7 @@ describe("AudioFrameAssembler", () => {
 
 		expect(frames).toHaveLength(2);
 		for (const [index, frame] of frames.entries()) {
-			expect(frame.readUInt32LE(0)).toBe(HelperFrameKind.window);
+			expect(frame.readUInt32LE(0)).toBe(HelperFrameKind.app);
 			expect(frame.readUInt32LE(4)).toBe(42);
 			expect(
 				frame

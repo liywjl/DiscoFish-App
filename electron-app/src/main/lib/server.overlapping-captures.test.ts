@@ -47,15 +47,15 @@ async function post(path: string, body: Command) {
 	return response.status;
 }
 
-const startWindow = (channelId: string) =>
+const startApp = (channelId: string) =>
 	post("start-capture", {
 		channelId,
 		source: {
-			kind: "window",
-			windowID: 1,
+			kind: "app",
+			id: 1,
 			title: "Song",
-			ownerPID: 7,
-			ownerAppName: "Player",
+			appPid: 7,
+			appName: "Player",
 		},
 	});
 const startMicrophone = (channelId: string) =>
@@ -102,7 +102,7 @@ async function stopsSent() {
 	return commandsOf("stop_capture").map((command) => command.streamId);
 }
 
-const started = { streamId: "window_1" };
+const started = { streamId: "app_1" };
 const refused = {
 	code: "capture_failed",
 	error: "Window not found",
@@ -111,15 +111,15 @@ const refused = {
 describe("captures shared while one of them is starting", () => {
 	it("keeps a window playing when it moves to another channel at once", async () => {
 		await hostChannels("one", "two");
-		await answerAll(startWindow("one"), 0, started);
+		await answerAll(startApp("one"), 0, started);
 
-		const joining = startWindow("two");
+		const joining = startApp("two");
 		await nextRequest(1);
 		await removeChannel("one");
 		const status = await answerAll(joining, 1, started);
 
 		expect(status).toBe(200);
-		expect(server.state.channels.get("two")?.streamIds).toEqual(["window_1"]);
+		expect(server.state.channels.get("two")?.streamIds).toEqual(["app_1"]);
 		expect(await stopsSent()).toEqual([]);
 	});
 
@@ -165,14 +165,14 @@ describe("captures shared while one of them is starting", () => {
 
 	it("stops a window nobody uses once its last start is refused", async () => {
 		await hostChannels("one", "two");
-		await answerAll(startWindow("one"), 0, started);
+		await answerAll(startApp("one"), 0, started);
 
-		const joining = startWindow("two");
+		const joining = startApp("two");
 		await nextRequest(1);
 		await removeChannel("one");
 		await answerAll(joining, 1, refused);
 
-		expect(await stopsSent()).toEqual(["window_1"]);
+		expect(await stopsSent()).toEqual(["app_1"]);
 	});
 });
 
@@ -180,7 +180,7 @@ describe("a capture start the host reports as failed", () => {
 	it("leaves the channel without the window", async () => {
 		await hostChannels("one");
 
-		const status = await answerAll(startWindow("one"), 0, refused);
+		const status = await answerAll(startApp("one"), 0, refused);
 
 		expect(status).toBe(503);
 		expect(server.state.channels.get("one")?.streamIds).toEqual([]);
@@ -188,9 +188,9 @@ describe("a capture start the host reports as failed", () => {
 
 	it("leaves the window playing in a channel that already has it", async () => {
 		await hostChannels("one", "two");
-		await answerAll(startWindow("one"), 0, started);
+		await answerAll(startApp("one"), 0, started);
 
-		await answerAll(startWindow("two"), 1, refused);
+		await answerAll(startApp("two"), 1, refused);
 
 		expect(await stopsSent()).toEqual([]);
 	});
@@ -203,13 +203,13 @@ it("stops a capture that starts after the host gave up on it", async () => {
 		JSON.stringify({
 			type: "answer",
 			requestId: "expired",
-			streamId: "window_1",
+			streamId: "app_1",
 		}),
 	);
 
 	await vi.waitFor(() =>
 		expect(commandsOf("stop_capture")).toEqual([
-			{ type: "stop_capture", streamId: "window_1" },
+			{ type: "stop_capture", streamId: "app_1" },
 		]),
 	);
 });

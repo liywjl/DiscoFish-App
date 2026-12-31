@@ -7,16 +7,16 @@ export const test = base.extend<{ hostFixture: undefined }>({
 	hostFixture: [
 		async ({ page }, use) => {
 			const channels = new FakeHostChannels();
-			const windows = [
-				{ windowID: 11, ownerPID: 101, ownerAppName: "Music", title: "Deck A" },
-				{ windowID: 22, ownerPID: 202, ownerAppName: "Music", title: "Deck B" },
+			const apps = [
+				{ id: 11, appPid: 101, appName: "Music", title: "Deck A" },
+				{ id: 22, appPid: 202, appName: "Music", title: "Deck B" },
 			];
 			await page.route("**/api/host/**", async (route) => {
 				const path = new URL(route.request().url()).pathname;
 				let json: unknown = channels.handle(path, route.request()) ?? {};
 				switch (path) {
-					case "/api/host/windows":
-						json = { windows };
+					case "/api/host/apps":
+						json = { apps };
 						break;
 					case "/api/host/permissions":
 						json = { supported: false, recording: "granted" };

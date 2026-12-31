@@ -127,11 +127,11 @@ describe("server reconnect", () => {
 					type: "start_capture",
 					requestId: "start",
 					source: {
-						kind: "window",
-						windowID: SYSTEM_AUDIO_ID,
+						kind: "app",
+						id: SYSTEM_AUDIO_ID,
 						title: "",
-						ownerPID: 0,
-						ownerAppName: "System Audio",
+						appPid: 0,
+						appName: "System Audio",
 					},
 				}),
 			);
@@ -153,8 +153,8 @@ describe("server reconnect", () => {
 				timeout: 5_000,
 			});
 			expect(registrations).toEqual([
-				`window_${SYSTEM_AUDIO_ID}`,
-				`window_${SYSTEM_AUDIO_ID}`,
+				`app_${SYSTEM_AUDIO_ID}`,
+				`app_${SYSTEM_AUDIO_ID}`,
 			]);
 		} finally {
 			helper.stop();

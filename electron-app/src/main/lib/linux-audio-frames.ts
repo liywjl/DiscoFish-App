@@ -7,7 +7,7 @@ const FRAME_SAMPLES = 960;
 export const FRAME_BYTES =
 	FRAME_SAMPLES * CHANNELS * Float32Array.BYTES_PER_ELEMENT;
 export const HEADER_BYTES = 8;
-const CAPTURE_FRAME_KIND = HelperFrameKind.window;
+const CAPTURE_FRAME_KIND = HelperFrameKind.app;
 
 const SOUND_LEVEL = 0.0001;
 

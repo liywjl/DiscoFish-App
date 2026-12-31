@@ -208,7 +208,7 @@ class AudioCaptureManager {
         return chosenKeys.compactMap { chosenWindows[$0] }
     }
 
-    func listWindows() async throws -> [[String: Any]] {
+    func listApps() async throws -> [[String: Any]] {
         try requireRecordingAccess()
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
         let runningApps = regularApplicationsByPID()
@@ -223,10 +223,10 @@ class AudioCaptureManager {
                 return nil
             }
             var windowInfo: [String: Any] = [
-                "windowID": window.windowID,
+                "id": window.windowID,
                 "title": windowTitle,
-                "ownerPID": app.processID,
-                "ownerAppName": app.applicationName,
+                "appPid": app.processID,
+                "appName": app.applicationName,
                 "bundleId": app.bundleIdentifier
             ]
             windowInfo["icon"] = icons.base64PNG(for: runningApp)
@@ -348,8 +348,8 @@ class AudioCaptureApp {
             case "request_permission":
                 _ = await MainActor.run { CGRequestScreenCaptureAccess() }
                 return recordingAccess()
-            case "list_windows":
-                return ["windows": try await captureManager?.listWindows() ?? []]
+            case "list_apps":
+                return ["apps": try await captureManager?.listApps() ?? []]
             case "list_microphones":
                 return [
                     "devices": CaptureDevice.list().filter { !$0.isVirtual }.map { $0.json },
@@ -375,7 +375,7 @@ class AudioCaptureApp {
     private func startCapture(_ source: [String: Any]) async throws -> String {
         guard let captureManager else { throw invalidCaptureRequest() }
         switch source["kind"] as? String {
-        case "window":
+        case "app":
             return try await startWindowCapture(source, with: captureManager)
         case "microphone":
             guard let uid = source["deviceUID"] as? String, let channel = source["channel"] as? Int else {
@@ -393,10 +393,10 @@ class AudioCaptureApp {
     }
 
     private func startWindowCapture(_ source: [String: Any], with captureManager: AudioCaptureManager) async throws -> String {
-        guard let windowID = source["windowID"] as? Int,
+        guard let windowID = source["id"] as? Int,
               let title = source["title"] as? String,
-              let ownerPID = source["ownerPID"] as? Int,
-              let ownerAppName = source["ownerAppName"] as? String else {
+              let ownerPID = source["appPid"] as? Int,
+              let ownerAppName = source["appName"] as? String else {
             throw invalidCaptureRequest()
         }
         print("🎬 Starting window capture for \(ownerAppName) - \(title) (WindowID: \(windowID))")

@@ -33,17 +33,17 @@ function levelSwingDb(freq: number, ratio: number): number {
 		for (let i = 0; i < out.length; i += CHANNELS) left.push(out[i]);
 	}
 	const outputFreq = freq * ratio;
-	const windowFrames = 64;
+	const appFrames = 64;
 	const levels: number[] = [];
-	for (let at = 4800; at + windowFrames <= left.length; at += windowFrames) {
+	for (let at = 4800; at + appFrames <= left.length; at += appFrames) {
 		let sine = 0;
 		let cosine = 0;
-		for (let i = at; i < at + windowFrames; i++) {
+		for (let i = at; i < at + appFrames; i++) {
 			const angle = (2 * Math.PI * outputFreq * i) / SAMPLE_RATE;
 			sine += left[i] * Math.sin(angle);
 			cosine += left[i] * Math.cos(angle);
 		}
-		levels.push((2 / windowFrames) * Math.hypot(sine, cosine));
+		levels.push((2 / appFrames) * Math.hypot(sine, cosine));
 	}
 	return 20 * Math.log10(Math.max(...levels) / Math.min(...levels));
 }

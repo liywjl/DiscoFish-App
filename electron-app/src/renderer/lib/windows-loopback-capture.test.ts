@@ -206,7 +206,7 @@ describe("createLoopbackCapture", () => {
 		stale.resolve(fakeMedia());
 
 		await expect(cancelled).rejects.toThrow("stopped before it started");
-		await expect(restarted).resolves.toBe("window_1");
+		await expect(restarted).resolves.toBe("app_1");
 		expect(sentTypes(transport)).toEqual(["register_stream"]);
 	});
 
@@ -311,8 +311,8 @@ describe("encodeLoopbackFrame", () => {
 describe("parseRecorderMessage", () => {
 	it("reads the message type and request id", () => {
 		expect(
-			parseRecorderMessage('{"type":"list_windows","requestId":"r1"}'),
-		).toEqual({ type: "list_windows", requestId: "r1" });
+			parseRecorderMessage('{"type":"list_apps","requestId":"r1"}'),
+		).toEqual({ type: "list_apps", requestId: "r1" });
 	});
 
 	it.each(["not json", "[]", "null", "42"])("rejects %s", (data) => {

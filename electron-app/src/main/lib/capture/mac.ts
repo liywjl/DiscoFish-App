@@ -4,7 +4,7 @@ import { HelperCaptureBackend } from "./helper-process";
 
 export class MacCaptureBackend extends HelperCaptureBackend<SwiftHelperManager> {
 	readonly capabilities = {
-		sourceKinds: ["windows", "microphones", "devices"],
+		sourceKinds: ["apps", "microphones", "devices"],
 		macosPermissions: true,
 		headless: true,
 	} as const;

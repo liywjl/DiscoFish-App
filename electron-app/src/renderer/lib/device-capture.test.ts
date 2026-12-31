@@ -66,10 +66,10 @@ it("changes the settings key whenever the applied capture changes", () => {
 			firstChannel: 5,
 		},
 	};
-	expect(appliedCaptureKey("window_1", detail)).not.toBe(
-		appliedCaptureKey("window_1", moved),
+	expect(appliedCaptureKey("app_1", detail)).not.toBe(
+		appliedCaptureKey("app_1", moved),
 	);
-	expect(appliedCaptureKey("window_1", detail)).toBe(
-		appliedCaptureKey("window_1", { ...detail }),
+	expect(appliedCaptureKey("app_1", detail)).toBe(
+		appliedCaptureKey("app_1", { ...detail }),
 	);
 });

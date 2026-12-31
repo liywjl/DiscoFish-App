@@ -8,7 +8,7 @@ export class WindowsCaptureBackend
 	implements CaptureBackend
 {
 	readonly capabilities = {
-		sourceKinds: ["windows"],
+		sourceKinds: ["apps"],
 		macosPermissions: false,
 		headless: false,
 	} as const;

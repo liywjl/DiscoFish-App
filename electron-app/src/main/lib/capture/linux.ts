@@ -4,7 +4,7 @@ import { HelperCaptureBackend } from "./helper-process";
 
 export class LinuxCaptureBackend extends HelperCaptureBackend<LinuxHelperManager> {
 	readonly capabilities = {
-		sourceKinds: ["windows"],
+		sourceKinds: ["apps"],
 		macosPermissions: false,
 		headless: true,
 	} as const;

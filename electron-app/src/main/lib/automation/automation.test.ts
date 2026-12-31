@@ -40,7 +40,7 @@ async function fixture() {
 	const execute = createCommandService({
 		port,
 		controlToken: "host-only-token",
-		sourceKinds: ["windows"],
+		sourceKinds: ["apps"],
 	});
 	const connection = path.join(directory, "private", "connection.json");
 	const server = await startAutomationServer(execute, connection);
@@ -126,7 +126,7 @@ it("shares channel state across CLI and host edits, validates commands, and pres
 	expect(() =>
 		parseCommand({
 			command: "capture.start",
-			args: { channel: "dance", source: "window_1", microphone: "mic" },
+			args: { channel: "dance", source: "app_1", microphone: "mic" },
 		}),
 	).toThrow("exactly one");
 });
@@ -239,17 +239,17 @@ it("discovers sources, starts capture with server metadata and preserves capture
 	helper.on("message", (bytes) => {
 		const message = JSON.parse(bytes.toString());
 		messages.push(message);
-		if (message.type === "list_windows")
+		if (message.type === "list_apps")
 			helper.send(
 				JSON.stringify({
 					type: "answer",
 					requestId: message.requestId,
-					windows: [
+					apps: [
 						{
-							windowID: 123,
+							id: 123,
 							title: "Music",
-							ownerPID: 9,
-							ownerAppName: "Fixture",
+							appPid: 9,
+							appName: "Fixture",
 						},
 					],
 				}),
@@ -259,7 +259,7 @@ it("discovers sources, starts capture with server metadata and preserves capture
 				JSON.stringify({
 					type: "answer",
 					requestId: message.requestId,
-					streamId: "window_123",
+					streamId: "app_123",
 				}),
 			);
 	});
@@ -270,19 +270,19 @@ it("discovers sources, starts capture with server metadata and preserves capture
 	const call = (command: Parameters<typeof callAutomation>[0]) =>
 		callAutomation(command, connection);
 	expect(await call({ command: "sources.list", args: {} })).toMatchObject({
-		data: { sources: [{ id: "window_123" }] },
+		data: { sources: [{ id: "app_123" }] },
 	});
 	for (const id of ["first", "second"]) {
 		await call({ command: "channels.create", args: { id, name: id } });
 		expect(
 			await call({
 				command: "capture.start",
-				args: { channel: id, source: "window_123" },
+				args: { channel: id, source: "app_123" },
 			}),
 		).toMatchObject({ ok: true, data: { state: "requested" } });
 	}
 	expect(host.state.channels.get("first")?.inputDetails).toMatchObject([
-		{ name: "Fixture - Music", streamId: "window_123" },
+		{ name: "Fixture - Music", streamId: "app_123" },
 	]);
 	await call({ command: "channels.remove", args: { id: "first" } });
 	expect(
@@ -292,7 +292,7 @@ it("discovers sources, starts capture with server metadata and preserves capture
 	await new Promise((resolve) => setTimeout(resolve, 30));
 	expect(messages).toContainEqual({
 		type: "stop_capture",
-		streamId: "window_123",
+		streamId: "app_123",
 	});
 	expect(host.state.channels.get("second")?.inputDetails).toEqual([]);
 });

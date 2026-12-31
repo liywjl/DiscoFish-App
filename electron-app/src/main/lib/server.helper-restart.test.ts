@@ -8,12 +8,12 @@ import type { ServerApi } from "./server/state-types";
 const TOKEN = "h".repeat(64);
 type Command = Record<string, unknown>;
 
-const playerWindow = {
-	kind: "window",
-	windowID: 7,
+const playerApp = {
+	kind: "app",
+	id: 7,
 	title: "Mix - Part 1",
-	ownerPID: 42,
-	ownerAppName: "Player",
+	appPid: 42,
+	appName: "Player",
 };
 
 let server: ServerApi;
@@ -44,21 +44,21 @@ async function connectHelper() {
 		if (command.type !== "start_capture") return;
 		const { requestId } = command;
 		socket.send(
-			JSON.stringify({ type: "answer", requestId, streamId: "window_7" }),
+			JSON.stringify({ type: "answer", requestId, streamId: "app_7" }),
 		);
 	});
 	await once(socket, "open");
 	return { socket, commands };
 }
 
-async function hostChannelWithWindowInput() {
+async function hostChannelWithAppInput() {
 	server = createAudioServer({ port: 0, controlToken: TOKEN });
 	await server.ready;
 	await api("channels", {
 		channels: [{ id: "red", name: "Red", inputs: [], streamIds: [] }],
 	});
 	const helper = await connectHelper();
-	await api("start-capture", { channelId: "red", source: playerWindow });
+	await api("start-capture", { channelId: "red", source: playerApp });
 	return helper;
 }
 
@@ -69,7 +69,7 @@ function waitForHelperGone(helper: { socket: WebSocket }) {
 
 describe("capture helper restart", () => {
 	it("restarts the captures its channels still list", async () => {
-		const helper = await hostChannelWithWindowInput();
+		const helper = await hostChannelWithAppInput();
 		await waitForHelperGone(helper);
 
 		const restarted = await connectHelper();
@@ -78,15 +78,15 @@ describe("capture helper restart", () => {
 			expect(restarted.commands).toContainEqual(
 				expect.objectContaining({
 					type: "start_capture",
-					source: playerWindow,
+					source: playerApp,
 				}),
 			),
 		);
 	});
 
 	it("does not restart a capture the host has removed", async () => {
-		const helper = await hostChannelWithWindowInput();
-		await api("stop", { channelId: "red", streamId: "window_7" });
+		const helper = await hostChannelWithAppInput();
+		await api("stop", { channelId: "red", streamId: "app_7" });
 		await waitForHelperGone(helper);
 
 		const restarted = await connectHelper();
@@ -98,13 +98,13 @@ describe("capture helper restart", () => {
 	});
 
 	it("restarts a capture shared by two channels once", async () => {
-		const helper = await hostChannelWithWindowInput();
+		const helper = await hostChannelWithAppInput();
 		await api("channel-command", {
 			action: "create",
 			id: "blue",
 			name: "Blue",
 		});
-		await api("start-capture", { channelId: "blue", source: playerWindow });
+		await api("start-capture", { channelId: "blue", source: playerApp });
 		await waitForHelperGone(helper);
 
 		const restarted = await connectHelper();

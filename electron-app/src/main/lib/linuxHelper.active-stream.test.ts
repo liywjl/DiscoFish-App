@@ -53,7 +53,7 @@ async function captureAppWithStreams(serials: number[]) {
 		recorded.push(serial);
 	});
 	await helper.startCapture(1234, "Player");
-	const capture = helper.captures.get("window_1234") as RecorderState;
+	const capture = helper.captures.get("app_1234") as RecorderState;
 	return {
 		manager,
 		helper,

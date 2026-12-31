@@ -2,7 +2,7 @@ import Foundation
 import ScreenCaptureKit
 import os
 
-private let windowFrameKind: UInt32 = 1
+private let appFrameKind: UInt32 = 1
 
 @available(macOS 13.0, *)
 struct CapturedWindow {
@@ -11,7 +11,7 @@ struct CapturedWindow {
     let ownerPID: pid_t
     let ownerAppName: String
 
-    var streamId: String { "window_\(id)" }
+    var streamId: String { "app_\(id)" }
     var label: String { "\(ownerAppName) - \(title) (WindowID: \(id))" }
 
     var registerMessage: [String: Any] {
@@ -94,7 +94,7 @@ final class ScreenAudioCapture: NSObject, ManagedCapture, SCStreamDelegate, SCSt
     // SCStreamOutput delegate
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .audio, isRegistered,
-              let frame = stereoFrame(kind: windowFrameKind, id: window.id, from: sampleBuffer) else { return }
+              let frame = stereoFrame(kind: appFrameKind, id: window.id, from: sampleBuffer) else { return }
         webSocket?.sendBinary(frame)
     }
 

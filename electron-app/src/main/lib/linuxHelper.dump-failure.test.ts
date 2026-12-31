@@ -97,7 +97,7 @@ describe("LinuxHelperManager when pw-dump fails", () => {
 			controlToken: "token",
 		});
 		const helper = manager as unknown as HelperInternals;
-		const streamId = `window_${encodeStreamId(77)}`;
+		const streamId = `app_${encodeStreamId(77)}`;
 
 		await helper.startCapture(encodeStreamId(77), "Tab");
 		const recorder = helper.captures.get(streamId)?.child;

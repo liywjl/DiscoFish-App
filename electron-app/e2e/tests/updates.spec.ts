@@ -36,7 +36,7 @@ test("update download stays available across host views", async ({
 					{ id: "one", name: "Channel 1", inputDetails: [], listenerCount: 0 },
 				],
 			};
-		else if (path.endsWith("/windows")) json = { windows: [] };
+		else if (path.endsWith("/apps")) json = { apps: [] };
 		else if (path.endsWith("/info"))
 			json = {
 				ip: "192.168.1.2",

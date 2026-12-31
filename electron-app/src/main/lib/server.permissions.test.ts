@@ -181,7 +181,7 @@ describe("macOS permission host API", () => {
 							? {
 									type: "answer",
 									requestId: msg.requestId,
-									streamId: "window_7",
+									streamId: "app_7",
 								}
 							: {
 									requestId: msg.requestId,
@@ -209,11 +209,11 @@ describe("macOS permission host API", () => {
 		const body = {
 			channelId: "ch",
 			source: {
-				kind: "window",
-				windowID: 7,
+				kind: "app",
+				id: 7,
 				title: "Mix",
-				ownerPID: 8,
-				ownerAppName: "Player",
+				appPid: 8,
+				appName: "Player",
 			},
 		};
 		expect((await call("start-capture", body)).status).toBe(403);
@@ -228,7 +228,7 @@ describe("macOS permission host API", () => {
 			"granted",
 		);
 		expect((await call("start-capture", body)).status).toBe(200);
-		expect(server.state.channels.get("ch")?.streamIds).toEqual(["window_7"]);
+		expect(server.state.channels.get("ch")?.streamIds).toEqual(["app_7"]);
 	});
 
 	it("rejects unauthenticated permission requests and skips macOS setup elsewhere", async () => {

@@ -39,13 +39,13 @@ The app does not modify another application's configuration automatically.
 discofish capabilities --json
 discofish sources list --json
 discofish channels create --id dance --name 'Dance floor' --json
-discofish capture start --channel dance --source window_123 --json
+discofish capture start --channel dance --source app_123 --json
 discofish status --json
 discofish share --json
 discofish capture stop --channel dance --json
 ```
 
-Replace `window_123` with an ID from source discovery. App/window IDs can change
+Replace `app_123` with an ID from source discovery. App IDs can change
 between sessions. The source application must be running. Channel IDs are chosen
 by the caller; repeating creation with the same ID and name does not create a
 duplicate. The UI observes external changes on its next poll (about one second).
@@ -56,7 +56,7 @@ UI. Another channel using that source keeps its capture.
 | --- | --- |
 | `status` | Current channels, streams and audio levels |
 | `capabilities` | Supported commands and source kinds for this platform |
-| `sources list` | Optional `--kind windows`, `microphones` or `devices` |
+| `sources list` | Optional `--kind apps`, `microphones` or `devices` |
 | `channels list` | Current IDs, names, inputs and listener counts |
 | `channels create` | `--id ID --name NAME` |
 | `channels rename` | `--id ID --name NAME` |
@@ -78,7 +78,7 @@ Use `--json` for scripts. Successful commands exit 0; failures exit 1. Help and
 version output are text. Results use this envelope:
 
 ```json
-{"schemaVersion":1,"ok":true,"data":{"stopped":["window_123"]}}
+{"schemaVersion":1,"ok":true,"data":{"stopped":["app_123"]}}
 ```
 
 ```json

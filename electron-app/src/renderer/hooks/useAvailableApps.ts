@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { WindowInfo } from "../../shared/recorder-messages";
-import { readAvailableWindows } from "../lib/available-windows";
+import type { CapturableApp } from "../../shared/recorder-messages";
+import { readAvailableApps } from "../lib/available-apps";
 import { keepEqualItems } from "../lib/structural-equal";
 import { usePolling } from "./usePolling";
 
@@ -8,29 +8,29 @@ const HELPER_MAX_WAIT_MS = 10000;
 const HELPER_WAIT_POLL_MS = 500;
 const STEADY_POLL_MS = 30000;
 
-type AvailableWindowsOptions = {
+type AvailableAppsOptions = {
 	blocked: boolean;
 	refreshKey: number;
 	reportError?: (message: string) => void;
 };
 
-export function useAvailableWindows({
+export function useAvailableApps({
 	blocked,
 	refreshKey,
 	reportError,
-}: AvailableWindowsOptions) {
-	const [availableWindows, setAvailableWindows] = useState<WindowInfo[]>([]);
+}: AvailableAppsOptions) {
+	const [availableApps, setAvailableApps] = useState<CapturableApp[]>([]);
 	const [isLoadingInputs, setIsLoadingInputs] = useState(true);
 	const waitStartedAt = useRef(Date.now());
 	const settled = useRef(false);
 
-	const refreshWindows = usePolling(
+	const refreshApps = usePolling(
 		async (signal) => {
-			const reading = await readAvailableWindows(signal);
+			const reading = await readAvailableApps(signal);
 			if (signal.aborted) return;
 			if (reading.error) reportError?.(reading.error);
-			setAvailableWindows((previous) =>
-				keepEqualItems(previous, reading.windows, (window) => window.windowID),
+			setAvailableApps((previous) =>
+				keepEqualItems(previous, reading.apps, (app) => app.id),
 			);
 			const waitedTooLong =
 				Date.now() - waitStartedAt.current > HELPER_MAX_WAIT_MS;
@@ -53,14 +53,14 @@ export function useAvailableWindows({
 		const wasSettled = settled.current;
 		settled.current = false;
 		if (permissionSession === null) {
-			setAvailableWindows([]);
+			setAvailableApps([]);
 			setIsLoadingInputs(false);
 			return;
 		}
 		waitStartedAt.current = Date.now();
 		setIsLoadingInputs(true);
-		if (wasSettled) refreshWindows();
-	}, [permissionSession, refreshWindows]);
+		if (wasSettled) refreshApps();
+	}, [permissionSession, refreshApps]);
 
-	return { availableWindows, isLoadingInputs, refreshWindows };
+	return { availableApps, isLoadingInputs, refreshApps };
 }

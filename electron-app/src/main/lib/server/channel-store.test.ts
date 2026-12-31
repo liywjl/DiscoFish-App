@@ -36,10 +36,10 @@ describe("readChannelList", () => {
 	});
 
 	it("keeps listeners and saved inputs of channels that already exist", () => {
-		const existing = channel("a", ["window_1"]);
-		existing.inputDetails = [{ streamId: "window_1", name: "Music", pid: 1 }];
+		const existing = channel("a", ["app_1"]);
+		existing.inputDetails = [{ streamId: "app_1", name: "Music", pid: 1 }];
 		const reading = readChannelList(
-			[{ id: "a", name: "Renamed", streamIds: ["window_1"] }],
+			[{ id: "a", name: "Renamed", streamIds: ["app_1"] }],
 			channelMap(existing),
 		);
 		const next = reading.problem ? undefined : reading.channels.get("a");
@@ -67,7 +67,7 @@ describe("normalizeChannel", () => {
 						name: "Mic",
 						source: { kind: "microphone", deviceUID: "usb", channel: "one" },
 					},
-					{ streamId: "window_9", name: "Gone" },
+					{ streamId: "app_9", name: "Gone" },
 				],
 			},
 			undefined,
@@ -97,35 +97,31 @@ describe("normalizeChannel", () => {
 describe("diffChannels", () => {
 	it("reports removed channels and every previous stream", () => {
 		const previous = channelMap(
-			channel("kept", ["window_1"]),
-			channel("rerouted", ["window_2"]),
-			channel("removed", ["window_3"]),
+			channel("kept", ["app_1"]),
+			channel("rerouted", ["app_2"]),
+			channel("removed", ["app_3"]),
 		);
 		const next = channelMap(
-			channel("kept", ["window_1"]),
-			channel("rerouted", ["window_2", "window_4"]),
+			channel("kept", ["app_1"]),
+			channel("rerouted", ["app_2", "app_4"]),
 		);
 		const diff = diffChannels(previous, next);
 		expect(diff.removed.map(({ id }) => id)).toEqual(["removed"]);
-		expect(diff.previousStreamIds).toEqual([
-			"window_1",
-			"window_2",
-			"window_3",
-		]);
+		expect(diff.previousStreamIds).toEqual(["app_1", "app_2", "app_3"]);
 	});
 
 	it("drives each effect from the diff", () => {
-		const removed = channel("removed", ["window_3"]);
+		const removed = channel("removed", ["app_3"]);
 		const effects = {
 			stopCaptureIfUnused: vi.fn(),
 			retireChannel: vi.fn(),
 			pruneMixers: vi.fn(),
 		};
 		applyChannelDiff(
-			{ removed: [removed], previousStreamIds: ["window_3"] },
+			{ removed: [removed], previousStreamIds: ["app_3"] },
 			effects,
 		);
-		expect(effects.stopCaptureIfUnused).toHaveBeenCalledWith("window_3");
+		expect(effects.stopCaptureIfUnused).toHaveBeenCalledWith("app_3");
 		expect(effects.retireChannel).toHaveBeenCalledWith(removed);
 		expect(effects.pruneMixers).toHaveBeenCalledOnce();
 	});
@@ -136,11 +132,11 @@ describe("channel inputs", () => {
 		const music = channel("music");
 		const channels = channelMap(music);
 		const revision = channels.revision;
-		expect(addChannelInput(channels, music, "window_1")).toBe(true);
-		expect(addChannelInput(channels, music, "window_1")).toBe(false);
-		rememberInput(music, { streamId: "window_1", name: "Player", pid: 4 });
+		expect(addChannelInput(channels, music, "app_1")).toBe(true);
+		expect(addChannelInput(channels, music, "app_1")).toBe(false);
+		rememberInput(music, { streamId: "app_1", name: "Player", pid: 4 });
 		expect(music.inputs).toEqual(["Player"]);
-		removeChannelInput(channels, music, "window_1");
+		removeChannelInput(channels, music, "app_1");
 		expect(music.streamIds).toEqual([]);
 		expect(music.inputDetails).toEqual([]);
 		expect(channels.revision).toBeGreaterThan(revision);

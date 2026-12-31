@@ -13,7 +13,7 @@ import { FakeHostChannels } from "../fixtures/fake-host-channels";
 import { routeListenerSocket } from "../fixtures/listener-socket";
 
 const HOST_RESPONSES: Record<string, unknown> = {
-	"/api/host/windows": { windows: [] },
+	"/api/host/apps": { apps: [] },
 	"/api/host/permissions": { supported: false, recording: "granted" },
 	"/api/host/info": { ip: "192.168.1.42", devUiPort: 5174, prodUiPort: 3456 },
 	"/api/host/p2p": { supported: false, host: { enabled: false } },

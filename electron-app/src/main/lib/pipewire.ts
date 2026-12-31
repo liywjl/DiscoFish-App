@@ -31,10 +31,8 @@ export type PwObject = {
  * helper protocol: it is unique per graph object and never reused, whereas
  * `application.process.id` is absent on some clients and shared across streams.
  *
- * The host UI picks inputs from the window list, so every target is surfaced as
- * a "window": `appName`/`title` become the `ownerAppName - title` label, and
- * `serial` becomes the windowID. `title` is never empty — the UI drops
- * untitled windows.
+ * `appName`/`title` become the `appName - title` label in the host's input
+ * picker. `title` is never empty — the UI drops untitled inputs.
  */
 export type AudioTarget = {
 	serial: number;

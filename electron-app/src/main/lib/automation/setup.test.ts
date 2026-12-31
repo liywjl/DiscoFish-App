@@ -13,7 +13,7 @@ const register = () =>
 		hostIpc: createHostIpc({ hostId: () => 42, hostOrigin: HOST_ORIGIN }),
 		port: 3456,
 		controlToken: "host-token",
-		sourceKinds: ["windows"],
+		sourceKinds: ["apps"],
 	});
 
 const mocks = vi.hoisted(() => ({ getPath: vi.fn(), handle: vi.fn() }));

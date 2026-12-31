@@ -17,7 +17,7 @@ const API_BASE = "http://127.0.0.1:3456";
 const HOST_ENDPOINTS = [
 	{ method: "GET", path: "/api/host/info" },
 	{ method: "GET", path: "/api/host/app-meta" },
-	{ method: "GET", path: "/api/host/windows" },
+	{ method: "GET", path: "/api/host/apps" },
 	{ method: "GET", path: "/api/host/streams" },
 	{ method: "GET", path: "/api/host/channels" },
 	{ method: "GET", path: "/api/host/audio-levels" },

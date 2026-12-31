@@ -17,7 +17,7 @@ const options = {
 describe("createCaptureBackend", () => {
 	it("offers every source kind behind macOS permissions on a Mac", () => {
 		expect(createCaptureBackend(options, "darwin").capabilities).toEqual({
-			sourceKinds: ["windows", "microphones", "devices"],
+			sourceKinds: ["apps", "microphones", "devices"],
 			macosPermissions: true,
 			headless: true,
 		});
@@ -25,7 +25,7 @@ describe("createCaptureBackend", () => {
 
 	it("captures windows headlessly on Linux", () => {
 		expect(createCaptureBackend(options, "linux").capabilities).toEqual({
-			sourceKinds: ["windows"],
+			sourceKinds: ["apps"],
 			macosPermissions: false,
 			headless: true,
 		});

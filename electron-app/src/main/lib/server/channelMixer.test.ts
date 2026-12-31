@@ -18,9 +18,9 @@ function constantChunk(value: number) {
 describe("channel mixer headroom", () => {
 	it("preserves single-source level apart from safety limiting", () => {
 		const state = createChannelMixState();
-		pushSamples(state, "window_1", constantChunk(0.5), 1000);
+		pushSamples(state, "app_1", constantChunk(0.5), 1000);
 
-		const mixed = tryEmitMixed(state, ["window_1"], 1000);
+		const mixed = tryEmitMixed(state, ["app_1"], 1000);
 
 		expect(mixed?.[0]).toBeCloseTo(0.5);
 		expect(getMixHeadroomGain(1)).toBe(1);
@@ -28,10 +28,10 @@ describe("channel mixer headroom", () => {
 
 	it("applies multi-source headroom before final limiting", () => {
 		const state = createChannelMixState();
-		pushSamples(state, "window_1", constantChunk(0.75), 1000);
-		pushSamples(state, "window_2", constantChunk(0.75), 1000);
+		pushSamples(state, "app_1", constantChunk(0.75), 1000);
+		pushSamples(state, "app_2", constantChunk(0.75), 1000);
 
-		const mixed = tryEmitMixed(state, ["window_1", "window_2"], 1000);
+		const mixed = tryEmitMixed(state, ["app_1", "app_2"], 1000);
 
 		expect(getMixHeadroomGain(2)).toBeCloseTo(1 / Math.sqrt(2));
 		expect(mixed?.[0]).toBeLessThanOrEqual(1);

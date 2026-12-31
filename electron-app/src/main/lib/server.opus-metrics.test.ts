@@ -33,14 +33,12 @@ beforeEach(async () => {
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
-			streamId: "window_1",
+			streamId: "app_1",
 			appPid: 1,
 			appName: "Fixture",
 		}),
 	);
-	await vi.waitFor(() =>
-		expect(server.state.streams.has("window_1")).toBe(true),
-	);
+	await vi.waitFor(() => expect(server.state.streams.has("app_1")).toBe(true));
 });
 
 afterEach(async () => {
@@ -50,7 +48,7 @@ afterEach(async () => {
 	vi.restoreAllMocks();
 });
 
-async function updateChannels(ids: string[], streamIds = ["window_1"]) {
+async function updateChannels(ids: string[], streamIds = ["app_1"]) {
 	const response = await fetch(`http://127.0.0.1:${port}/api/host/channels`, {
 		method: "POST",
 		headers: { "x-control-token": TOKEN, "Content-Type": "application/json" },
@@ -110,7 +108,7 @@ function nextAudio(socket: WebSocket) {
 async function sendAudio(listeners: WebSocket[]) {
 	const arrivals = listeners.map(nextAudio);
 	const packet = Buffer.alloc(8 + 960 * 2 * Float32Array.BYTES_PER_ELEMENT);
-	packet.writeUInt32LE(HelperFrameKind.window, 0);
+	packet.writeUInt32LE(HelperFrameKind.app, 0);
 	packet.writeUInt32LE(1, 4);
 	helper.send(packet);
 	return Promise.all(arrivals);
@@ -207,8 +205,8 @@ it("forwards audio without FFT work until meters are read and releases meters on
 		},
 	);
 	expect(await response.json()).toMatchObject({
-		streamLevels: { window_1: 0 },
-		streamFrequencyBands: { window_1: [0, 0, 0, 0, 0, 0] },
+		streamLevels: { app_1: 0 },
+		streamFrequencyBands: { app_1: [0, 0, 0, 0, 0, 0] },
 	});
 	expect(analyze).toHaveBeenCalledOnce();
 	const closed = once(helper, "close");
@@ -224,15 +222,13 @@ it("delivers 20 ms mixed packets to existing Opus and legacy PCM listeners", asy
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
-			streamId: "window_2",
+			streamId: "app_2",
 			appPid: 2,
 			appName: "Second",
 		}),
 	);
-	await vi.waitFor(() =>
-		expect(server.state.streams.has("window_2")).toBe(true),
-	);
-	await updateChannels(["mix"], ["window_1", "window_2"]);
+	await vi.waitFor(() => expect(server.state.streams.has("app_2")).toBe(true));
+	await updateChannels(["mix"], ["app_1", "app_2"]);
 	const opus = await connectListener();
 	const pcm = await connectListener();
 	await subscribe(opus, "mix");
@@ -245,7 +241,7 @@ it("delivers 20 ms mixed packets to existing Opus and legacy PCM listeners", asy
 			for (let fragment = 0; fragment < 2; fragment++) {
 				for (const stream of [1, 2]) {
 					const packet = Buffer.alloc(8 + 960 * 4);
-					packet.writeUInt32LE(HelperFrameKind.window, 0);
+					packet.writeUInt32LE(HelperFrameKind.app, 0);
 					packet.writeUInt32LE(stream, 4);
 					helper.send(packet);
 				}

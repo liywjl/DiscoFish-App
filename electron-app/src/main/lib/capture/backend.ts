@@ -1,4 +1,4 @@
-export const SOURCE_KINDS = ["windows", "microphones", "devices"] as const;
+export const SOURCE_KINDS = ["apps", "microphones", "devices"] as const;
 export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 export type CaptureCapabilities = {

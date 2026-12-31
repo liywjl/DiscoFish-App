@@ -15,8 +15,8 @@ type FrameLayout = {
 // a 4-byte channel-pair id so captures from one device stay distinct.
 const FRAME_LAYOUTS = new Map<number, FrameLayout>([
 	[
-		HelperFrameKind.window,
-		{ streamPrefix: "window", headerBytes: SOURCE_HEADER_BYTES },
+		HelperFrameKind.app,
+		{ streamPrefix: "app", headerBytes: SOURCE_HEADER_BYTES },
 	],
 	[
 		HelperFrameKind.device,
