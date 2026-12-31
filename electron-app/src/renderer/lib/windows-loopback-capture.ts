@@ -1,13 +1,13 @@
-import type { WindowInfo } from "../../shared/recorder-messages";
+import type { CapturableApp } from "../../shared/recorder-messages";
 
 const SYSTEM_AUDIO_ID = 1;
 const SYSTEM_AUDIO_NAME = "System Audio";
-const SYSTEM_AUDIO_STREAM_ID = `window_${SYSTEM_AUDIO_ID}`;
-export const SYSTEM_AUDIO_WINDOW: WindowInfo = {
-	windowID: SYSTEM_AUDIO_ID,
+const SYSTEM_AUDIO_STREAM_ID = `app_${SYSTEM_AUDIO_ID}`;
+export const SYSTEM_AUDIO_SOURCE: CapturableApp = {
+	id: SYSTEM_AUDIO_ID,
 	title: "Everything playing on this computer",
-	ownerPID: SYSTEM_AUDIO_ID,
-	ownerAppName: SYSTEM_AUDIO_NAME,
+	appPid: SYSTEM_AUDIO_ID,
+	appName: SYSTEM_AUDIO_NAME,
 };
 
 const LOOPBACK_PROCESSOR = "discofish-loopback";

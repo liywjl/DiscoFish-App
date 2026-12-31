@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useMemo } from "react";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { useAvailableWindows } from "../hooks/useAvailableWindows";
+import { useAvailableApps } from "../hooks/useAvailableApps";
 import { useChannels } from "../hooks/useChannels";
 import { usePermissions } from "./permissions-context";
 import { errorMessage } from "./read-error";
@@ -17,10 +17,10 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 	const refreshKey = permissions?.refreshKey ?? 0;
 	const reportError = permissions?.reportError;
 	const {
-		availableWindows,
+		availableApps,
 		isLoadingInputs,
-		refreshWindows: refreshInputs,
-	} = useAvailableWindows({
+		refreshApps: refreshInputs,
+	} = useAvailableApps({
 		blocked,
 		refreshKey,
 		reportError,
@@ -38,24 +38,24 @@ export function ChannelsProvider({ children }: { children: ReactNode }) {
 		removeChannel,
 		renameChannel,
 		setChannelTheme,
-		addInput: addWindowInput,
+		addInput: addAppInput,
 		removeInput,
 		setInputDevice,
 		addMicrophone,
-	} = useChannels(availableWindows);
+	} = useChannels(availableApps);
 
 	const addInput = useCallback(
 		async (channelId: string, sourceId: string) => {
 			if (blocked) return;
 			try {
-				await addWindowInput(channelId, sourceId);
+				await addAppInput(channelId, sourceId);
 			} catch (failure) {
 				reportError?.(
 					errorMessage(failure, "Could not start capture. Try again."),
 				);
 			}
 		},
-		[blocked, addWindowInput, reportError],
+		[blocked, addAppInput, reportError],
 	);
 
 	const state = useMemo<ChannelsState>(

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+	appSource,
 	type ChannelInput,
 	type StartCaptureBody,
-	windowSource,
 } from "../../shared/channel-input";
 import { getChannelTheme } from "../../shared/channel-themes";
 import type { ChannelSnapshot, HostChannel } from "../../shared/host-payloads";
 import type {
 	AudioInputDevice,
-	WindowInfo,
+	CapturableApp,
 } from "../../shared/recorder-messages";
 import { hostFetch } from "../lib/host-api";
 import { errorMessage } from "../lib/read-error";
@@ -47,21 +47,21 @@ function startCapture(body: StartCaptureBody): Promise<{ streamId: string }> {
 	return request("start-capture", body);
 }
 
-function isKnownAppName(app: string | undefined): app is string {
-	return Boolean(app) && app !== "undefined" && app !== "null";
+function isKnownAppName(name: string | undefined): name is string {
+	return Boolean(name) && name !== "undefined" && name !== "null";
 }
 
-function appLabel(win: WindowInfo): string {
-	const app = win.ownerAppName?.trim();
-	return isKnownAppName(app) ? app : `Unknown app (PID ${win.ownerPID})`;
+function appLabel(app: CapturableApp): string {
+	const name = app.appName?.trim();
+	return isKnownAppName(name) ? name : `Unknown app (PID ${app.appPid})`;
 }
 
-function inputIdForWindow(win: WindowInfo) {
-	return `window_${win.windowID}`;
+function inputIdForApp(app: CapturableApp) {
+	return `app_${app.id}`;
 }
 
-function isCapturableWindow(win: WindowInfo) {
-	return Boolean(win.title?.trim() && win.windowID && win.ownerPID);
+function isCapturable(app: CapturableApp) {
+	return Boolean(app.title?.trim() && app.id && app.appPid);
 }
 
 function matchesSource(input: ChannelInput, sourceId: string) {
@@ -71,37 +71,28 @@ function matchesSource(input: ChannelInput, sourceId: string) {
 	);
 }
 
-function windowLabel(win: WindowInfo): string {
-	return `${appLabel(win)} - ${win.title}`;
+function sourceLabel(app: CapturableApp): string {
+	return `${appLabel(app)} - ${app.title}`;
 }
 
-export function windowsToInputOptions(windows: WindowInfo[]): InputOption[] {
-	const seen = new Map<string, InputOption>();
-	for (const win of windows) {
-		if (!win.title?.trim()) continue;
-		const key = `window:${win.windowID}`;
-		if (!seen.has(key)) {
-			seen.set(key, {
-				id: inputIdForWindow(win),
-				name: windowLabel(win),
-				icon: win.icon,
-				isWindow: true,
-				windowID: win.windowID,
-				ownerPID: win.ownerPID,
-				ownerAppName: win.ownerAppName,
-			});
-		}
+export function appsToInputOptions(apps: CapturableApp[]): InputOption[] {
+	const titled = apps.filter((app) => app.title?.trim());
+	const distinct = new Map(titled.map((app) => [app.id, app]));
+	const nameCounts = new Map<string, number>();
+	for (const app of distinct.values()) {
+		const name = sourceLabel(app);
+		nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
 	}
-	const options = Array.from(seen.values());
-	return options
-		.map((option) => ({
-			...option,
-			detail:
-				options.filter((other) => other.name === option.name).length > 1
-					? `PID ${option.ownerPID} · Window ${option.windowID}`
-					: undefined,
-		}))
-		.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+	return Array.from(distinct.values(), (app) => {
+		const name = sourceLabel(app);
+		const isNameShared = (nameCounts.get(name) ?? 0) > 1;
+		return {
+			id: inputIdForApp(app),
+			name,
+			icon: app.icon,
+			detail: isNameShared ? `PID ${app.appPid} · ID ${app.id}` : undefined,
+		};
+	}).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
 function toChannel(channel: HostChannel): Channel {
@@ -124,7 +115,7 @@ function needsInitialization(snapshot: ChannelSnapshot) {
 
 export const CHANNEL_POLL_MS = 1000;
 
-export function useChannels(availableWindows: WindowInfo[]) {
+export function useChannels(availableApps: CapturableApp[]) {
 	const [channels, setChannels] = useState<Channel[]>([]);
 	const [listenerCount, setListenerCount] = useState<number>();
 	const [isLoadingChannels, setIsLoadingChannels] = useState(true);
@@ -134,11 +125,11 @@ export function useChannels(availableWindows: WindowInfo[]) {
 	const pending = useRef(0);
 	const queue = useRef(Promise.resolve());
 	const latestChannels = useRef(channels);
-	const latestWindows = useRef(availableWindows);
+	const latestApps = useRef(availableApps);
 
 	useEffect(() => {
 		latestChannels.current = channels;
-		latestWindows.current = availableWindows;
+		latestApps.current = availableApps;
 	});
 
 	const refresh = useCallback(async (signal?: AbortSignal) => {
@@ -206,8 +197,8 @@ export function useChannels(availableWindows: WindowInfo[]) {
 		[mutate],
 	);
 	const availableInputOptions = useMemo(
-		() => windowsToInputOptions(availableWindows),
-		[availableWindows],
+		() => appsToInputOptions(availableApps),
+		[availableApps],
 	);
 	const addChannel = useCallback(
 		() =>
@@ -236,15 +227,12 @@ export function useChannels(availableWindows: WindowInfo[]) {
 	);
 	const addInput = useCallback(
 		async (channelId: string, sourceId: string) => {
-			const win = latestWindows.current.find(
+			const app = latestApps.current.find(
 				(candidate) =>
-					isCapturableWindow(candidate) &&
-					inputIdForWindow(candidate) === sourceId,
+					isCapturable(candidate) && inputIdForApp(candidate) === sourceId,
 			);
-			if (!win) return;
-			await mutate(() =>
-				startCapture({ channelId, source: windowSource(win) }),
-			);
+			if (!app) return;
+			await mutate(() => startCapture({ channelId, source: appSource(app) }));
 		},
 		[mutate],
 	);
@@ -288,10 +276,10 @@ export function useChannels(availableWindows: WindowInfo[]) {
 			firstChannel: number,
 		) =>
 			mutate(async () => {
-				const win = latestWindows.current.find(
-					(window) => inputIdForWindow(window) === sourceId,
+				const app = latestApps.current.find(
+					(candidate) => inputIdForApp(candidate) === sourceId,
 				);
-				if (!win) throw new Error("The selected window is no longer available");
+				if (!app) throw new Error("The selected app is no longer available");
 				const snapshot: ChannelSnapshot = await request("channels");
 				const previous = snapshot.channels
 					.find((channel) => channel.id === channelId)
@@ -305,7 +293,7 @@ export function useChannels(availableWindows: WindowInfo[]) {
 							sourceId,
 							displayName: `${device.name} · ${firstChannel}–${firstChannel + 1}`,
 						})
-					: await startCapture({ channelId, source: windowSource(win) });
+					: await startCapture({ channelId, source: appSource(app) });
 				if (previous && previous.streamId !== data.streamId)
 					await request("stop", { channelId, streamId: previous.streamId });
 			}, "caller"),

@@ -3,12 +3,12 @@ import { z } from "zod";
 const MAX_MICROPHONE_INPUT = 256;
 const MAX_DEVICE_CHANNEL = 255;
 
-const windowSource = z.object({
-	kind: z.literal("window"),
-	windowID: z.number().int().nonnegative(),
+const appSource = z.object({
+	kind: z.literal("app"),
+	id: z.number().int().nonnegative(),
 	title: z.string(),
-	ownerPID: z.number().int().nonnegative(),
-	ownerAppName: z.string(),
+	appPid: z.number().int().nonnegative(),
+	appName: z.string(),
 });
 
 const microphoneSource = z.object({
@@ -33,16 +33,16 @@ const deviceSource = z.object({
 });
 
 export const captureSourceSchema = z.discriminatedUnion("kind", [
-	windowSource,
+	appSource,
 	microphoneSource,
 	deviceSource,
 ]);
 
-const windowInfo = z.object({
-	windowID: z.number().int().nonnegative(),
+const capturableApp = z.object({
+	id: z.number().int().nonnegative(),
 	title: z.string(),
-	ownerPID: z.number().int().nonnegative(),
-	ownerAppName: z.string(),
+	appPid: z.number().int().nonnegative(),
+	appName: z.string(),
 	bundleId: z.string().optional(),
 	icon: z.string().optional(),
 });
@@ -59,7 +59,7 @@ const recordingAccess = z.object({ recording: z.enum(["granted", "missing"]) });
 export const recorderAnswers = {
 	permission_status: recordingAccess,
 	request_permission: recordingAccess,
-	list_windows: z.object({ windows: z.array(windowInfo) }),
+	list_apps: z.object({ apps: z.array(capturableApp) }),
 	list_microphones: z.object({
 		devices: z.array(audioInputDevice),
 		activeStreamIds: z.array(z.string()),
@@ -72,7 +72,7 @@ export const recorderAnswers = {
 export const recorderRequest = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("permission_status") }),
 	z.object({ type: z.literal("request_permission") }),
-	z.object({ type: z.literal("list_windows") }),
+	z.object({ type: z.literal("list_apps") }),
 	z.object({ type: z.literal("list_microphones") }),
 	z.object({ type: z.literal("list_audio_devices") }),
 	z.object({ type: z.literal("start_capture"), source: captureSourceSchema }),
@@ -104,7 +104,7 @@ export const recorderEvent = z.discriminatedUnion("type", [
 export type CaptureSource = z.infer<typeof captureSourceSchema>;
 export type MicrophoneSource = Extract<CaptureSource, { kind: "microphone" }>;
 export type DeviceSource = Extract<CaptureSource, { kind: "device" }>;
-export type WindowInfo = z.infer<typeof windowInfo>;
+export type CapturableApp = z.infer<typeof capturableApp>;
 export type AudioInputDevice = z.infer<typeof audioInputDevice>;
 export type MicrophoneAccess = z.infer<
 	typeof recorderAnswers.list_microphones

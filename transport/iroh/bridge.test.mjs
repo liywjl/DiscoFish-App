@@ -74,7 +74,7 @@ test("Iroh and installed-mobile HyperDHT bridge share unchanged HTTP/audio and a
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
-			streamId: "window_1",
+			streamId: "app_1",
 			appPid: 1,
 			appName: "Test",
 		}),
@@ -82,12 +82,12 @@ test("Iroh and installed-mobile HyperDHT bridge share unchanged HTTP/audio and a
 	server.state.channels.set("test", {
 		id: "test",
 		name: "Test",
-		inputs: ["window_1"],
-		streamIds: ["window_1"],
+		inputs: ["app_1"],
+		streamIds: ["app_1"],
 		clients: new Set(),
 	});
 	const samples = Buffer.alloc(8 + 960 * 2 * 4);
-	samples.writeUInt32LE(HelperFrameKind.window, 0);
+	samples.writeUInt32LE(HelperFrameKind.app, 0);
 	samples.writeUInt32LE(1, 4);
 	for (let frame = 0; frame < 960; frame++) {
 		const value = Math.sin((frame * 2 * Math.PI * 440) / 48000) * 0.2;

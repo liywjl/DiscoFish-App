@@ -6,9 +6,9 @@ import {
 	type StartCaptureBody,
 } from "../../../../shared/channel-input";
 import {
+	type CapturableApp,
 	type CaptureSource,
 	captureSourceSchema,
-	type WindowInfo,
 } from "../../../../shared/recorder-messages";
 import type { CaptureGateway } from "../capture-gateway";
 import {
@@ -38,8 +38,8 @@ type CaptureRouteDeps = {
 };
 
 function capturesOf(source: CaptureSource): (streamId: string) => boolean {
-	if (source.kind === "window")
-		return (streamId) => streamId === `window_${source.windowID}`;
+	if (source.kind === "app")
+		return (streamId) => streamId === `app_${source.id}`;
 	return (streamId) => streamId.startsWith(`${source.kind}_`);
 }
 
@@ -92,7 +92,7 @@ export function captureRoutes({
 	broadcastChannelList,
 }: CaptureRouteDeps): express.Router {
 	const router = express.Router();
-	let listedWindows: WindowInfo[] = [];
+	let listedApps: CapturableApp[] = [];
 
 	function connectInput(channel: ChannelState, input: ChannelInput) {
 		addChannelInput(state.channels, channel, input.streamId);
@@ -104,13 +104,12 @@ export function captureRoutes({
 		{ source, sourceId, displayName }: StartCaptureBody,
 		streamId: string,
 	): ChannelInput {
-		if (source.kind === "window") {
+		if (source.kind === "app") {
 			return {
 				streamId,
-				name: `${source.ownerAppName} - ${source.title}`,
-				pid: source.ownerPID,
-				icon: listedWindows.find(({ windowID }) => windowID === source.windowID)
-					?.icon,
+				name: `${source.appName} - ${source.title}`,
+				pid: source.appPid,
+				icon: listedApps.find(({ id }) => id === source.id)?.icon,
 				source,
 			};
 		}
@@ -149,10 +148,10 @@ export function captureRoutes({
 		sendPermissionReport(res, () => gateway.requestPermission()),
 	);
 
-	router.get("/windows", (_req, res) =>
+	router.get("/apps", (_req, res) =>
 		sendList(res, async () => {
-			const list = await gateway.listWindows();
-			listedWindows = list.windows;
+			const list = await gateway.listApps();
+			listedApps = list.apps;
 			return list;
 		}),
 	);

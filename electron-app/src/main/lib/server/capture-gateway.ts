@@ -7,7 +7,7 @@ import { HelperRequestError } from "./helper-requests";
 
 const PERMISSION_PROMPT_TIMEOUT_MS = 60_000;
 const START_TIMEOUT_MS: Record<CaptureSource["kind"], number> = {
-	window: 20_000,
+	app: 20_000,
 	device: PERMISSION_PROMPT_TIMEOUT_MS,
 	microphone: PERMISSION_PROMPT_TIMEOUT_MS,
 };
@@ -36,7 +36,7 @@ export function createCaptureGateway(
 	{ macosPermissions, deviceCapture }: CaptureCapabilities,
 ) {
 	const isSupported: Record<CaptureSource["kind"], boolean> = {
-		window: true,
+		app: true,
 		device: deviceCapture,
 		microphone: macosPermissions,
 	};
@@ -70,7 +70,7 @@ export function createCaptureGateway(
 			const { recording } = await promptForPermission();
 			return { supported: true, recording };
 		},
-		listWindows: () => helper.request({ type: "list_windows" }),
+		listApps: () => helper.request({ type: "list_apps" }),
 		async listMicrophones() {
 			if (!macosPermissions) return MICROPHONES_UNSUPPORTED;
 			const microphones = await helper.request({ type: "list_microphones" });

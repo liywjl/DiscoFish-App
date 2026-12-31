@@ -45,8 +45,8 @@ describe("InputSelectionModal", () => {
 			<InputSelectionModal
 				onClose={noop}
 				availableInputs={[
-					{ id: "window_1", name: "Spotify - Song" },
-					{ id: "window_2", name: "Chrome - YouTube" },
+					{ id: "app_1", name: "Spotify - Song" },
+					{ id: "app_2", name: "Chrome - YouTube" },
 				]}
 				selectedInputs={[]}
 				onAddInput={noop}
@@ -62,14 +62,14 @@ describe("InputSelectionModal", () => {
 		render(
 			<InputSelectionModal
 				onClose={noop}
-				availableInputs={[{ id: "window_1", name: "Spotify" }]}
+				availableInputs={[{ id: "app_1", name: "Spotify" }]}
 				selectedInputs={[]}
 				onAddInput={onAddInput}
 				onRemoveInput={noop}
 			/>,
 		);
 		screen.getByTestId("input-option").click();
-		expect(onAddInput).toHaveBeenCalledWith("window_1");
+		expect(onAddInput).toHaveBeenCalledWith("app_1");
 	});
 
 	it("calls onRemoveInput when a selected option is clicked", () => {
@@ -77,14 +77,14 @@ describe("InputSelectionModal", () => {
 		render(
 			<InputSelectionModal
 				onClose={noop}
-				availableInputs={[{ id: "window_1", name: "Spotify" }]}
-				selectedInputs={["window_1"]}
+				availableInputs={[{ id: "app_1", name: "Spotify" }]}
+				selectedInputs={["app_1"]}
 				onAddInput={noop}
 				onRemoveInput={onRemoveInput}
 			/>,
 		);
 		screen.getByTestId("input-option").click();
-		expect(onRemoveInput).toHaveBeenCalledWith("window_1");
+		expect(onRemoveInput).toHaveBeenCalledWith("app_1");
 	});
 });
 
@@ -95,10 +95,10 @@ it("only marks the selected identity when labels match", () => {
 		<InputSelectionModal
 			onClose={noop}
 			availableInputs={[
-				{ id: "window_1", name: "AU Lab - Untitled" },
-				{ id: "window_2", name: "AU Lab - Untitled" },
+				{ id: "app_1", name: "AU Lab - Untitled" },
+				{ id: "app_2", name: "AU Lab - Untitled" },
 			]}
-			selectedInputs={["window_1"]}
+			selectedInputs={["app_1"]}
 			onAddInput={add}
 			onRemoveInput={remove}
 		/>,
@@ -107,9 +107,9 @@ it("only marks the selected identity when labels match", () => {
 	expect(buttons[0]).toHaveAttribute("aria-pressed", "true");
 	expect(buttons[1]).toHaveAttribute("aria-pressed", "false");
 	buttons[1].click();
-	expect(add).toHaveBeenCalledWith("window_2");
+	expect(add).toHaveBeenCalledWith("app_2");
 	buttons[0].click();
-	expect(remove).toHaveBeenCalledWith("window_1");
+	expect(remove).toHaveBeenCalledWith("app_1");
 });
 
 it("opens recording setup instead of an empty picker when capture is blocked", () => {

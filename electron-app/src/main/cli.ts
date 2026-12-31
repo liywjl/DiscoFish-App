@@ -60,9 +60,7 @@ async function main() {
 		}
 		if (options.listInputs) {
 			for (const input of session.inputs)
-				console.log(
-					`${input.windowID}\t${input.ownerAppName} - ${input.title}`,
-				);
+				console.log(`${input.id}\t${input.appName} - ${input.title}`);
 			if (session.inputs.length === 0)
 				console.log(
 					"No capture sources available. Start an audio app and list again.",

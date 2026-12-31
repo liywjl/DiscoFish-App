@@ -29,7 +29,7 @@ describe("LinuxHelperManager capture startup", () => {
 		const helper = manager as unknown as HelperInternals;
 
 		const starting = helper.startCapture(1234, "Player");
-		helper.stopRequestedCapture("window_1234");
+		helper.stopRequestedCapture("app_1234");
 		apps.resolve([{ pid: 1234, name: "Player", binary: "player" }]);
 		await expect(starting).rejects.toThrow("stopped before it started");
 		const running = [...helper.captures.keys()];
@@ -52,14 +52,14 @@ describe("LinuxHelperManager capture startup", () => {
 		const helper = manager as unknown as HelperInternals;
 
 		const first = helper.startCapture(1234, "Player");
-		helper.stopRequestedCapture("window_1234");
+		helper.stopRequestedCapture("app_1234");
 		const second = helper.startCapture(1234, "Player");
 		apps.resolve([{ pid: 1234, name: "Player", binary: "player" }]);
 		await Promise.all([first, second]);
 		const running = [...helper.captures.keys()];
 		manager.stop();
 
-		expect(running).toEqual(["window_1234"]);
+		expect(running).toEqual(["app_1234"]);
 	});
 
 	it("starts again after a stop that arrived while it looked for audio", async () => {
@@ -75,16 +75,14 @@ describe("LinuxHelperManager capture startup", () => {
 		const helper = manager as unknown as HelperInternals;
 
 		const first = helper.startCapture(1234, "Player");
-		await vi.waitFor(() =>
-			expect(helper.captures.has("window_1234")).toBe(true),
-		);
-		helper.stopRequestedCapture("window_1234");
+		await vi.waitFor(() => expect(helper.captures.has("app_1234")).toBe(true));
+		helper.stopRequestedCapture("app_1234");
 		const second = helper.startCapture(1234, "Player");
 		graph.resolve({ system: null, streams: [] });
 		await Promise.all([first, second]);
 		const running = [...helper.captures.keys()];
 		manager.stop();
 
-		expect(running).toEqual(["window_1234"]);
+		expect(running).toEqual(["app_1234"]);
 	});
 });

@@ -37,9 +37,9 @@ type SavedChannel = {
 };
 type FakeHostRequest = StartCaptureBody & { streamId: string };
 let saved: SavedChannel[];
-const windows = [
-	{ windowID: 11, ownerPID: 101, ownerAppName: "AU Lab", title: "Untitled" },
-	{ windowID: 22, ownerPID: 202, ownerAppName: "AU Lab", title: "Untitled" },
+const apps = [
+	{ id: 11, appPid: 101, appName: "AU Lab", title: "Untitled" },
+	{ id: 22, appPid: 202, appName: "AU Lab", title: "Untitled" },
 ];
 const wrapper = ({ children }: { children: React.ReactNode }) => (
 	<StrictMode>
@@ -81,11 +81,11 @@ function startedInput({
 	sourceId,
 	displayName = "",
 }: StartCaptureBody): ChannelInput {
-	if (source.kind === "window")
+	if (source.kind === "app")
 		return {
-			streamId: `window_${source.windowID}`,
-			name: `${source.ownerAppName} - ${source.title}`,
-			pid: source.ownerPID,
+			streamId: `app_${source.id}`,
+			name: `${source.appName} - ${source.title}`,
+			pid: source.appPid,
 			source,
 		};
 	if (source.kind === "microphone")
@@ -137,7 +137,7 @@ beforeEach(() => {
 	saved = [];
 	request.mockReset();
 	request.mockImplementation(async (url, init) => {
-		if (url === "/api/host/windows") return Response.json({ windows });
+		if (url === "/api/host/apps") return Response.json({ apps });
 		if (url === "/api/host/channels") return Response.json({ channels: saved });
 		const body: FakeHostRequest = JSON.parse(String(init?.body ?? "{}"));
 		if (url === "/api/host/channel-command") applySavedCommand(body);
@@ -189,7 +189,7 @@ describe("channel selection and restoration", () => {
 			expect(first.result.current.isLoadingInputs).toBe(false),
 		);
 		const id = first.result.current.channels[0].id;
-		await act(() => first.result.current.addInput(id, "window_22"));
+		await act(() => first.result.current.addInput(id, "app_22"));
 		await act(() => {
 			first.result.current.renameChannel(id, "My late night mix");
 			first.result.current.setChannelTheme(id, "jelly");
@@ -210,7 +210,7 @@ describe("channel selection and restoration", () => {
 		expect(restored.result.current.channels[0]).toMatchObject({
 			theme: "jelly",
 			name: "My late night mix",
-			inputs: [{ streamId: "window_22" }],
+			inputs: [{ streamId: "app_22" }],
 		});
 		expect(
 			request.mock.calls.some(([url]) => url === "/api/host/start-capture"),
@@ -255,7 +255,7 @@ describe("channel selection and restoration", () => {
 		const { result, unmount } = renderHook(useChannelsContext, { wrapper });
 		await waitFor(() => expect(result.current.isLoadingInputs).toBe(false));
 		const channelId = result.current.channels[0].id;
-		await act(() => result.current.addInput(channelId, "window_11"));
+		await act(() => result.current.addInput(channelId, "app_11"));
 		await act(() =>
 			result.current.addMicrophone(channelId, {
 				id: 1,
@@ -301,30 +301,30 @@ describe("channel selection and restoration", () => {
 			restored.result.current.channels[0].inputs.map(
 				(input) => input.sourceId ?? input.streamId,
 			),
-		).toEqual(["window_11", "microphone:two:2"]);
+		).toEqual(["app_11", "microphone:two:2"]);
 	});
 	it("selects and removes duplicate labels by source identity", async () => {
 		const { result } = renderHook(useChannelsContext, { wrapper });
 		await waitFor(() => expect(result.current.isLoadingInputs).toBe(false));
 		const channelId = result.current.channels[0].id;
-		await act(() => result.current.addInput(channelId, "window_22"));
+		await act(() => result.current.addInput(channelId, "app_22"));
 		expect(result.current.channels[0].inputs[0].pid).toBe(202);
 		expect(request).toHaveBeenCalledWith(
 			"/api/host/start-capture",
 			expect.objectContaining({
-				body: expect.stringContaining('"windowID":22'),
+				body: expect.stringContaining('"id":22'),
 			}),
 		);
-		await act(() => result.current.addInput(channelId, "window_11"));
+		await act(() => result.current.addInput(channelId, "app_11"));
 		expect(result.current.channels[0].inputs).toHaveLength(2);
-		await act(() => result.current.removeInput(channelId, "window_22"));
+		await act(() => result.current.removeInput(channelId, "app_22"));
 		expect(
 			result.current.channels[0].inputs.map((input) => input.streamId),
-		).toEqual(["window_11"]);
+		).toEqual(["app_11"]);
 		expect(request).toHaveBeenCalledWith(
 			"/api/host/stop",
 			expect.objectContaining({
-				body: JSON.stringify({ channelId, streamId: "window_22" }),
+				body: JSON.stringify({ channelId, streamId: "app_22" }),
 			}),
 		);
 	});
@@ -335,7 +335,7 @@ describe("channel selection and restoration", () => {
 			expect(first.result.current.isLoadingInputs).toBe(false),
 		);
 		const id = first.result.current.channels[0].id;
-		await act(() => first.result.current.addInput(id, "window_22"));
+		await act(() => first.result.current.addInput(id, "app_22"));
 		await act(() => {
 			first.result.current.renameChannel(id, "Music");
 			first.result.current.addChannel();
@@ -354,7 +354,7 @@ describe("channel selection and restoration", () => {
 		expect(next.result.current.channels[0]).toMatchObject({
 			id,
 			name: "Music",
-			inputs: [{ streamId: "window_22", pid: 202 }],
+			inputs: [{ streamId: "app_22", pid: 202 }],
 		});
 		expect(
 			request.mock.calls.some(
@@ -378,7 +378,7 @@ describe("channel selection and restoration", () => {
 		request.mockImplementation((url) =>
 			url === "/api/host/channels"
 				? pending
-				: Promise.resolve(Response.json({ windows: [] })),
+				: Promise.resolve(Response.json({ apps: [] })),
 		);
 		const view = renderHook(useChannelsContext, { wrapper });
 		expect(posts()).toHaveLength(0);
@@ -396,11 +396,11 @@ it("replaces a source with a device pair and removes it through the original til
 	const { result } = renderHook(useChannelsContext, { wrapper });
 	await waitFor(() => expect(result.current.isLoadingInputs).toBe(false));
 	const id = result.current.channels[0].id;
-	await act(() => result.current.addInput(id, "window_22"));
+	await act(() => result.current.addInput(id, "app_22"));
 	await act(() =>
 		result.current.setInputDevice(
 			id,
-			"window_22",
+			"app_22",
 			{ id: 9, uid: "interface", name: "Interface", channelCount: 8 },
 			3,
 		),
@@ -408,14 +408,14 @@ it("replaces a source with a device pair and removes it through the original til
 	expect(result.current.channels[0].inputs).toMatchObject([
 		{
 			streamId: "device_9_3",
-			sourceId: "window_22",
+			sourceId: "app_22",
 			source: { kind: "device", deviceUID: "interface", firstChannel: 3 },
 		},
 	]);
 	expect(saved[0].inputDetails).toMatchObject([
-		{ streamId: "device_9_3", sourceId: "window_22" },
+		{ streamId: "device_9_3", sourceId: "app_22" },
 	]);
-	await act(() => result.current.removeInput(id, "window_22"));
+	await act(() => result.current.removeInput(id, "app_22"));
 	expect(result.current.channels[0].inputs).toHaveLength(0);
 	expect(request).toHaveBeenCalledWith(
 		"/api/host/stop",

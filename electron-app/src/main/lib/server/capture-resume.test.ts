@@ -3,16 +3,16 @@ import type { ChannelInput } from "../../../shared/channel-input";
 import type { CaptureSource } from "../../../shared/recorder-messages";
 import { resumeChannelCaptures } from "./capture-resume";
 
-const windowInput: ChannelInput = {
-	streamId: "window_7",
+const appInput: ChannelInput = {
+	streamId: "app_7",
 	name: "Player - Mix",
 	pid: 42,
 	source: {
-		kind: "window",
-		windowID: 7,
+		kind: "app",
+		id: 7,
 		title: "Mix",
-		ownerPID: 42,
-		ownerAppName: "Player",
+		appPid: 42,
+		appName: "Player",
 	},
 };
 const deviceInput: ChannelInput = {
@@ -23,7 +23,7 @@ const deviceInput: ChannelInput = {
 };
 
 function setup(inputs: ChannelInput[]) {
-	const startCapture = vi.fn(async (_source: CaptureSource) => "window_7");
+	const startCapture = vi.fn(async (_source: CaptureSource) => "app_7");
 	const broadcastError = vi.fn();
 	const deps = {
 		channels: [
@@ -53,7 +53,7 @@ describe("resumeChannelCaptures", () => {
 	});
 
 	it("says nothing when every input resumes", async () => {
-		const { deps, broadcastError } = setup([windowInput, deviceInput]);
+		const { deps, broadcastError } = setup([appInput, deviceInput]);
 
 		await resumeChannelCaptures(deps);
 
@@ -61,7 +61,7 @@ describe("resumeChannelCaptures", () => {
 	});
 
 	it("names a window that could not be resumed", async () => {
-		const { deps, startCapture, broadcastError } = setup([windowInput]);
+		const { deps, startCapture, broadcastError } = setup([appInput]);
 		startCapture.mockRejectedValue(new Error("Window not found"));
 
 		await resumeChannelCaptures(deps);
@@ -74,7 +74,7 @@ describe("resumeChannelCaptures", () => {
 
 	it("reports every silent input in one message", async () => {
 		const { deps, startCapture, broadcastError } = setup([
-			windowInput,
+			appInput,
 			deviceInput,
 		]);
 		startCapture.mockRejectedValue(new Error("No longer available"));
@@ -88,7 +88,7 @@ describe("resumeChannelCaptures", () => {
 	});
 
 	it("stays quiet about an input removed while it was resuming", async () => {
-		const { deps, startCapture, broadcastError } = setup([windowInput]);
+		const { deps, startCapture, broadcastError } = setup([appInput]);
 		startCapture.mockRejectedValue(new Error("Stopped"));
 
 		await resumeChannelCaptures({ ...deps, isCaptureInUse: () => false });

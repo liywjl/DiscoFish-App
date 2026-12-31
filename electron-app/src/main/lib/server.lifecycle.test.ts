@@ -54,7 +54,7 @@ async function connectHelper(
 	return helper;
 }
 
-async function registerStream(helper: WebSocket, streamId = "window_1") {
+async function registerStream(helper: WebSocket, streamId = "app_1") {
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
@@ -118,7 +118,7 @@ async function listenerCount() {
 
 function audioFrame(streamNumber = 1) {
 	const frame = Buffer.alloc(8 + 960 * 2 * Float32Array.BYTES_PER_ELEMENT);
-	frame.writeUInt32LE(HelperFrameKind.window, 0);
+	frame.writeUInt32LE(HelperFrameKind.app, 0);
 	frame.writeUInt32LE(streamNumber, 4);
 	return frame;
 }
@@ -127,25 +127,25 @@ describe("window list", () => {
 	it("answers with the helper's reply to this request", async () => {
 		await startServer();
 		const player = {
-			windowID: 2,
+			id: 2,
 			title: "Mix",
-			ownerPID: 7,
-			ownerAppName: "Player",
+			appPid: 7,
+			appName: "Player",
 		};
 		await connectHelper((command, helper) => {
-			if (command.type !== "list_windows") return;
+			if (command.type !== "list_apps") return;
 			helper.send(
 				JSON.stringify({
 					type: "answer",
 					requestId: command.requestId,
-					windows: [player],
+					apps: [player],
 				}),
 			);
 		});
 
-		const response = await api("windows");
+		const response = await api("apps");
 
-		expect(await response.json()).toEqual({ windows: [player] });
+		expect(await response.json()).toEqual({ apps: [player] });
 	});
 
 	it("reports an answer it can't read", async () => {
@@ -155,12 +155,12 @@ describe("window list", () => {
 				JSON.stringify({
 					type: "answer",
 					requestId: command.requestId,
-					windows: [{ title: "No id" }],
+					apps: [{ title: "No id" }],
 				}),
 			),
 		);
 
-		const response = await api("windows");
+		const response = await api("apps");
 
 		expect(response.status).toBe(503);
 		expect(await response.json()).toMatchObject({ code: "invalid_answer" });
@@ -208,7 +208,7 @@ describe("listener subscriptions", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["music"], ["window_1"]);
+		await createChannels(["music"], ["app_1"]);
 		const listener = await connectListener();
 		expect(
 			await subscribe(listener, { channelId: "music", codecs: ["opus"] }),
@@ -228,7 +228,7 @@ describe("helper lifecycle", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["music"], ["window_1"]);
+		await createChannels(["music"], ["app_1"]);
 		const channelListener = await connectListener();
 		await subscribe(channelListener, { channelId: "music", codecs: ["opus"] });
 		const arrived = nextAudio(channelListener);
@@ -261,10 +261,10 @@ describe("helper lifecycle", () => {
 		await startServer();
 		const helper = await connectHelper();
 		helper.send(
-			` ${JSON.stringify({ type: "register_stream", streamId: "window_7", appName: "Player", appPid: 7 })}`,
+			` ${JSON.stringify({ type: "register_stream", streamId: "app_7", appName: "Player", appPid: 7 })}`,
 		);
 		await vi.waitFor(() =>
-			expect(server?.state.streams.has("window_7")).toBe(true),
+			expect(server?.state.streams.has("app_7")).toBe(true),
 		);
 	});
 
@@ -289,11 +289,11 @@ describe("capture start", () => {
 		const response = await api("start-capture", {
 			channelId: "missing",
 			source: {
-				kind: "window",
-				windowID: 42,
+				kind: "app",
+				id: 42,
 				title: "Mix",
-				ownerPID: 7,
-				ownerAppName: "Player",
+				appPid: 7,
+				appName: "Player",
 			},
 		});
 		expect(response.status).toBe(409);
@@ -361,14 +361,14 @@ describe("channel timeline continuity", () => {
 	it("keeps counting when the host changes a channel's inputs", async () => {
 		await startServer();
 		const helper = await connectHelper();
-		await registerStream(helper, "window_1");
-		await registerStream(helper, "window_2");
-		await createChannels(["red"], ["window_1"]);
+		await registerStream(helper, "app_1");
+		await registerStream(helper, "app_2");
+		await createChannels(["red"], ["app_1"]);
 		const listener = await connectListener();
 		await subscribe(listener, { channelId: "red" });
 
 		const before = await sendAndReadIndex(helper, listener, 1);
-		await createChannels(["red"], ["window_2"]);
+		await createChannels(["red"], ["app_2"]);
 		const after = await sendAndReadIndex(helper, listener, 2);
 
 		expect(after).toBeGreaterThan(before);
@@ -378,7 +378,7 @@ describe("channel timeline continuity", () => {
 		await startServer();
 		const helper = await connectHelper();
 		await registerStream(helper);
-		await createChannels(["red"], ["window_1"]);
+		await createChannels(["red"], ["app_1"]);
 		const listener = await connectListener();
 		await subscribe(listener, { channelId: "red" });
 		const before = await sendAndReadIndex(helper, listener, 1);

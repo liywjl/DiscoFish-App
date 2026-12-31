@@ -31,19 +31,19 @@ function packetPeak(data) {
 	return peak;
 }
 
-function startToneCapture(socket, windows, tonePid) {
-	const toneWindow = windows.find((window) => window.ownerPID === tonePid);
-	if (!toneWindow)
+function startToneCapture(socket, apps, tonePid) {
+	const toneApp = apps.find((app) => app.appPid === tonePid);
+	if (!toneApp)
 		throw new Error(
 			"The controlled tone source is not in ScreenCaptureKit's window list",
 		);
 	console.log("Tone source found; requesting capture");
-	const { icon: _icon, ...source } = toneWindow;
+	const { icon: _icon, ...source } = toneApp;
 	socket.send(
 		JSON.stringify({
 			type: "start_capture",
 			requestId: "start",
-			source: { kind: "window", ...source },
+			source: { kind: "app", ...source },
 		}),
 	);
 }
@@ -51,7 +51,7 @@ function startToneCapture(socket, windows, tonePid) {
 function readAnswer(socket, message, tonePid) {
 	if (message.error) throw new Error(message.error);
 	if (message.requestId === "list")
-		startToneCapture(socket, message.windows, tonePid);
+		startToneCapture(socket, message.apps, tonePid);
 }
 
 function spawnHelper(port) {
@@ -112,9 +112,7 @@ async function main() {
 					peak = Math.max(peak, packetPeak(data));
 					if (packets >= 20 && peak > 0.001) resolve();
 				});
-				socket.send(
-					JSON.stringify({ type: "list_windows", requestId: "list" }),
-				);
+				socket.send(JSON.stringify({ type: "list_apps", requestId: "list" }));
 			});
 			helper = spawnHelper(wss.address().port);
 			helper.on("error", reject);

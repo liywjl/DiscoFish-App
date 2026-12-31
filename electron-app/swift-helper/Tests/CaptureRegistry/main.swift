@@ -3,7 +3,7 @@ import Foundation
 struct StartFailure: Error {}
 
 final class FakeCapture: ManagedCapture {
-    let streamId = "window_1"
+    let streamId = "app_1"
     let name: String
     let log: EventLog
     let openFor: UInt64
@@ -84,7 +84,7 @@ func stoppedStartFails() async {
     let log = EventLog()
     let start = Task { try await registry.start(FakeCapture("first", log: log)) }
     await pause(10)
-    await registry.stop(streamId: "window_1")
+    await registry.stop(streamId: "app_1")
     let started = await isStarted(start)
     expect(!started && registry.activeCount == 0, "a start stopped halfway is reported as failed")
     expect(!log.events.contains("register first"), "a start stopped halfway is never registered")
@@ -94,7 +94,7 @@ func restartDuringTeardown() async {
     let registry = CaptureRegistry<FakeCapture>()
     let log = EventLog()
     try? await registry.start(FakeCapture("first", log: log, closeFor: 120))
-    let stop = Task { await registry.stop(streamId: "window_1") }
+    let stop = Task { await registry.stop(streamId: "app_1") }
     await pause(10)
     try? await registry.start(FakeCapture("second", log: log))
     await stop.value
@@ -109,7 +109,7 @@ func lateErrorFromOldCapture() async {
     let log = EventLog()
     let old = FakeCapture("old", log: log)
     try? await registry.start(old)
-    await registry.stop(streamId: "window_1")
+    await registry.stop(streamId: "app_1")
     try? await registry.start(FakeCapture("new", log: log))
     registry.forget(old)
     expect(registry.activeCount == 1, "an error from a stopped capture leaves its replacement alone")

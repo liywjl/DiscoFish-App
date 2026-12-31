@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 function createThreeInputChannel() {
-	const streamIds = ["window_1", "window_2", "window_3"];
+	const streamIds = ["app_1", "app_2", "app_3"];
 	const channels = new ChannelMap();
 	channels.set("c", {
 		id: "c",
@@ -44,7 +44,7 @@ function createThreeInputChannel() {
 	});
 	const frame = (id: number) => {
 		const b = Buffer.alloc(HEADER + FRAMES * 8);
-		b.writeUInt32LE(HelperFrameKind.window, 0);
+		b.writeUInt32LE(HelperFrameKind.app, 0);
 		b.writeUInt32LE(id, 4);
 		b.fill(0.1, HEADER);
 		router.route(b);

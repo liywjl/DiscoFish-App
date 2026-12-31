@@ -28,11 +28,11 @@ it("wakes the helper and starts the capture once it connects", async () => {
 	const starting = api("start-capture", {
 		channelId: "red",
 		source: {
-			kind: "window",
-			windowID: 5,
+			kind: "app",
+			id: 5,
 			title: "Mix",
-			ownerPID: 7,
-			ownerAppName: "Player",
+			appPid: 7,
+			appName: "Player",
 		},
 	});
 	await vi.waitFor(() => expect(onNeedHelper).toHaveBeenCalled());
@@ -43,11 +43,11 @@ it("wakes the helper and starts the capture once it connects", async () => {
 	helper.on("message", (data) => {
 		const { requestId } = JSON.parse(data.toString());
 		helper.send(
-			JSON.stringify({ type: "answer", requestId, streamId: "window_5" }),
+			JSON.stringify({ type: "answer", requestId, streamId: "app_5" }),
 		);
 	});
 
 	expect((await starting).status).toBe(200);
-	expect(server.state.channels.get("red")?.streamIds).toEqual(["window_5"]);
+	expect(server.state.channels.get("red")?.streamIds).toEqual(["app_5"]);
 	helper.terminate();
 });

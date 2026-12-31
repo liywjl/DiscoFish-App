@@ -26,12 +26,12 @@ test("microphones preserve the dense picker, request on selection, and coexist w
 		let status = 200;
 		if (path.endsWith("/permissions"))
 			json = { supported: true, recording: "granted" };
-		else if (path.endsWith("/windows"))
+		else if (path.endsWith("/apps"))
 			json = {
-				windows: Array.from({ length: 12 }, (_, index) => ({
-					windowID: index + 1,
-					ownerPID: index + 100,
-					ownerAppName: `Application ${index + 1}`,
+				apps: Array.from({ length: 12 }, (_, index) => ({
+					id: index + 1,
+					appPid: index + 100,
+					appName: `Application ${index + 1}`,
 					title: "Audio",
 				})),
 			};

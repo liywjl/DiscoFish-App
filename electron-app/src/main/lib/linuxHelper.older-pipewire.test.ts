@@ -78,11 +78,11 @@ async function captureSystemAudio() {
 				type: "start_capture",
 				requestId: "start",
 				source: {
-					kind: "window",
-					windowID: SYSTEM_AUDIO_ID,
+					kind: "app",
+					id: SYSTEM_AUDIO_ID,
 					title: "",
-					ownerPID: 0,
-					ownerAppName: "System Audio",
+					appPid: 0,
+					appName: "System Audio",
 				},
 			}),
 		);

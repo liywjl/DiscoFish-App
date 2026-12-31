@@ -207,8 +207,8 @@ it("broadcasts themes, preserves omitted themes, rejects unknown IDs, and clears
 
 it("retains source identities for refresh even while capture is pending", async () => {
 	const inputDetails = [
-		{ name: "AU Lab - Untitled", streamId: "window_11", pid: 101 },
-		{ name: "AU Lab - Untitled", streamId: "window_22", pid: 202 },
+		{ name: "AU Lab - Untitled", streamId: "app_11", pid: 101 },
+		{ name: "AU Lab - Untitled", streamId: "app_22", pid: 202 },
 	];
 	const channel = {
 		id: "restore",
@@ -277,7 +277,7 @@ it("discovers device pairs, preserves routing, and stops shared capture only aft
 		const input = {
 			name: "Interface · 3–4",
 			pid: 1,
-			sourceId: "window_11",
+			sourceId: "app_11",
 			streamId: "device_99_3",
 			source: { kind: "device", deviceUID: "interface", firstChannel: 3 },
 		};

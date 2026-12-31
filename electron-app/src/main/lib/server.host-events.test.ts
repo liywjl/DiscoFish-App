@@ -40,20 +40,18 @@ async function connectHelper() {
 	helper.send(
 		JSON.stringify({
 			type: "register_stream",
-			streamId: "window_1",
+			streamId: "app_1",
 			appPid: 1,
 			appName: "Fixture",
 		}),
 	);
-	await vi.waitFor(() =>
-		expect(server.state.streams.has("window_1")).toBe(true),
-	);
+	await vi.waitFor(() => expect(server.state.streams.has("app_1")).toBe(true));
 	return helper;
 }
 
 function loudFrame() {
 	const packet = Buffer.alloc(8 + FRAMES * 2 * Float32Array.BYTES_PER_ELEMENT);
-	packet.writeUInt32LE(HelperFrameKind.window, 0);
+	packet.writeUInt32LE(HelperFrameKind.app, 0);
 	packet.writeUInt32LE(1, 4);
 	for (let offset = 8; offset < packet.length; offset += 4)
 		packet.writeFloatLE(0.5, offset);
@@ -95,7 +93,7 @@ it("pushes meter levels to the authenticated host and never to listeners", async
 	helper.send(loudFrame());
 	await vi.waitFor(() =>
 		expect(
-			audioLevels(hostMessages).at(-1)?.streamLevels.window_1,
+			audioLevels(hostMessages).at(-1)?.streamLevels.app_1,
 		).toBeGreaterThan(0),
 	);
 	expect(listenerMessages.map((message) => message.type)).toContain("channels");

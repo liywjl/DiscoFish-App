@@ -32,7 +32,7 @@ async function main() {
 		helper.send(
 			JSON.stringify({
 				type: "register_stream",
-				streamId: `window_${id}`,
+				streamId: `app_${id}`,
 				appPid: id,
 				appName: `Fixture ${id}`,
 			}),
@@ -41,7 +41,7 @@ async function main() {
 			id: `lab-${id}`,
 			name: `Tone ${id}`,
 			inputs: [`Fixture ${id}`],
-			streamIds: [`window_${id}`],
+			streamIds: [`app_${id}`],
 			clients: new Set(),
 		});
 	}
@@ -50,7 +50,7 @@ async function main() {
 		if (helper.readyState !== WebSocket.OPEN) return;
 		for (const id of [1, 2]) {
 			const packet = Buffer.alloc(8 + 960 * 8);
-			packet.writeUInt32LE(HelperFrameKind.window, 0);
+			packet.writeUInt32LE(HelperFrameKind.app, 0);
 			packet.writeUInt32LE(id, 4);
 			for (let index = 0; index < 960; index++) {
 				const sample =

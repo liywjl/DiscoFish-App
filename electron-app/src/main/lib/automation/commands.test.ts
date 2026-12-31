@@ -8,18 +8,18 @@ describe("command service capabilities", () => {
 	it("reports the source kinds the capture backend offers", async () => {
 		const execute = createCommandService({
 			...unreachableHost,
-			sourceKinds: ["windows", "microphones", "devices"],
+			sourceKinds: ["apps", "microphones", "devices"],
 		});
 		expect(await execute({ command: "capabilities", args: {} })).toMatchObject({
 			ok: true,
-			data: { sourceKinds: ["windows", "microphones", "devices"] },
+			data: { sourceKinds: ["apps", "microphones", "devices"] },
 		});
 	});
 
 	it("refuses source kinds the capture backend lacks without asking the host", async () => {
 		const execute = createCommandService({
 			...unreachableHost,
-			sourceKinds: ["windows"],
+			sourceKinds: ["apps"],
 		});
 		expect(
 			await execute({

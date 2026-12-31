@@ -8,12 +8,12 @@ describe("helper requests", () => {
 		const requests = new HelperRequests();
 		const send = vi.fn();
 		const first = requests.request({ type: "permission_status" });
-		const second = requests.request({ type: "list_windows" });
+		const second = requests.request({ type: "list_apps" });
 		requests.connect(send);
 		const [a, b] = send.mock.calls.map(([message]) => message);
-		requests.receive({ requestId: b.requestId, windows: [] });
+		requests.receive({ requestId: b.requestId, apps: [] });
 		requests.receive({ requestId: a.requestId, recording: "missing" });
-		expect(await second).toHaveProperty("windows", []);
+		expect(await second).toHaveProperty("apps", []);
 		expect(await first).toHaveProperty("recording", "missing");
 	});
 
@@ -56,7 +56,7 @@ describe("helper requests", () => {
 		const requests = new HelperRequests();
 		const send = vi.fn();
 		requests.connect(send);
-		const listing = requests.request({ type: "list_windows" });
+		const listing = requests.request({ type: "list_apps" });
 
 		requests.receive({
 			requestId: send.mock.calls[0][0].requestId,

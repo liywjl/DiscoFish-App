@@ -14,8 +14,4 @@ export type InputOption = {
 	name: string;
 	detail?: string;
 	icon?: string;
-	isWindow?: boolean;
-	windowID?: number;
-	ownerPID?: number;
-	ownerAppName?: string;
 };

@@ -15,17 +15,17 @@ describe("createCaptureStops", () => {
 	it("stops an unused capture straight away", () => {
 		const { sendStop, stops } = setup();
 
-		stops.stopIfUnused("window_1");
+		stops.stopIfUnused("app_1");
 
-		expect(sendStop).toHaveBeenCalledExactlyOnceWith("window_1");
+		expect(sendStop).toHaveBeenCalledExactlyOnceWith("app_1");
 	});
 
 	it("keeps a capture that a start put to use", () => {
 		const { inUse, sendStop, stops } = setup();
-		const release = stops.holdDuringStart((id) => id === "window_1");
+		const release = stops.holdDuringStart((id) => id === "app_1");
 
-		stops.stopIfUnused("window_1");
-		inUse.add("window_1");
+		stops.stopIfUnused("app_1");
+		inUse.add("app_1");
 		release();
 
 		expect(sendStop).not.toHaveBeenCalled();
@@ -33,35 +33,35 @@ describe("createCaptureStops", () => {
 
 	it("stops the capture once a start leaves it unused", () => {
 		const { sendStop, stops } = setup();
-		const release = stops.holdDuringStart((id) => id === "window_1");
+		const release = stops.holdDuringStart((id) => id === "app_1");
 
-		stops.stopIfUnused("window_1");
+		stops.stopIfUnused("app_1");
 		expect(sendStop).not.toHaveBeenCalled();
 		release();
 
-		expect(sendStop).toHaveBeenCalledExactlyOnceWith("window_1");
+		expect(sendStop).toHaveBeenCalledExactlyOnceWith("app_1");
 	});
 
 	it("waits for every start of the same capture", () => {
 		const { sendStop, stops } = setup();
-		const isWindow = (id: string) => id === "window_1";
-		const releaseFirst = stops.holdDuringStart(isWindow);
-		const releaseSecond = stops.holdDuringStart(isWindow);
+		const isApp = (id: string) => id === "app_1";
+		const releaseFirst = stops.holdDuringStart(isApp);
+		const releaseSecond = stops.holdDuringStart(isApp);
 
-		stops.stopIfUnused("window_1");
+		stops.stopIfUnused("app_1");
 		releaseFirst();
 		expect(sendStop).not.toHaveBeenCalled();
 		releaseSecond();
 
-		expect(sendStop).toHaveBeenCalledExactlyOnceWith("window_1");
+		expect(sendStop).toHaveBeenCalledExactlyOnceWith("app_1");
 	});
 
 	it("does not delay stopping other captures", () => {
 		const { sendStop, stops } = setup();
-		stops.holdDuringStart((id) => id === "window_1");
+		stops.holdDuringStart((id) => id === "app_1");
 
-		stops.stopIfUnused("window_2");
+		stops.stopIfUnused("app_2");
 
-		expect(sendStop).toHaveBeenCalledExactlyOnceWith("window_2");
+		expect(sendStop).toHaveBeenCalledExactlyOnceWith("app_2");
 	});
 });

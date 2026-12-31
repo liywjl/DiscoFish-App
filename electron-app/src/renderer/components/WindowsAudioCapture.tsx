@@ -7,7 +7,7 @@ import {
 	type LoopbackCapture,
 	parseRecorderMessage,
 	type RecorderMessage,
-	SYSTEM_AUDIO_WINDOW,
+	SYSTEM_AUDIO_SOURCE,
 } from "../lib/windows-loopback-capture";
 
 const RECONNECT_DELAY_MS = 500;
@@ -34,11 +34,11 @@ async function handleRecorderMessage(
 	{ type, requestId }: RecorderMessage,
 ) {
 	switch (type) {
-		case "list_windows":
+		case "list_apps":
 			sendJson(socket, {
 				type: "answer",
 				requestId,
-				windows: [SYSTEM_AUDIO_WINDOW],
+				apps: [SYSTEM_AUDIO_SOURCE],
 			});
 			return;
 		case "start_capture":

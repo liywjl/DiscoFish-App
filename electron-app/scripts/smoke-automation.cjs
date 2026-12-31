@@ -57,7 +57,7 @@ async function main() {
 			createCommandService({
 				port,
 				controlToken: "smoke-host-token",
-				sourceKinds: ["windows"],
+				sourceKinds: ["apps"],
 			}),
 			connection,
 		);

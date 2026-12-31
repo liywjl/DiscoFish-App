@@ -9,7 +9,7 @@ vi.mock("../lib/host-api", () => ({
 		fetch(...(args as Parameters<typeof fetch>)),
 }));
 afterEach(() => vi.unstubAllGlobals());
-const input = { id: "window_42", name: "An application" };
+const input = { id: "app_42", name: "An application" };
 const device = {
 	id: 12,
 	uid: "test-device",
@@ -37,9 +37,7 @@ it("requires an explicit device and offers only its reported pairs", async () =>
 	expect(screen.queryByRole("button", { name: "7–8" })).toBeNull();
 	fireEvent.click(screen.getByRole("button", { name: "3–4" }));
 	fireEvent.click(screen.getByTestId("apply-audio-settings"));
-	await waitFor(() =>
-		expect(apply).toHaveBeenCalledWith("window_42", device, 3),
-	);
+	await waitFor(() => expect(apply).toHaveBeenCalledWith("app_42", device, 3));
 });
 
 it("keeps a missing saved device explicit and allows returning to application audio", async () => {
@@ -69,7 +67,7 @@ it("keeps a missing saved device explicit and allows returning to application au
 	expect(screen.getByTestId("apply-audio-settings")).toBeDisabled();
 	fireEvent.click(screen.getByRole("radio", { name: /Application audio/ }));
 	fireEvent.click(screen.getByTestId("apply-audio-settings"));
-	await waitFor(() => expect(apply).toHaveBeenCalledWith("window_42", null, 3));
+	await waitFor(() => expect(apply).toHaveBeenCalledWith("app_42", null, 3));
 });
 
 it("shows capture failures without marking the selection as applied", async () => {

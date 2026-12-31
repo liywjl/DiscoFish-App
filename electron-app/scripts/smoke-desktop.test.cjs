@@ -181,7 +181,7 @@ test("the stand-in helper registers again after being replaced", async (t) => {
 	await standIn.opened;
 	await pause(400);
 
-	assert.deepEqual(registrations, ["window_424242", "window_424242"]);
+	assert.deepEqual(registrations, ["app_424242", "app_424242"]);
 });
 
 test("the stand-in helper doesn't reconnect after any other close", async (t) => {

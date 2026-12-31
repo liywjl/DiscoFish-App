@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { resolveIrohBinary } from "discofish-iroh-transport";
-import { windowSource } from "../../shared/channel-input";
-import type { WindowInfo } from "../../shared/recorder-messages";
+import { appSource } from "../../shared/channel-input";
+import type { CapturableApp } from "../../shared/recorder-messages";
 import {
 	type CaptureBackend,
 	type CaptureBackendOptions,
@@ -57,8 +57,8 @@ function createHeadlessCapture(
 	return capture;
 }
 
-function findSource(windows: WindowInfo[], sourceId: number | undefined) {
-	const source = windows.find((input) => input.windowID === sourceId);
+function findSource(apps: CapturableApp[], sourceId: number | undefined) {
+	const source = apps.find((input) => input.id === sourceId);
 	if (!source) {
 		throw new Error(
 			`Source ${sourceId} is unavailable. Run --list-inputs again.`,
@@ -150,9 +150,9 @@ export async function startCliHost(
 		return waitUntil(isReadyUnlessFailed, timeoutMs, timeoutMessage, signal);
 	}
 
-	async function hostSource(windows: WindowInfo[]) {
-		const source = findSource(windows, options.sourceId);
-		const streamId = `window_${source.windowID}`;
+	async function hostSource(apps: CapturableApp[]) {
+		const source = findSource(apps, options.sourceId);
+		const streamId = `app_${source.id}`;
 		await request("channel-command", {
 			action: "create",
 			id: CLI_CHANNEL_ID,
@@ -160,7 +160,7 @@ export async function startCliHost(
 		});
 		await request("start-capture", {
 			channelId: CLI_CHANNEL_ID,
-			source: windowSource(source),
+			source: appSource(source),
 		});
 		await waitForCapture(
 			() => runtime.server.state.streams.has(streamId),
@@ -179,15 +179,15 @@ export async function startCliHost(
 			HELPER_CONNECT_TIMEOUT_MS,
 			"Capture helper did not connect. Check platform tools and permissions.",
 		);
-		const { windows } = await request<{ windows: WindowInfo[] }>("windows");
-		if (!options.listInputs) await hostSource(windows);
+		const { apps } = await request<{ apps: CapturableApp[] }>("apps");
+		if (!options.listInputs) await hostSource(apps);
 		const pairing = await runtime.p2p?.enableHost();
 		const irohStatus = options.iroh
 			? await runtime.iroh?.enable(options.iroh)
 			: undefined;
 		return {
 			server: runtime.server,
-			inputs: windows,
+			inputs: apps,
 			pairingCode: pairing?.host.pairingCode,
 			irohTicket: irohStatus?.ticket,
 			close,

@@ -28,7 +28,7 @@ describe("timeline frame counters", () => {
 
 	it("keeps stream and channel timelines independent", () => {
 		const counters = new Map<string, TimelineCounter>();
-		const streamKey = getTimelineKey("stream", "window_1");
+		const streamKey = getTimelineKey("stream", "app_1");
 		const channelKey = getTimelineKey("channel", "ch_1");
 
 		expect(firstFrame(counters, streamKey, 480)).toBe(0);
@@ -38,10 +38,10 @@ describe("timeline frame counters", () => {
 
 	it("resets retired timelines", () => {
 		const counters = new Map<string, TimelineCounter>();
-		const key = getTimelineKey("stream", "window_1");
+		const key = getTimelineKey("stream", "app_1");
 
 		firstFrame(counters, key, 480);
-		resetTimelineCounter(counters, "stream", "window_1");
+		resetTimelineCounter(counters, "stream", "app_1");
 
 		expect(firstFrame(counters, key, 480)).toBe(0);
 	});
@@ -60,7 +60,7 @@ describe("timeline frame counters", () => {
 
 	it("does not move a timeline counter backward for invalid frame claims", () => {
 		const counters = new Map<string, TimelineCounter>();
-		const key = getTimelineKey("stream", "window_1");
+		const key = getTimelineKey("stream", "app_1");
 
 		expect(firstFrame(counters, key, 480)).toBe(0);
 		expect(firstFrame(counters, key, -480)).toBe(480);

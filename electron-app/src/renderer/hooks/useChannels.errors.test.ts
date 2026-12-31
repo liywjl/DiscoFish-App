@@ -16,9 +16,9 @@ const microphone = {
 	channelCount: 1,
 };
 const deck = {
-	windowID: 11,
-	ownerPID: 101,
-	ownerAppName: "Music",
+	id: 11,
+	appPid: 101,
+	appName: "Music",
 	title: "Deck",
 };
 
@@ -32,7 +32,7 @@ function hostRefusing(endpoint: string, error: string) {
 					id: "music",
 					name: "Music",
 					theme: "jelly",
-					inputDetails: [{ streamId: "window_11", name: "Deck", pid: 101 }],
+					inputDetails: [{ streamId: "app_11", name: "Deck", pid: 101 }],
 					listenerCount: 0,
 				},
 			],
@@ -62,7 +62,7 @@ it("leaves capture device failures to the settings that report them", async () =
 	const { result } = await renderChannels();
 	await act(() =>
 		expect(
-			result.current.setInputDevice("music", "window_11", microphone, 1),
+			result.current.setInputDevice("music", "app_11", microphone, 1),
 		).rejects.toThrow("Device is busy."),
 	);
 	expect(result.current.error).toBeNull();

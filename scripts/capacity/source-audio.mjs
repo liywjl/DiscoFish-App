@@ -25,7 +25,7 @@ export function makeSourcePackets(sourceId) {
 		const data = Buffer.alloc(
 			headerBytes + framesPerPacket * bytesPerStereoFrame,
 		);
-		data.writeUInt32LE(HelperFrameKind.window, 0);
+		data.writeUInt32LE(HelperFrameKind.app, 0);
 		data.writeUInt32LE(sourceId, 4);
 		for (let frame = 0; frame < framesPerPacket; frame++) {
 			const time = (packetIndex * framesPerPacket + frame) / sampleRate;

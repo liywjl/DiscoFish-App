@@ -47,7 +47,7 @@ function appDirectory() {
 }
 
 const headless = {
-	sourceKinds: ["windows"],
+	sourceKinds: ["apps"],
 	macosPermissions: true,
 	headless: true,
 } as const;
@@ -82,7 +82,7 @@ class ProtocolHelper extends EventEmitter {
 		this.socket.on("message", (data) => {
 			const message = JSON.parse(data.toString());
 			this.commands.push(message);
-			if (message.type === "list_windows") {
+			if (message.type === "list_apps") {
 				if (this.disconnectOnList) {
 					this.disconnect();
 					return;
@@ -91,12 +91,12 @@ class ProtocolHelper extends EventEmitter {
 					JSON.stringify({
 						type: "answer",
 						requestId: message.requestId,
-						windows: [
+						apps: [
 							{
-								windowID: 123,
+								id: 123,
 								title: "Test audio",
-								ownerPID: 10,
-								ownerAppName: "Fixture",
+								appPid: 10,
+								appName: "Fixture",
 							},
 						],
 					}),
@@ -106,7 +106,7 @@ class ProtocolHelper extends EventEmitter {
 				this.socket?.send(
 					JSON.stringify({
 						type: "register_stream",
-						streamId: "window_123",
+						streamId: "app_123",
 						appName: "Fixture",
 						appPid: 10,
 					}),
@@ -115,7 +115,7 @@ class ProtocolHelper extends EventEmitter {
 					JSON.stringify({
 						type: "answer",
 						requestId: message.requestId,
-						streamId: "window_123",
+						streamId: "app_123",
 					}),
 				);
 			}
@@ -242,7 +242,7 @@ describe("terminal host runtime", () => {
 			).toBe(403);
 			expect(session.server.state.channels.get("cli")).toMatchObject({
 				name: "Dance floor",
-				streamIds: ["window_123"],
+				streamIds: ["app_123"],
 			});
 			await vi.waitFor(() =>
 				expect(
@@ -280,7 +280,7 @@ describe("terminal host runtime", () => {
 			parseCliOptions(["--list-inputs", "--port", String(port)]),
 			dependencies,
 		);
-		expect(listing.inputs[0].windowID).toBe(123);
+		expect(listing.inputs[0].id).toBe(123);
 		expect(
 			helpers[0].commands.some((message) => message.type === "start_capture"),
 		).toBe(false);

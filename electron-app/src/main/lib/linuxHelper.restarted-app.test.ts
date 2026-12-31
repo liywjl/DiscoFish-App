@@ -114,7 +114,7 @@ describe("the Linux input list", () => {
 		});
 		await helper.listInputs();
 		await helper.pollCaptures();
-		const serial = helper.captures.get("window_100")?.serial;
+		const serial = helper.captures.get("app_100")?.serial;
 		manager.stop();
 
 		expect(serial).toBeNull();
@@ -185,7 +185,7 @@ describe("the Linux input list", () => {
 		]);
 		graph.mockResolvedValue({ system: null, streams: [gameStream(5002, 222)] });
 		await helper.pollCaptures();
-		const serial = helper.captures.get("window_100")?.serial;
+		const serial = helper.captures.get("app_100")?.serial;
 		manager.stop();
 
 		expect(serial).toBe(5002);
@@ -235,6 +235,6 @@ describe("the Linux input list", () => {
 		manager.stop();
 
 		expect(errors).toEqual([]);
-		expect(started).toEqual(["window_100"]);
+		expect(started).toEqual(["app_100"]);
 	});
 });

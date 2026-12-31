@@ -149,7 +149,7 @@ export function isLaunchableApp(entry: DesktopEntry): boolean {
 
 /**
  * Icon sizes to try, nearest-useful first. The picker renders at 20px, so a
- * small icon is plenty — and every icon is base64'd into the window list on each
+ * small icon is plenty — and every icon is base64'd into the app list on each
  * poll, so preferring 64px over 512px keeps that payload sensible.
  */
 // A launcher naming one of these doesn't identify a program: every other script

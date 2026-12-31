@@ -39,15 +39,15 @@ async function api(path: string, body: unknown) {
 	expect(response.ok).toBe(true);
 }
 
-function addRow(channelId: string, windowID: number) {
+function addRow(channelId: string, id: number) {
 	return api("start-capture", {
 		channelId,
 		source: {
-			kind: "window",
-			windowID,
+			kind: "app",
+			id,
 			title: "Audio",
-			ownerPID: APP_PID,
-			ownerAppName: "Player",
+			appPid: APP_PID,
+			appName: "Player",
 		},
 	});
 }

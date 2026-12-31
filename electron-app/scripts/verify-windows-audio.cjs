@@ -94,7 +94,7 @@ async function main() {
 		const diagnostics = await page.evaluate(async () => {
 			const bridge = window.audioStreamer;
 			const info = await bridge.systemInfo();
-			const response = await fetch("/api/host/windows", {
+			const response = await fetch("/api/host/apps", {
 				headers: { "x-control-token": bridge.controlToken },
 			});
 			return { info, status: response.status, body: await response.text() };

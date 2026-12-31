@@ -23,13 +23,13 @@ function createMixedChannel() {
 		id: "c",
 		name: "c",
 		inputs: [],
-		streamIds: ["window_1", "window_2"],
+		streamIds: ["app_1", "app_2"],
 		clients: new Set([{}]),
 	} as unknown as ChannelState;
 	channels.set("c", channel);
 	const streams = new Map([
-		["window_1", { clients: new Set() }],
-		["window_2", { clients: new Set() }],
+		["app_1", { clients: new Set() }],
+		["app_2", { clients: new Set() }],
 	]) as unknown as Map<string, StreamState>;
 	const sent: number[] = [];
 	const router = createAudioRouter({
@@ -50,7 +50,7 @@ function createMixedChannel() {
 	});
 	const frame = (id: number, level: number) => {
 		const b = Buffer.alloc(HEADER + FRAMES * 8);
-		b.writeUInt32LE(HelperFrameKind.window, 0);
+		b.writeUInt32LE(HelperFrameKind.app, 0);
 		b.writeUInt32LE(id, 4);
 		for (let i = 0; i < FRAMES * 2; i++) b.writeFloatLE(level, HEADER + i * 4);
 		router.route(b);
@@ -133,7 +133,7 @@ it("plays the other input's waiting audio when an input is removed during a stal
 	sent.length = 0;
 	for (let i = 0; i < 15; i++) frame(2, OTHER_LEVEL);
 	for (let i = 0; i < 15; i++) frame(1, STEADY_LEVEL);
-	removeChannelInput(channels, channel, "window_2");
+	removeChannelInput(channels, channel, "app_2");
 	vi.advanceTimersByTime(0);
 	for (let i = 0; i < 50; i++) {
 		frame(1, STEADY_LEVEL);
@@ -157,7 +157,7 @@ it("plays an input's waiting audio before its next packet when the other input i
 	vi.advanceTimersByTime(300);
 	sent.length = 0;
 	for (let i = 0; i < 15; i++) frame(1, STEADY_LEVEL);
-	removeChannelInput(channels, channel, "window_2");
+	removeChannelInput(channels, channel, "app_2");
 	for (let i = 0; i < 15; i++) frame(2, OTHER_LEVEL);
 	for (let i = 0; i < 50; i++) {
 		frame(1, NEXT_LEVEL);
@@ -185,7 +185,7 @@ it("plays an input's waiting audio when the other input is removed after the mix
 	for (let i = 0; i < 15; i++) frame(2, OTHER_LEVEL);
 	for (let i = 0; i < 15; i++) frame(1, STEADY_LEVEL);
 	vi.advanceTimersByTime(0);
-	removeChannelInput(channels, channel, "window_2");
+	removeChannelInput(channels, channel, "app_2");
 	for (let i = 0; i < 50; i++) {
 		vi.advanceTimersByTime(PACKET_MS);
 		frame(1, NEXT_LEVEL);
@@ -210,7 +210,7 @@ it("drops what an input held before a pause when the other input is removed mean
 		vi.advanceTimersByTime(PACKET_MS);
 	}
 	vi.advanceTimersByTime(3000);
-	removeChannelInput(channels, channel, "window_2");
+	removeChannelInput(channels, channel, "app_2");
 	sent.length = 0;
 
 	const NEXT_LEVEL = 0.3;

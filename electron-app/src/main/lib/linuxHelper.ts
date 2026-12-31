@@ -2,11 +2,11 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { WebSocket } from "ws";
 import {
+	type CapturableApp,
 	type RecorderInstruction,
 	type RecorderRequest,
 	recorderInstruction,
 	recorderRequest,
-	type WindowInfo,
 } from "../../shared/recorder-messages";
 import {
 	AudioFrameAssembler,
@@ -102,7 +102,7 @@ export interface LinuxHelperEvents {
 const RECORDER_QUIET_MS = 2_000;
 
 type Capture = {
-	/** Frame id and windowID, namespaced per decodeInput. */
+	/** Also the frame id, namespaced per decodeInput. */
 	id: number;
 	streamId: string;
 	label: string;
@@ -611,29 +611,22 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 		}
 	}
 
-	/**
-	 * Linux has no per-window audio: PipeWire scopes audio to a stream, not
-	 * a window. But the host UI builds its input picker solely from this
-	 * list, so each capturable input is surfaced as a "window" — otherwise
-	 * nothing is selectable at all.
-	 */
 	private async carryOut(request: RecorderRequest): Promise<object> {
-		if (request.type === "list_windows")
-			return { windows: await this.listWindows() };
-		if (request.type === "start_capture" && request.source.kind === "window") {
-			const { windowID, ownerAppName } = request.source;
-			return { streamId: await this.startCapture(windowID, ownerAppName) };
+		if (request.type === "list_apps") return { apps: await this.listApps() };
+		if (request.type === "start_capture" && request.source.kind === "app") {
+			const { id, appName } = request.source;
+			return { streamId: await this.startCapture(id, appName) };
 		}
 		throw new Error("Linux can only capture apps and system audio.");
 	}
 
-	private async listWindows(): Promise<WindowInfo[]> {
+	private async listApps(): Promise<CapturableApp[]> {
 		const inputs = await this.listInputs();
 		return inputs.map((input) => ({
-			windowID: input.id,
+			id: input.id,
 			title: input.title,
-			ownerPID: input.id,
-			ownerAppName: input.appName,
+			appPid: input.id,
+			appName: input.appName,
 			icon: input.icon,
 		}));
 	}
@@ -645,7 +638,7 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 	}
 
 	private startCapture(id: number, name: string): Promise<string> {
-		const streamId = `window_${id}`;
+		const streamId = `app_${id}`;
 		if (this.captures.has(streamId)) return Promise.resolve(streamId);
 		const current = this.starting.get(streamId);
 		if (current) {
@@ -688,7 +681,7 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 		name: string,
 		start: PendingStart,
 	): Promise<Capture> {
-		const streamId = `window_${id}`;
+		const streamId = `app_${id}`;
 		const generation = this.captureGeneration;
 		try {
 			const target = await this.resolveCaptureTarget(id, name);
