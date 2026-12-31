@@ -14,6 +14,9 @@ Playwright starts the development app, waits for Vite on port 5173 and the audio
 server on port 3456, and runs API, WebSocket and UI tests. It can reuse an existing
 development server. Configuration is in `playwright.config.ts`.
 
+The app stays hidden while tests run. To do the same yourself, start it with
+`pnpm dev --in-background`.
+
 For a specific test or interactive debugging:
 
 ```sh

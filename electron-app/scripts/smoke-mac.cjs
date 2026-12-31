@@ -8,6 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { chromium } = require("playwright");
 const { WebSocketServer } = require("ws");
+const { quietLaunchArgs } = require("./smoke-launch.cjs");
 
 const sleep = (milliseconds) =>
 	new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -95,7 +96,11 @@ async function main() {
 		assert.equal(existing, null, "Quit the existing DiscoFish before testing");
 		child = spawn(
 			path.join(app, "Contents/MacOS/DiscoFish"),
-			["--remote-debugging-port=0", `--user-data-dir=${profile}`],
+			[
+				"--remote-debugging-port=0",
+				`--user-data-dir=${profile}`,
+				...quietLaunchArgs(),
+			],
 			// Own a process group so teardown also stops any capture helpers
 			// started by the app while the host UI is being exercised.
 			{ stdio: ["ignore", "pipe", "pipe"], detached: true },

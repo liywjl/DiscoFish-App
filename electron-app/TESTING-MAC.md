@@ -136,9 +136,13 @@ port status separately; closing the window alone does not quit on macOS.
 For packaged fullscreen failures, run both checks sequentially with port 3456 free:
 
 ```sh
-node scripts/smoke-desktop.cjs "/path/to/DiscoFish.app"
-node scripts/smoke-desktop.cjs "/path/to/DiscoFish.app" --fullscreen-resize-stress
+node scripts/smoke-desktop.cjs "/path/to/DiscoFish.app" --on-screen
+node scripts/smoke-desktop.cjs "/path/to/DiscoFish.app" --on-screen --fullscreen-resize-stress
 ```
+
+`--on-screen` shows the window and takes over the screen, which the real macOS
+fullscreen transition needs. Without it, both Mac smoke scripts keep the app
+hidden and fullscreen stays inside the page.
 
 The standard check exits fullscreen before changing layout size. The stress
 check resizes during fullscreen and immediately closes/reopens the display.
