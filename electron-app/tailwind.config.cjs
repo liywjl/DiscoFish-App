@@ -11,18 +11,8 @@ module.exports = {
 			fontFamily: {
 				headline: ['"Space Grotesk Variable"', "system-ui", "sans-serif"],
 				display: ['"Space Grotesk Variable"', "system-ui", "sans-serif"],
-				sans: [
-					'"Space Grotesk Variable"',
-					"Inter Variable",
-					"system-ui",
-					"sans-serif",
-				],
-				label: [
-					'"Space Grotesk Variable"',
-					"Manrope Variable",
-					"system-ui",
-					"sans-serif",
-				],
+				sans: ['"Space Grotesk Variable"', "system-ui", "sans-serif"],
+				label: ['"Space Grotesk Variable"', "system-ui", "sans-serif"],
 			},
 			fontSize: {
 				"display-lg": [

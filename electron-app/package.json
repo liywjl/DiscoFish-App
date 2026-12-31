@@ -32,8 +32,6 @@
 		"verify:mac-build": "bash scripts/verify-mac-build.sh"
 	},
 	"dependencies": {
-		"@fontsource-variable/inter": "^5.2.8",
-		"@fontsource-variable/manrope": "^5.2.8",
 		"@fontsource-variable/space-grotesk": "^5.2.10",
 		"@fontsource/material-symbols-outlined": "^5.2.42",
 		"@modelcontextprotocol/sdk": "^1.32.1",
