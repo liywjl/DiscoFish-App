@@ -16,7 +16,7 @@ export function SubscriptionLossNotice({
 			role="alert"
 			data-testid="subscription-loss-notice"
 		>
-			<MaterialIcon name="info" className="text-xl" />
+			<MaterialIcon name="info" />
 			<span>{describeSubscriptionLoss(loss)}</span>
 		</div>
 	);

@@ -17,7 +17,7 @@ const TIPS = [
 		icon: "refresh",
 		text: "Still stuck? Reconnect in the app, or refresh the page.",
 	},
-];
+] as const;
 
 const TIP_CARD =
 	"flex items-center gap-3 rounded-xl border border-outline-variant/30 bg-surface-high/60 p-3";
@@ -31,10 +31,7 @@ export function AudioDropTips() {
 			<div className="grid gap-2">
 				{TIPS.map((tip) => (
 					<div key={tip.icon} className={TIP_CARD}>
-						<MaterialIcon
-							name={tip.icon}
-							className="text-xl shrink-0 text-secondary"
-						/>
+						<MaterialIcon name={tip.icon} className="shrink-0 text-secondary" />
 						<p className="text-sm text-on-surface leading-snug">{tip.text}</p>
 					</div>
 				))}

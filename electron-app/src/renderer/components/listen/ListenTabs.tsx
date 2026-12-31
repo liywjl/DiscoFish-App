@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { MaterialIconName } from "../../lib/material-icons";
 import { MaterialIcon } from "../MaterialIcon";
 import { AppPairPanel } from "./AppPairPanel";
 import { BrowserPanel } from "./BrowserPanel";
@@ -6,10 +7,11 @@ import { IrohPanel } from "./IrohPanel";
 import { QrDisplayDialog } from "./QrDisplayDialog";
 import type { ListenTabId } from "./types";
 
-const TAB_META: Record<ListenTabId, { label: string; icon: string }> = {
-	app: { label: "App", icon: "smartphone" },
-	browser: { label: "Browser", icon: "language" },
-};
+const TAB_META: Record<ListenTabId, { label: string; icon: MaterialIconName }> =
+	{
+		app: { label: "App", icon: "smartphone" },
+		browser: { label: "Browser", icon: "language" },
+	};
 
 export function ListenTabs({
 	tabs,
@@ -45,7 +47,7 @@ export function ListenTabs({
 							data-testid={`listen-tab-${id}`}
 							aria-pressed={isActive}
 						>
-							<MaterialIcon name={meta.icon} className="text-sm" />
+							<MaterialIcon name={meta.icon} />
 							{meta.label}
 						</button>
 					);

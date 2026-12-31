@@ -37,7 +37,7 @@ export interface ListenerStreamSessionOptions {
 	emit: (event: StreamEvent) => void;
 	now: () => number;
 	createSocket?: (url: string) => StreamSocket;
-	createDecoder?: () => OpusFrameDecoder;
+	createDecoder: () => OpusFrameDecoder;
 }
 
 export interface ListenerStreamSession {

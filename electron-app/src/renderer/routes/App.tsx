@@ -1,20 +1,17 @@
-import { lazy } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { HostLayout } from "./HostLayout";
+import { lazy, Suspense } from "react";
 import Listen from "./Listen";
 
-const Main = lazy(() => import("./Main"));
-const Simple = lazy(() => import("./Simple"));
+const HostApp = lazy(() => import("./HostApp"));
+
+function isHostPath(path: string) {
+	return path === "/host" || path.startsWith("/host/");
+}
 
 export default function App() {
+	if (!isHostPath(window.location.pathname)) return <Listen />;
 	return (
-		<Routes>
-			<Route path="/" element={<Listen />} />
-			<Route element={<HostLayout />}>
-				<Route path="/host" element={<Simple />} />
-				<Route path="/host/advanced" element={<Main />} />
-			</Route>
-			<Route path="*" element={<Navigate to="/" replace />} />
-		</Routes>
+		<Suspense fallback={<div className="p-6 text-on-surface">Loading…</div>}>
+			<HostApp />
+		</Suspense>
 	);
 }

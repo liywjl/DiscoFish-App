@@ -65,7 +65,7 @@ export const ChannelCard = memo(function ChannelCard({
 				aria-label="Remove channel"
 				data-testid="remove-channel-button"
 			>
-				<MaterialIcon name="close" className="!text-sm !leading-none" />
+				<MaterialIcon name="close" className="text-sm" />
 			</button>
 
 			<div className="channel-host-row">
@@ -110,10 +110,7 @@ export const ChannelCard = memo(function ChannelCard({
 					role="img"
 					aria-label={`${channel.listeners} ${pluralize(channel.listeners, "listener")}`}
 				>
-					<MaterialIcon
-						name="headphones"
-						className="text-base text-secondary"
-					/>
+					<MaterialIcon name="headphones" className="text-secondary" />
 					<span className="text-sm font-medium tabular-nums text-on-surface">
 						{channel.listeners}
 					</span>

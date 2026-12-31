@@ -75,7 +75,7 @@ export function PlayerDock({
 					className="dock-action"
 					data-testid="show-channel-colour"
 				>
-					<MaterialIcon name="fullscreen" className="text-xl" />
+					<MaterialIcon name="fullscreen" />
 					Show my colour
 				</button>
 				<button
@@ -85,7 +85,7 @@ export function PlayerDock({
 					className="dock-action"
 					data-testid="resync-button"
 				>
-					<MaterialIcon name="sync" className="text-xl" />
+					<MaterialIcon name="sync" />
 					Resync audio
 				</button>
 			</div>

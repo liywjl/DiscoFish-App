@@ -14,7 +14,7 @@ PARTICULAR PURPOSE.
 An additional permission under section 7 of that license allows distribution
 through app stores. See APP-STORE-EXCEPTION.md.
 
-Two parts have a different license:
+Three parts have a different license:
 
 - packages/protocol is licensed under the Apache License, Version 2.0, so that
   any program can talk to DiscoFish. See packages/protocol/LICENSE.
@@ -22,6 +22,9 @@ Two parts have a different license:
   (https://github.com/holepunchto/bare-expo), Copyright 2024 Holepunch Inc,
   licensed under the Apache License, Version 2.0. See
   mobile-app/third-party/bare-expo.
+- electron-app/src/renderer/lib/material-icons.ts holds icon shapes from Google's
+  Material Symbols (https://fonts.google.com/icons), licensed under the Apache
+  License, Version 2.0.
 
 You may share unmodified copies under the DiscoFish name and logo. The license
 does not grant any other right to use them, so a modified version needs a name

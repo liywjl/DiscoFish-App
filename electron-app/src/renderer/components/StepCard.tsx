@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { MaterialIconName } from "../lib/material-icons";
 import { MaterialIcon } from "./MaterialIcon";
 
 const ACCENTS = {
@@ -19,7 +20,7 @@ const ACCENTS = {
 interface StepCardProps {
 	n: number;
 	accent: keyof typeof ACCENTS;
-	icon: string;
+	icon: MaterialIconName;
 	title: string;
 	children: ReactNode;
 	onClick?: () => void;
@@ -64,7 +65,7 @@ export function StepCard({
 				<div
 					className={`step-icon flex h-14 w-14 items-center justify-center rounded-xl ${a.bg} ${a.text}`}
 				>
-					<MaterialIcon name={icon} className="text-3xl" />
+					<MaterialIcon name={icon} />
 				</div>
 				<h3 className="mt-4 text-lg font-bold tracking-tight text-on-surface font-headline text-center">
 					{title}

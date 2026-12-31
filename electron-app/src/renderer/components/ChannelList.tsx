@@ -16,6 +16,29 @@ const EMPTY_CHANNELS_BUTTON =
 const NEXT_CHANNEL_BUTTON =
 	"channel-host-add flex min-h-[52px] items-center gap-3 p-3 bg-surface-container-high/40 border border-dashed border-outline-variant/30 rounded-2xl group hover:border-primary/50 transition-all w-full text-left";
 
+const HOSTING_STEPS = [
+	{
+		icon: "add_circle",
+		label: "Create channel",
+		color: "text-accent-pink",
+	},
+	{
+		icon: "input",
+		label: "Select inputs",
+		color: "text-accent-cyan",
+	},
+	{
+		icon: "qr_code_2",
+		label: "Share QR",
+		color: "text-accent-amber",
+	},
+	{
+		icon: "headphones",
+		label: "Listen",
+		color: "text-accent-green",
+	},
+] as const;
+
 export function ChannelList() {
 	const { channels, availableInputOptions, isLoadingInputs } =
 		useChannelsState();
@@ -32,40 +55,16 @@ export function ChannelList() {
 				className="flex flex-wrap items-center justify-center gap-2 md:gap-4 mb-4 max-w-7xl mx-auto w-full text-on-surface-variant"
 				data-testid="how-it-works"
 			>
-				{[
-					{
-						icon: "add_circle",
-						label: "Create channel",
-						color: "text-accent-pink",
-					},
-					{
-						icon: "input",
-						label: "Select inputs",
-						color: "text-accent-cyan",
-					},
-					{
-						icon: "qr_code_2",
-						label: "Share QR",
-						color: "text-accent-amber",
-					},
-					{
-						icon: "headphones",
-						label: "Listen",
-						color: "text-accent-green",
-					},
-				].map((step, i) => (
+				{HOSTING_STEPS.map((step, i) => (
 					<div key={step.label} className="flex items-center gap-2 md:gap-4">
 						{i > 0 && (
 							<MaterialIcon
 								name="chevron_right"
-								className="text-base text-outline-variant"
+								className="text-outline-variant"
 							/>
 						)}
 						<div className="flex items-center gap-2">
-							<MaterialIcon
-								name={step.icon}
-								className={`text-base ${step.color}`}
-							/>
+							<MaterialIcon name={step.icon} className={step.color} />
 							<span className="text-xs font-medium tracking-wide">
 								{step.label}
 							</span>
@@ -78,10 +77,7 @@ export function ChannelList() {
 				<div className="flex items-center justify-between gap-3 mb-4 shrink-0">
 					<div className="relative">
 						<div className="flex items-center gap-2 mb-2">
-							<MaterialIcon
-								name="subscriptions"
-								className="text-3xl text-secondary"
-							/>
+							<MaterialIcon name="subscriptions" className="text-secondary" />
 							<h2 className="text-2xl font-bold tracking-tighter text-on-surface font-headline">
 								Channels
 							</h2>
@@ -138,10 +134,7 @@ export function ChannelList() {
 								className={NEXT_CHANNEL_BUTTON}
 							>
 								<div className="flex h-8 w-16 shrink-0 items-center justify-center">
-									<MaterialIcon
-										name="add_circle"
-										className="text-2xl text-primary"
-									/>
+									<MaterialIcon name="add_circle" className="text-primary" />
 								</div>
 								<div className="flex-1 min-w-0 flex items-center gap-3">
 									<span className="text-on-surface-variant font-medium text-sm">

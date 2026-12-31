@@ -8,6 +8,7 @@ import {
 	type OpusFrameDecoder,
 	OpusStreamDecoder,
 } from "./opus-stream-decoder";
+import { createWasmOpusDecoder } from "./wasm-opus-decoder";
 
 function makeMetadata(
 	overrides: Partial<TimelineAudioMetadata> = {},
@@ -288,7 +289,11 @@ describe("OpusStreamDecoder", () => {
 		vi.stubGlobal("WebAssembly", undefined);
 		try {
 			const onError = vi.fn();
-			const decoder = new OpusStreamDecoder({ onDecoded: vi.fn(), onError });
+			const decoder = new OpusStreamDecoder({
+				createDecoder: createWasmOpusDecoder,
+				onDecoded: vi.fn(),
+				onError,
+			});
 			await new Promise((resolve) => setTimeout(resolve, 500));
 
 			expect(onError).toHaveBeenCalledTimes(1);
@@ -362,6 +367,7 @@ describe("OpusStreamDecoder", () => {
 		const decodedPackets: Float32Array[] = [];
 		let failure: unknown = null;
 		const decoder = new OpusStreamDecoder({
+			createDecoder: createWasmOpusDecoder,
 			onDecoded: (pcm) => decodedPackets.push(pcm),
 			onError: (err) => {
 				failure = err;
@@ -417,6 +423,7 @@ describe("OpusStreamDecoder", () => {
 		};
 		const decoded: Float32Array[] = [];
 		const decoder = new OpusStreamDecoder({
+			createDecoder: createWasmOpusDecoder,
 			onDecoded: (pcm) => decoded.push(pcm),
 			onError: () => {},
 		});
@@ -481,6 +488,7 @@ describe("OpusStreamDecoder", () => {
 
 		async function playingDecoder(decoded: Float32Array[]) {
 			const decoder = new OpusStreamDecoder({
+				createDecoder: createWasmOpusDecoder,
 				onDecoded: (pcm) => decoded.push(pcm),
 				onError: () => {},
 			});

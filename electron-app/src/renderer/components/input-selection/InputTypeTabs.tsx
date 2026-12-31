@@ -1,7 +1,8 @@
+import type { MaterialIconName } from "../../lib/material-icons";
 import { MaterialIcon } from "../MaterialIcon";
 import type { InputTab } from "./types";
 
-const TABS: Array<{ kind: InputTab; icon: string; label: string }> = [
+const TABS: Array<{ kind: InputTab; icon: MaterialIconName; label: string }> = [
 	{ kind: "applications", icon: "window", label: "Applications" },
 	{ kind: "microphones", icon: "mic", label: "Microphones" },
 ];
@@ -33,7 +34,7 @@ export function InputTypeTabs({
 					onClick={() => onChange(kind)}
 					className={TAB}
 				>
-					<MaterialIcon name={icon} className="text-lg" />
+					<MaterialIcon name={icon} />
 					{label}
 				</button>
 			))}

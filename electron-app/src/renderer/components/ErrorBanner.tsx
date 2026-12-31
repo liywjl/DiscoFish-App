@@ -1,3 +1,4 @@
+import { MaterialIcon } from "./MaterialIcon";
 export type ServerError = {
 	code: string;
 	message: string;
@@ -29,9 +30,7 @@ export function ErrorBanner({
 					className="flex items-center gap-3 rounded-md bg-error/15 border border-error/30 px-4 py-3 text-sm text-on-surface"
 					role="alert"
 				>
-					<span className="material-symbols-outlined text-error text-lg">
-						error
-					</span>
+					<MaterialIcon name="error" className="text-error" />
 					<div className="flex-1 min-w-0">
 						<span className="font-semibold text-error">
 							{ERROR_LABELS[err.code] ?? "Error"}
@@ -44,7 +43,7 @@ export function ErrorBanner({
 						className="text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
 						aria-label="Dismiss"
 					>
-						<span className="material-symbols-outlined text-lg">close</span>
+						<MaterialIcon name="close" />
 					</button>
 				</div>
 			))}

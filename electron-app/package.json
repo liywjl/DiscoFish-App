@@ -33,7 +33,6 @@
 	},
 	"dependencies": {
 		"@fontsource-variable/space-grotesk": "^5.2.10",
-		"@fontsource/material-symbols-outlined": "^5.2.42",
 		"@modelcontextprotocol/sdk": "^1.32.1",
 		"compression": "^1.8.2",
 		"electron-squirrel-startup": "1.0.1",

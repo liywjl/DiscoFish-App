@@ -1,3 +1,4 @@
+import { createDeferredOpusDecoder } from "./deferred-opus-decoder";
 import { listenerDiagnostics } from "./diagnostics";
 import {
 	createFallbackTransport,
@@ -24,6 +25,12 @@ function shouldStreamOnMainThread(): boolean {
 	return isMainThreadStreamRequested() || !supportsDecodeWorker();
 }
 
+function streamOnMainThread(): StreamTransport {
+	return createMainThreadTransport({
+		createDecoder: createDeferredOpusDecoder,
+	});
+}
+
 function startDecodeWorker(): StreamTransport {
 	const worker = new Worker(
 		new URL("./listener-stream.worker.ts", import.meta.url),
@@ -40,15 +47,15 @@ function recordMainThreadFallback() {
 }
 
 export function createListenerStreamTransport(): StreamTransport {
-	if (shouldStreamOnMainThread()) return createMainThreadTransport();
+	if (shouldStreamOnMainThread()) return streamOnMainThread();
 	try {
 		return createFallbackTransport(
 			startDecodeWorker(),
-			() => createMainThreadTransport(),
+			streamOnMainThread,
 			recordMainThreadFallback,
 		);
 	} catch (error) {
 		console.warn("[listener-stream] Could not start decode worker:", error);
-		return createMainThreadTransport();
+		return streamOnMainThread();
 	}
 }

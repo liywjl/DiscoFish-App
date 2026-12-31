@@ -1,5 +1,9 @@
-import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+
+async function drawQrCode(value: string, width: number) {
+	const { default: QRCode } = await import("qrcode");
+	return QRCode.toDataURL(value, { width, margin: 1 });
+}
 
 export function useQrDataUrl(value: string, width = 220) {
 	const [dataUrl, setDataUrl] = useState("");
@@ -9,7 +13,7 @@ export function useQrDataUrl(value: string, width = 220) {
 			setDataUrl("");
 			return;
 		}
-		QRCode.toDataURL(value, { width, margin: 1 })
+		drawQrCode(value, width)
 			.then((qr) => {
 				if (!cancelled) setDataUrl(qr);
 			})

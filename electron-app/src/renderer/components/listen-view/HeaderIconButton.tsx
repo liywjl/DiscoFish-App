@@ -1,3 +1,4 @@
+import type { MaterialIconName } from "../../lib/material-icons";
 import { MaterialIcon } from "../MaterialIcon";
 
 export const HEADER_ICON_BUTTON =
@@ -12,7 +13,7 @@ const VARIANTS = {
 };
 
 interface HeaderIconButtonProps {
-	icon: string;
+	icon: MaterialIconName;
 	label: string;
 	testId: string;
 	onClick: () => void;
@@ -35,7 +36,7 @@ export function HeaderIconButton({
 			data-testid={testId}
 			className={VARIANTS[variant]}
 		>
-			<MaterialIcon name={icon} className="text-2xl" />
+			<MaterialIcon name={icon} />
 		</button>
 	);
 }

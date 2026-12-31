@@ -24,7 +24,7 @@ export function SupportReportButton({
 				onClick={() => setOpen(true)}
 			>
 				<span className="inline-flex items-center gap-2">
-					<MaterialIcon name="bug_report" className="text-xl" />
+					<MaterialIcon name="bug_report" />
 					{children}
 				</span>
 			</button>

@@ -37,7 +37,6 @@ export function ChannelColourPicker({
 					onClose,
 					className:
 						"text-on-surface-variant hover:text-on-surface p-2 rounded-lg",
-					iconClassName: "text-xl",
 				}}
 			>
 				<h2 className="min-w-0 break-words text-lg font-semibold text-on-surface">

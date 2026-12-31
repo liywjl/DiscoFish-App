@@ -24,7 +24,7 @@ export function CapacityNotice() {
 				aria-label="Show setup warning"
 				className="mx-4 my-2 flex shrink-0 self-start items-center gap-2 rounded-full border border-amber-400/30 bg-surface-container-high/60 px-3 py-1.5 text-xs text-amber-300 no-drag"
 			>
-				<MaterialIcon name="warning" className="text-sm" />
+				<MaterialIcon name="warning" />
 				{warning.title}
 			</button>
 		);
@@ -51,7 +51,7 @@ export function CapacityNotice() {
 				onClick={() => setDismissedTitle(warning.title)}
 				className="shrink-0 rounded p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
 			>
-				<MaterialIcon name="close" className="text-base" />
+				<MaterialIcon name="close" />
 			</button>
 		</div>
 	);

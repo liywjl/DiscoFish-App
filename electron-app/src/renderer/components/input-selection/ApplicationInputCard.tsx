@@ -59,10 +59,7 @@ export function ApplicationInputCard({
 					className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-surface-container-high"
 					imageClassName="h-6 w-6 object-contain"
 					fallback={
-						<MaterialIcon
-							name="window"
-							className="text-lg text-on-surface-variant"
-						/>
+						<MaterialIcon name="window" className="text-on-surface-variant" />
 					}
 				/>
 				<span className="w-full truncate text-xs font-medium text-on-surface">
@@ -75,7 +72,7 @@ export function ApplicationInputCard({
 			{selected && (
 				<>
 					<span className="pointer-events-none absolute right-2 top-2 text-primary">
-						<MaterialIcon name="check_circle" className="text-sm" />
+						<MaterialIcon name="check_circle" />
 					</span>
 					<button
 						type="button"
@@ -83,7 +80,7 @@ export function ApplicationInputCard({
 						onClick={() => onFocus(input.id)}
 						className="absolute bottom-2 right-2 flex h-5 w-5 items-center justify-center rounded-md text-primary hover:bg-primary/10"
 					>
-						<MaterialIcon name="tune" className="!text-base" />
+						<MaterialIcon name="tune" className="text-base" />
 					</button>
 				</>
 			)}

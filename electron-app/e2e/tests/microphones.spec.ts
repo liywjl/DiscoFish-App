@@ -22,8 +22,20 @@ test("microphones preserve the dense picker, request on selection, and coexist w
 	await page.route("**/api/host/**", async (route) => {
 		const path = new URL(route.request().url()).pathname;
 		const body = route.request().postDataJSON();
+		if (isMicrophoneStart(path, body)) {
+			starts++;
+			if (!allow) {
+				permission = "denied";
+				await route.fulfill({
+					status: 403,
+					json: { error: "Allow microphone access in System Settings." },
+				});
+				return;
+			}
+			permission = "granted";
+			activeStreamIds.push(`microphone_${body.source.deviceUID}_1`);
+		}
 		let json: unknown = channels.handle(path, route.request()) ?? {};
-		let status = 200;
 		if (path.endsWith("/permissions"))
 			json = { supported: true, recording: "granted" };
 		else if (path.endsWith("/apps"))
@@ -37,19 +49,9 @@ test("microphones preserve the dense picker, request on selection, and coexist w
 			};
 		else if (path.endsWith("/microphones"))
 			json = { supported: true, permission, devices, activeStreamIds };
-		else if (isMicrophoneStart(path, body)) {
-			starts++;
-			if (!allow) {
-				permission = "denied";
-				status = 403;
-				json = { error: "Allow microphone access in System Settings." };
-			} else {
-				permission = "granted";
-				activeStreamIds.push(`microphone_${body.source.deviceUID}_1`);
-			}
-		} else if (path.endsWith("/info"))
+		else if (path.endsWith("/info"))
 			json = { ip: "", devUiPort: 5173, prodUiPort: 3456 };
-		await route.fulfill({ json, status });
+		await route.fulfill({ json });
 	});
 	await routeListenerSocket(page);
 	await page.setViewportSize({ width: 1400, height: 900 });

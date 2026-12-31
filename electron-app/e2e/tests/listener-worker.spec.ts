@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 type CountsByName = Record<string, number | undefined>;
 
@@ -8,6 +8,13 @@ declare global {
 		scheduledPeaks: number[];
 		discofishDiagnostics: { snapshot: () => { counts: CountsByName } };
 	}
+}
+
+function connectionCount(page: Page) {
+	return page.evaluate(
+		() =>
+			window.discofishDiagnostics.snapshot().counts["transport.connected"] ?? 0,
+	);
 }
 
 const STREAM_WORKER = /listener-stream\.worker/;
@@ -42,6 +49,7 @@ test("streams a real server tone through the listener decode worker", async ({
 
 	await page.goto("/");
 	await worker;
+	await expect.poll(() => connectionCount(page)).toBeGreaterThanOrEqual(1);
 	await page.getByTestId("audio-diagnostics-button").click();
 	await page.getByTestId("diagnostics-server-440").click();
 
@@ -56,6 +64,5 @@ test("streams a real server tone through the listener decode worker", async ({
 	const counts = await page.evaluate(
 		() => window.discofishDiagnostics.snapshot().counts,
 	);
-	expect(counts["transport.connected"]).toBeGreaterThanOrEqual(1);
 	expect(counts["codec.main-thread"]).toBeUndefined();
 });

@@ -54,7 +54,6 @@ export function AudioDiagnosticsPanel({
 					onClose,
 					label: "Close audio diagnostics",
 					className: CLOSE_BUTTON,
-					iconClassName: "text-lg",
 				}}
 			>
 				<div>
@@ -97,7 +96,7 @@ export function AudioDiagnosticsPanel({
 						probably source capture level or format.
 					</p>
 					<button type="button" className={RESYNC_BUTTON} onClick={onResync}>
-						<MaterialIcon name="sync" className="text-lg" />
+						<MaterialIcon name="sync" />
 						Resync current stream
 					</button>
 				</section>

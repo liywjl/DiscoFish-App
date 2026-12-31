@@ -33,7 +33,7 @@ export function UserSettingsModal({ onClose }: UserSettingsModalProps) {
 				close={{
 					onClose,
 					className: CLOSE_BUTTON,
-					iconClassName: "!text-xl !leading-none",
+					iconClassName: "text-xl",
 				}}
 			>
 				<div className="min-w-0">

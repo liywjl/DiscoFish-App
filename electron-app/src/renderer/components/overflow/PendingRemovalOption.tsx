@@ -36,7 +36,7 @@ export function PendingRemovalOption({
 				fallback={
 					<MaterialIcon
 						name="mic"
-						className="!text-sm !leading-none text-on-surface-variant group-aria-pressed:text-error/70"
+						className="text-sm text-on-surface-variant group-aria-pressed:text-error/70"
 					/>
 				}
 			/>
