@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ChannelInfo } from "../../lib/ws";
+import type { ChannelInfo } from "../../../shared/listener-messages";
 
 export interface PartyModeProps {
 	channel: ChannelInfo;

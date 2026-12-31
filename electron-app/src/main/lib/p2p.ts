@@ -6,6 +6,7 @@ import path from "node:path";
 import type { Duplex } from "node:stream";
 import type { Diagnostics } from "@discofish/protocol";
 import z32 from "z32";
+import type { P2PHostStatus } from "../../shared/host-payloads";
 import { createSerialQueue } from "./serial-queue";
 
 // P2P mode tunnels the existing HTTP+WebSocket server over the Holepunch DHT
@@ -70,21 +71,6 @@ export type P2PDht = {
 type P2PDeps = {
 	createDht: () => Promise<P2PDht>;
 	keyPairFromSeed: (seed: Buffer) => P2PKeyPair;
-};
-
-export type P2PStatus = {
-	host: {
-		enabled: boolean;
-		pairingCode: string | null;
-		/**
-		 * Peers currently tunnelled in on the pairing code. The pairing code is a
-		 * durable capability and host mode is restored automatically at launch, so
-		 * without this the host has no way to know anyone is listening — every
-		 * peer reaches the audio server as 127.0.0.1, indistinguishable from the
-		 * desktop UI itself. Counted here, where the sockets actually are.
-		 */
-		connectedPeers: number;
-	};
 };
 
 export type P2PManagerOptions = {
@@ -207,7 +193,7 @@ export class P2PManager extends EventEmitter {
 			options.deps?.keyPairFromSeed ?? defaultKeyPairFromSeed;
 	}
 
-	getStatus(): P2PStatus {
+	getStatus(): { host: P2PHostStatus } {
 		return {
 			host: {
 				enabled: this.dhtServer !== null,
@@ -228,7 +214,7 @@ export class P2PManager extends EventEmitter {
 		});
 	}
 
-	enableHost(): Promise<P2PStatus> {
+	enableHost(): Promise<{ host: P2PHostStatus }> {
 		return this.enqueue(async () => {
 			if (!this.dhtServer) {
 				await this.listenOn(this.loadOrCreateSeed());
@@ -239,7 +225,7 @@ export class P2PManager extends EventEmitter {
 		});
 	}
 
-	disableHost(): Promise<P2PStatus> {
+	disableHost(): Promise<{ host: P2PHostStatus }> {
 		return this.enqueue(async () => {
 			const wasHosting = this.dhtServer !== null;
 			if (wasHosting) await this.stopHosting();
@@ -259,7 +245,7 @@ export class P2PManager extends EventEmitter {
 	 * new code is available immediately. This is the only way to cut off someone
 	 * who already has a leaked code.
 	 */
-	resetPairingCode(): Promise<P2PStatus> {
+	resetPairingCode(): Promise<{ host: P2PHostStatus }> {
 		return this.enqueue(async () => {
 			const seed = crypto.randomBytes(PAIRING_CODE_BYTES);
 			// Revoked for this session even if the save fails, but the saved seed

@@ -1,32 +1,5 @@
-export type StreamInfo = {
-	id: string;
-	appName: string;
-	appPid: number;
-	clientCount: number;
-};
-
-export type ChannelInfo = {
-	id: string;
-	name: string;
-	color?: string;
-	theme?: string | null;
-	inputs: string[];
-	streamIds: string[];
-	listenerCount: number;
-};
-
-type ServerConfig = {
-	sampleRate: number;
-	channels: number;
-};
-
-type ServerErrorMessage = {
-	type: "server_error";
-	code: string;
-	message: string;
-	channelId?: string;
-	streamId?: string;
-};
+import type { ControlMessage } from "../../shared/listener-messages";
+import type { TimelineAudioMetadata } from "../../shared/timeline-protocol";
 
 export type DebugToneOptions = {
 	frequencyHz?: number;
@@ -38,28 +11,6 @@ export type AudioDataCallback = (
 	ab: ArrayBuffer,
 	timeline?: TimelineAudioMetadata,
 ) => void;
-
-export type ControlMessage =
-	| { type: "listener_settings"; animatedThemes: boolean }
-	| {
-			type: "streams";
-			streams: StreamInfo[];
-			channels: ChannelInfo[];
-			config?: ServerConfig;
-	  }
-	| {
-			type: "subscribed";
-			streamId?: string;
-			channelId?: string;
-			appName?: string;
-			channelName?: string;
-			/** Codec the server negotiated for this subscription (default pcm). */
-			codec?: string;
-	  }
-	| { type: "stream_ended"; streamId: string }
-	| ClockSyncRequestMessage
-	| ClockSyncResponseMessage
-	| ServerErrorMessage;
 
 type ControlMessageType = ControlMessage["type"];
 type JsonObject = Record<string, unknown>;
@@ -137,9 +88,3 @@ export function makeWsUrl(path: string, port?: number) {
 	if (port !== undefined) url.port = String(port);
 	return url.toString();
 }
-
-import type {
-	ClockSyncRequestMessage,
-	ClockSyncResponseMessage,
-	TimelineAudioMetadata,
-} from "../../shared/timeline-protocol";

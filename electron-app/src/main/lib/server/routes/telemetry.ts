@@ -1,6 +1,7 @@
 import { release as osRelease } from "node:os";
 import type { Diagnostics } from "@discofish/protocol";
 import express from "express";
+import type { AppMeta, PerfPayload } from "../../../../shared/host-payloads";
 import { resolveAppVersion } from "../app-version";
 import type { AudioRouter } from "../audio-router";
 import type { ListenerSessions } from "../listener-sessions";
@@ -37,9 +38,9 @@ export function telemetryRoutes({
 	resources,
 }: TelemetryRouteDeps): express.Router {
 	const router = express.Router();
-	const appMeta = {
+	const appMeta: AppMeta = {
 		version: resolveAppVersion(),
-		lastUpdateCheckAt: null as number | null,
+		lastUpdateCheckAt: null,
 	};
 
 	function channelLevels(streamLevels: Record<string, number>) {
@@ -91,7 +92,7 @@ export function telemetryRoutes({
 	router.get("/perf", (_req, res) => {
 		const streams = listStreams(state.streams);
 		const clients = sessions.describe();
-		res.json({
+		const payload: PerfPayload = {
 			...metrics.snapshot(),
 			listeners: {
 				total: streams.reduce((total, stream) => total + stream.clientCount, 0),
@@ -100,7 +101,8 @@ export function telemetryRoutes({
 			users: { count: clients.length, clients },
 			resources: resources(),
 			helperConnected: state.helperConnected,
-		});
+		};
+		res.json(payload);
 	});
 
 	return router;

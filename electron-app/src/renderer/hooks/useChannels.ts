@@ -1,31 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AudioInputDevice } from "../../shared/channel-input";
+import type {
+	AudioInputDevice,
+	ChannelInput,
+} from "../../shared/channel-input";
 import { getChannelTheme } from "../../shared/channel-themes";
+import type {
+	ChannelSnapshot,
+	HostChannel,
+	WindowInfo,
+} from "../../shared/host-payloads";
 import { hostFetch } from "../lib/host-api";
 import { errorMessage } from "../lib/read-error";
 import { keepEqualItems } from "../lib/structural-equal";
-import type {
-	Channel,
-	ChannelInput,
-	InputOption,
-	WindowInfo,
-} from "../lib/types";
+import type { Channel, InputOption } from "../lib/types";
 import { uid } from "../lib/utils";
 import { usePolling } from "./usePolling";
 
 type FailureReporter = "banner" | "caller";
-
-type ChannelSnapshot = {
-	listenerCount?: number;
-	channels: Array<{
-		id: string;
-		name: string;
-		color?: string;
-		theme?: string | null;
-		listenerCount: number;
-		inputDetails: ChannelInput[];
-	}>;
-};
 
 const REQUEST_TIMEOUT_MS = 10000;
 // Starting a capture can sit behind a macOS permission prompt, which the host
@@ -123,7 +114,7 @@ export function windowsToInputOptions(windows: WindowInfo[]): InputOption[] {
 		.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
-function toChannel(channel: ChannelSnapshot["channels"][number]): Channel {
+function toChannel(channel: HostChannel): Channel {
 	return {
 		id: channel.id,
 		name: channel.name,

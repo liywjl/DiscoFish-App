@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { encodeControlMessage } from "../../../shared/listener-messages";
 
 function readAnimatedThemes(file?: string): boolean {
 	if (!file) return false;
@@ -30,7 +31,7 @@ export class ListenerSettings {
 	}
 
 	get message(): string {
-		return JSON.stringify({
+		return encodeControlMessage({
 			type: "listener_settings",
 			animatedThemes: this.animatedThemes,
 		});

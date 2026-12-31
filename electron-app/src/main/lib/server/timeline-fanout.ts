@@ -1,5 +1,6 @@
 import type { Diagnostics } from "@discofish/protocol";
 import WebSocket from "ws";
+import { encodeControlMessage } from "../../../shared/listener-messages";
 import { OPUS_QUIET_SPELL_MS } from "../../../shared/opus-frames";
 import {
 	encodeTimelineAudioPacket,
@@ -28,7 +29,7 @@ import {
 import type { TimelineEncoders } from "./timeline-encoders";
 
 const BACKPRESSURE_DIAGNOSTIC_INTERVAL_MS = 1000;
-const BACKPRESSURE_DISCONNECT_MESSAGE = JSON.stringify({
+const BACKPRESSURE_DISCONNECT_MESSAGE = encodeControlMessage({
 	type: "server_error",
 	code: "backpressure_disconnect",
 	message:

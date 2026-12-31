@@ -1,7 +1,7 @@
 import { type CSSProperties, memo } from "react";
 import { getChannelAppearance } from "../../../shared/channel-colours";
+import type { ChannelInfo } from "../../../shared/listener-messages";
 import { pluralize } from "../../lib/utils";
-import type { ChannelInfo } from "../../lib/ws";
 import { AudioVisualizer } from "../AudioVisualizer";
 import { ChannelArtwork } from "../channel-theme/ChannelArtwork";
 import { ToggleChip } from "../ToggleChip";

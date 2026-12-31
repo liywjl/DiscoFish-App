@@ -1,5 +1,6 @@
+import type { ChannelInput } from "../../../shared/channel-input";
 import { appliedCaptureKey } from "../../lib/device-capture";
-import type { ChannelInput, InputOption } from "../../lib/types";
+import type { InputOption } from "../../lib/types";
 import { InputAudioSettings, type SetInputDevice } from "../InputAudioSettings";
 
 interface FocusedInputSettingsProps {

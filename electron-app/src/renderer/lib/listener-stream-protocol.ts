@@ -1,6 +1,6 @@
+import type { ControlMessage } from "../../shared/listener-messages";
 import type { ClockSyncSample } from "../../shared/timeline-clock";
 import type { TimelineAudioMetadata } from "../../shared/timeline-protocol";
-import type { ControlMessage } from "./ws";
 
 export type StreamEvent =
 	| { type: "open" }

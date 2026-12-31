@@ -1,9 +1,9 @@
-import type { AppMetaPayload } from "../../lib/types";
+import type { AppMeta } from "../../../shared/host-payloads";
 import { useUpdates } from "../../lib/updates-context";
 import { formatDateTime } from "../../lib/utils";
 
 interface AppInfoCardProps {
-	meta: AppMetaPayload | null;
+	meta: AppMeta | null;
 	loading: boolean;
 	onRefresh: () => void;
 }

@@ -1,7 +1,7 @@
 import type { Diagnostics } from "@discofish/protocol";
 import WebSocket from "ws";
+import type { WindowInfo } from "../../../shared/host-payloads";
 import { HelperRequests } from "../helper-requests";
-import type { WindowInfo } from "../types";
 import { createCaptureStops } from "./capture-stops";
 import { HelperReplyWaiters } from "./helper-replies";
 import { isJsonRecord, type JsonRecord, parseJsonRecord } from "./json-record";

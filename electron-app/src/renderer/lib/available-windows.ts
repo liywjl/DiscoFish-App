@@ -1,6 +1,6 @@
+import type { WindowInfo } from "../../shared/host-payloads";
 import { APP_NAME, shouldExcludeApp } from "./app-filters";
 import { hostFetch } from "./host-api";
-import type { WindowInfo } from "./types";
 
 export type WindowsReading = {
 	windows: WindowInfo[];

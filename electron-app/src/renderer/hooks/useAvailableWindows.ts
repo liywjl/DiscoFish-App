@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import type { WindowInfo } from "../../shared/host-payloads";
 import { readAvailableWindows } from "../lib/available-windows";
 import { keepEqualItems } from "../lib/structural-equal";
-import type { WindowInfo } from "../lib/types";
 import { usePolling } from "./usePolling";
 
 const HELPER_MAX_WAIT_MS = 10000;

@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ChannelInfo, ControlMessage, StreamInfo } from "./ws";
+import type {
+	ChannelInfo,
+	ControlMessage,
+	StreamInfo,
+} from "../../shared/listener-messages";
 import { makeWsUrl, parseControlMessage } from "./ws";
 
 // Test the type guards and message structure

@@ -1,10 +1,10 @@
 import type WebSocket from "ws";
 import { z } from "zod";
-import type {
-	ClockSyncResponseMessage,
-	TimelineAudioCodec,
-} from "../../../shared/timeline-protocol";
-import type { SubscribedMessage } from "../types";
+import {
+	encodeControlMessage,
+	type SubscribedMessage,
+} from "../../../shared/listener-messages";
+import type { TimelineAudioCodec } from "../../../shared/timeline-protocol";
 import { sendSnapshot, sendStateChange } from "./backpressure";
 import { offersOpus, pickSubscriptionCodec } from "./codec-negotiation";
 import type { DebugTones } from "./debug-tone-session";
@@ -79,7 +79,7 @@ function subscriptionUnavailableMessage({
 	channelId,
 	streamId,
 }: SubscribeMessage): string {
-	return JSON.stringify({
+	return encodeControlMessage({
 		type: "server_error",
 		code: "subscription_unavailable",
 		message: "That channel or stream is no longer available. Pick another one.",
@@ -117,12 +117,14 @@ function dispatch(
 }
 
 function replyToClockSync(ws: WebSocket, clientTimeMs: number) {
-	const response: ClockSyncResponseMessage = {
-		type: "clock_sync_response",
-		clientTimeMs,
-		serverTimeMs: performance.now(),
-	};
-	sendSnapshot(ws, JSON.stringify(response));
+	sendSnapshot(
+		ws,
+		encodeControlMessage({
+			type: "clock_sync_response",
+			clientTimeMs,
+			serverTimeMs: performance.now(),
+		}),
+	);
 }
 
 export function createListenerProtocol({
@@ -189,8 +191,10 @@ export function createListenerProtocol({
 		}
 		const codec = negotiateCodec(message.codecs, target.audience);
 		sessions.attach(ws, target.audience, codec);
-		const subscribed: SubscribedMessage = { ...target.confirmation, codec };
-		sendStateChange(ws, JSON.stringify(subscribed));
+		sendStateChange(
+			ws,
+			encodeControlMessage({ ...target.confirmation, codec }),
+		);
 		scheduleListenerCountBroadcast();
 	}
 

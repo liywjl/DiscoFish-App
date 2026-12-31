@@ -1,4 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+	ChannelInfo,
+	ControlMessage,
+	ServerErrorMessage,
+	StreamInfo,
+	SubscribedMessage,
+} from "../../shared/listener-messages";
 import {
 	type ClockEstimate,
 	type ClockSyncSample,
@@ -15,11 +22,8 @@ import {
 } from "../lib/subscription-loss";
 import {
 	type AudioDataCallback,
-	type ChannelInfo,
-	type ControlMessage,
 	type DebugToneOptions,
 	makeWsUrl,
-	type StreamInfo,
 } from "../lib/ws";
 
 export type Status = "connecting" | "connected" | "playing";
@@ -45,9 +49,6 @@ type ControlMessageHandlers = {
 		message: ControlMessageByType[Type],
 	) => void;
 };
-
-type SubscribedMessage = ControlMessageByType["subscribed"];
-type ServerErrorMessage = ControlMessageByType["server_error"];
 
 type StreamEventByType = {
 	[Event in StreamEvent as Event["type"]]: Event;

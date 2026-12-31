@@ -1,4 +1,4 @@
-import type { P2PStatus } from "./types";
+import type { P2PStatus } from "../../../shared/host-payloads";
 
 interface PairingStatusProps {
 	p2p: P2PStatus | null;

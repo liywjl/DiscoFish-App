@@ -1,4 +1,7 @@
-import type { ChannelInfo, StreamInfo } from "../../lib/ws";
+import type {
+	ChannelInfo,
+	StreamInfo,
+} from "../../../shared/listener-messages";
 import { ChannelOption } from "./ChannelOption";
 import { NoChannelsMessage } from "./NoChannelsMessage";
 import { StreamOption } from "./StreamOption";

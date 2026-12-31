@@ -1,6 +1,6 @@
 import { memo } from "react";
+import type { StreamInfo } from "../../../shared/listener-messages";
 import { pluralize } from "../../lib/utils";
-import type { StreamInfo } from "../../lib/ws";
 import { AudioVisualizer } from "../AudioVisualizer";
 import { MaterialIcon } from "../MaterialIcon";
 import { ToggleChip } from "../ToggleChip";

@@ -1,4 +1,4 @@
-import type { ChannelInput } from "../../lib/types";
+import type { ChannelInput } from "../../../shared/channel-input";
 import { NoChannelInputs } from "./NoChannelInputs";
 import { PendingRemovalOption } from "./PendingRemovalOption";
 

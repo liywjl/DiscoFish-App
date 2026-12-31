@@ -1,3 +1,4 @@
+import type { ControlMessage } from "../../shared/listener-messages";
 import {
 	decodeTimelineAudioPacket,
 	isTimelineAudioPacket,
@@ -8,7 +9,7 @@ import {
 	type OpusFrameDecoder,
 	OpusStreamDecoder,
 } from "./opus-stream-decoder";
-import { type ControlMessage, parseControlMessage } from "./ws";
+import { parseControlMessage } from "./ws";
 
 const SOCKET_OPEN = 1;
 export const CLOCK_SYNC_INTERVAL_MS = 2500;

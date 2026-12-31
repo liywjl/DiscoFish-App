@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { HostInfo } from "../components/listen/types";
+import type { HostInfo } from "../../shared/host-payloads";
 import { hostFetch } from "../lib/host-api";
 import { usePolling } from "./usePolling";
 

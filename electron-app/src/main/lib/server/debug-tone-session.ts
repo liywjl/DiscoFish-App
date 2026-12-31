@@ -1,5 +1,5 @@
 import WebSocket from "ws";
-import type { SubscribedMessage } from "../types";
+import { encodeControlMessage } from "../../../shared/listener-messages";
 import { CHANNELS, SAMPLE_RATE } from "./audio-config";
 import { bufferFromSamples } from "./audio-samples";
 import { sendStateChange } from "./backpressure";
@@ -27,7 +27,7 @@ const FADE_SECONDS = 0.035;
 // Each tone costs an encode and a send every 100ms, for a few bytes from a peer
 // with no code or token. Thousands of them take audio away from real listeners.
 const MAX_ACTIVE_TONES = 8;
-const TONES_BUSY_MESSAGE = JSON.stringify({
+const TONES_BUSY_MESSAGE = encodeControlMessage({
 	type: "server_error",
 	code: "subscription_unavailable",
 	message: "Too many test tones are playing. Try again in a moment.",
@@ -84,7 +84,7 @@ export function createDebugTones({
 		if (!debugToneId) return;
 		sendStateChange(
 			ws,
-			JSON.stringify({ type: "stream_ended", streamId: debugToneId }),
+			encodeControlMessage({ type: "stream_ended", streamId: debugToneId }),
 		);
 	}
 
@@ -148,12 +148,14 @@ export function createDebugTones({
 			if (emittedFrames >= totalFrames) finish(ws);
 		};
 
-		const subscribed: SubscribedMessage = {
-			type: "subscribed",
-			streamId: debugToneId,
-			appName: `Debug tone ${roundedFrequency}Hz`,
-		};
-		sendStateChange(ws, JSON.stringify(subscribed));
+		sendStateChange(
+			ws,
+			encodeControlMessage({
+				type: "subscribed",
+				streamId: debugToneId,
+				appName: `Debug tone ${roundedFrequency}Hz`,
+			}),
+		);
 		emitTonePacket();
 		timers.set(ws, setInterval(emitTonePacket, PACKET_INTERVAL_MS));
 	}

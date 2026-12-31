@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getChannelAppearance } from "../../shared/channel-colours";
+import type { ChannelInfo, StreamInfo } from "../../shared/listener-messages";
 import type {
 	AudioQualityMetrics,
 	AudioSyncMetrics,
@@ -16,7 +17,6 @@ import {
 	statusDotClass,
 } from "../lib/listen-status";
 import type { SubscriptionLoss } from "../lib/subscription-loss";
-import type { ChannelInfo, StreamInfo } from "../lib/ws";
 import { AudioDiagnosticsPanel } from "./AudioDiagnosticsPanel";
 import { ChannelPartyMode } from "./ChannelPartyMode";
 import { ChannelBackdrop } from "./channel-theme/ChannelBackdrop";
