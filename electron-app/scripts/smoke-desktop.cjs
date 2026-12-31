@@ -381,13 +381,10 @@ async function verifyUi(page, output, report) {
 	await name.blur();
 	assert.equal(await name.inputValue(), "Packaged smoke channel");
 	await card
-		.getByRole("button", { name: /^Theme for Packaged smoke channel:/ })
+		.getByRole("button", { name: /^Colour for Packaged smoke channel:/ })
 		.click();
-	const picker = page.getByRole("dialog", { name: "Find your frequency." });
-	await picker
-		.getByRole("button", { name: "Jelly after hours", exact: true })
-		.click();
-	await picker.getByRole("button", { name: "Apply theme" }).click();
+	const picker = page.getByRole("dialog", { name: "Channel colour" });
+	await picker.getByRole("button", { name: "Pink", exact: true }).click();
 	await page.waitForFunction(async () => {
 		const response = await fetch("/api/host/channels", {
 			headers: { "x-control-token": window.audioStreamer.controlToken },
@@ -395,7 +392,7 @@ async function verifyUi(page, output, report) {
 		const state = await response.json();
 		return state.channels.some(
 			(channel) =>
-				channel.name === "Packaged smoke channel" && channel.theme === "jelly",
+				channel.name === "Packaged smoke channel" && channel.theme === "sunset",
 		);
 	});
 	report.checks.push(
@@ -434,7 +431,7 @@ async function verifyUi(page, output, report) {
 			await display.evaluate(
 				(element) => window.getComputedStyle(element).backgroundColor,
 			),
-			"rgb(233, 80, 255)",
+			"rgb(255, 57, 200)",
 			"Listener receives the edited channel colour with animated themes off by default",
 		);
 		await page.screenshot({ path: path.join(output, "listener-colour.png") });

@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UpdateStatus } from "../../shared/updates";
+import { ListenerSettingsProvider } from "./ListenerSettingsProvider";
 import { UpdateButton } from "./UpdateButton";
 import { UpdatesProvider } from "./UpdatesProvider";
 import { UserSettingsModal } from "./UserSettingsModal";
@@ -126,7 +127,9 @@ describe("quiet update button", () => {
 		render(
 			<UpdatesProvider>
 				<UpdateButton />
-				<UserSettingsModal onClose={() => {}} />
+				<ListenerSettingsProvider>
+					<UserSettingsModal onClose={() => {}} />
+				</ListenerSettingsProvider>
 			</UpdatesProvider>,
 		);
 		expect(await screen.findByText("You’re up to date.")).toBeVisible();

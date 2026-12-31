@@ -1,8 +1,11 @@
 # Channel themes
 
-In Advanced hosting, click a channel’s theme thumbnail, preview a palette, then
-choose **Apply theme**. Cancel leaves the channel unchanged. Names and audio inputs
-are independent of the theme.
+Channels use plain colours unless you turn animated themes on. In Advanced hosting,
+the palette button on a channel picks its colour.
+
+For moving artwork, open **User settings** and switch on **Animated themes**. The
+palette button then opens the illustrated themes: preview one and choose **Apply
+theme**. Cancel leaves the channel unchanged.
 
 ## Add a theme
 
@@ -15,7 +18,9 @@ are independent of the theme.
    [`DiscoMotif.tsx`](src/renderer/components/channel-theme/motifs/DiscoMotif.tsx)
    is a short one to copy.
 3. Add it to [`motifs/index.ts`](src/renderer/components/channel-theme/motifs/index.ts).
-   TypeScript complains until you do.
+   A new `ink` also needs a plain name in
+   [`channel-colours.ts`](src/shared/channel-colours.ts). TypeScript complains until
+   you do both.
 4. Make parts of it move with a class such as `float`, `sway`, `slide`, `rotate`,
    `ripple` or `breathe`, from
    [`channel-theme.css`](src/renderer/components/channel-theme/channel-theme.css).
@@ -30,11 +35,10 @@ pnpm --filter ./electron-app exec vitest run src/shared/channel-themes.test.ts
 
 ## How themes behave
 
-Animated listener artwork is off by default. In desktop **User settings**, enable
-**Animated listener themes** to show it for every connected listener. The choice is
-saved on the host and restored after restart. Turning it off removes artwork from
-listener backgrounds, thumbnails, and the full-screen display without changing
-playback or the host’s selected themes.
+Animated themes are off by default. Switching them on shows the artwork to the host
+and every connected listener. The choice is saved on the host and restored after
+restart. Switching them off leaves plain colours, without changing playback or the
+host’s selected themes.
 
 Jellyfish, sonar fish, crabs, reef fish, sardines, kraken and angler artwork gain
 smaller background creatures as listeners join. Stable positions vary in depth and
@@ -44,7 +48,7 @@ numeric listener count remains visible. Other themes retain their original motif
 The palettes live in `src/shared/channel-themes.ts`; SVG artwork and motion live
 in `src/renderer/components/channel-theme`. Text and dark-surface indicators use
 colours with at least 4.5:1 contrast. Themes animate in the picker preview and, when
-the host enables listener themes, during playback in the theme display. Its
+the host enables animated themes, during playback in the theme display. Its
 **Animations on/off** control saves a motion preference for that browser; it does
 not enable themes when the host has disabled them. Reduced motion on the device
 always disables animation.

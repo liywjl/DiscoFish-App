@@ -2,6 +2,7 @@ import type { Request } from "@playwright/test";
 import { applyChannelCommand } from "../../src/main/lib/server/channel-command";
 import type { ChannelState } from "../../src/main/lib/server/state-types";
 import type { ChannelInput } from "../../src/shared/channel-input";
+import { getChannelTheme } from "../../src/shared/channel-themes";
 
 export type FakeChannel = {
 	id: string;
@@ -56,7 +57,7 @@ function toFakeChannel(channel: Omit<ChannelState, "clients">): FakeChannel {
 	return {
 		id: channel.id,
 		name: channel.name,
-		color: channel.color,
+		color: getChannelTheme(channel.theme)?.ink ?? channel.color,
 		theme: channel.theme,
 		inputs: channel.inputs,
 		streamIds: channel.streamIds,

@@ -8,8 +8,8 @@ import { pluralize } from "../lib/utils";
 import { ChannelInputsDialog } from "./ChannelInputsDialog";
 import { ChannelMeter } from "./ChannelMeter";
 import { ChannelInputs } from "./channel-card/ChannelInputs";
+import { ChannelLook } from "./channel-card/ChannelLook";
 import { ChannelNameInput } from "./channel-card/ChannelNameInput";
-import { ChannelThemePicker } from "./channel-theme/ChannelThemePicker";
 import { MaterialIcon } from "./MaterialIcon";
 import { OverflowModal } from "./OverflowModal";
 
@@ -20,7 +20,7 @@ export interface ChannelCardProps {
 	levels: AudioLevelsRef;
 }
 
-type ChannelDialog = "inputs" | "overflow" | "theme";
+type ChannelDialog = "inputs" | "overflow";
 
 const CARD =
 	"channel-host-card group/card relative rounded-xl border p-3 transition-colors";
@@ -99,16 +99,10 @@ export const ChannelCard = memo(function ChannelCard({
 					onRemoveInput={removeChannelInput}
 				/>
 
-				<button
-					type="button"
-					className="channel-theme-trigger"
-					style={{ color: colour.value }}
-					title={`Change theme: ${colour.name}`}
-					aria-label={`Theme for ${channel.name}: ${colour.name}`}
-					onClick={() => setDialog("theme")}
-				>
-					<MaterialIcon name="palette" className="text-xl" />
-				</button>
+				<ChannelLook
+					channel={channel}
+					onSelectTheme={(themeId) => setChannelTheme(channel.id, themeId)}
+				/>
 
 				<div
 					className={LISTENER_COUNT}
@@ -125,14 +119,6 @@ export const ChannelCard = memo(function ChannelCard({
 					</span>
 				</div>
 			</div>
-
-			{dialog === "theme" && (
-				<ChannelThemePicker
-					channel={channel}
-					onSelectTheme={(themeId) => setChannelTheme(channel.id, themeId)}
-					onClose={closeDialog}
-				/>
-			)}
 
 			{dialog === "inputs" && (
 				<ChannelInputsDialog

@@ -20,8 +20,8 @@
   iPhone and Android app joins from anywhere.
 - **No accounts, no cloud upload.** Sound goes from your computer to your guests'
   phones, end-to-end encrypted when they join with the app.
-- **A look for every channel.** Pick from 20 animated themes, from Disco pearl to
-  Crab rave.
+- **A colour for every channel.** So people can see who is on the same music. Or
+  switch on 20 animated themes, from Disco pearl to Crab rave.
 
 <p align="center">
   <img src="docs/images/host-and-phone.webp" width="100%" alt="The DiscoFish window, with a QR code to share and three channels, next to a phone listening to the Main floor channel.">

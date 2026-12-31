@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { ListenerSettingsContext } from "../lib/listener-settings-context";
 import type { Channel } from "../lib/types";
 import {
 	type ChannelActions,
@@ -34,7 +35,18 @@ it("renders one shared tooltip for every channel card", () => {
 	render(
 		<ChannelActionsContext.Provider value={actions}>
 			<ChannelsStateContext.Provider value={state}>
-				<ChannelList />
+				<ListenerSettingsContext.Provider
+					value={{
+						animatedThemes: false,
+						loading: false,
+						saving: false,
+						error: null,
+						reload: vi.fn(),
+						changeAnimatedThemes: vi.fn(),
+					}}
+				>
+					<ChannelList />
+				</ListenerSettingsContext.Provider>
 			</ChannelsStateContext.Provider>
 		</ChannelActionsContext.Provider>,
 	);

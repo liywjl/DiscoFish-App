@@ -3,6 +3,7 @@ import {
 	getChannelAppearance,
 	getChannelColour,
 	isChannelColour,
+	PLAIN_COLOURS,
 } from "./channel-colours";
 import {
 	CHANNEL_THEMES,
@@ -63,4 +64,19 @@ it("randomises across the selectable themes and prefers unused ones", () => {
 	} finally {
 		random.mockRestore();
 	}
+});
+
+it("offers each plain colour once, by its colour name", () => {
+	const names = PLAIN_COLOURS.map((colour) => colour.name);
+	expect(new Set(names).size).toBe(names.length);
+	for (const { themeId, name, value } of PLAIN_COLOURS) {
+		expect(getChannelTheme(themeId)?.ink).toBe(value);
+		expect(getChannelColour(value).name).toBe(name);
+	}
+});
+
+it("has a plain colour for every theme", () => {
+	const names = PLAIN_COLOURS.map((colour) => colour.name);
+	for (const theme of CHANNEL_THEMES)
+		expect(names).toContain(getChannelColour(theme.ink).name);
 });
