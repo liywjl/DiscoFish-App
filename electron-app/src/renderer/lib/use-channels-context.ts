@@ -22,6 +22,7 @@ export interface ChannelActions {
 		firstChannel: number,
 	) => Promise<void>;
 	addChannel: () => void;
+	ensureChannel: () => void;
 	removeChannel: (id: string) => Promise<void>;
 	renameChannel: (id: string, name: string) => void;
 	setChannelTheme: (id: string, themeId: string) => void;

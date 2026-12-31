@@ -419,6 +419,26 @@ describe("useWebSocketStream connection", () => {
 		expect(result.current.isSubscribeTarget({ channelId: "blue" })).toBe(true);
 	});
 
+	it("stays on the channel just picked when the previous one answers late", () => {
+		const { result, socket } = connect();
+		const onAudioData = vi.fn();
+		act(() => result.current.setOnAudioData(onAudioData));
+		act(() => result.current.subscribeToChannel("red"));
+		act(() => result.current.subscribeToChannel("blue"));
+
+		socket.receive(JSON.stringify({ type: "subscribed", channelId: "red" }));
+		socket.receive(new Float32Array(4).buffer);
+
+		expect(result.current.currentChannelId).toBeNull();
+		expect(onAudioData).not.toHaveBeenCalled();
+
+		socket.receive(JSON.stringify({ type: "subscribed", channelId: "blue" }));
+		socket.receive(new Float32Array(4).buffer);
+
+		expect(result.current.currentChannelId).toBe("blue");
+		expect(onAudioData).toHaveBeenCalledOnce();
+	});
+
 	it("records the loss when the host names the channel being played", () => {
 		const { result, socket } = connect();
 		act(() => result.current.subscribeToChannel("red"));

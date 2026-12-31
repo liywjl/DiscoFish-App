@@ -228,6 +228,10 @@ export function useChannels(availableWindows: WindowInfo[]) {
 			}),
 		[command],
 	);
+	const ensureChannel = useCallback(
+		() => command({ action: "initialize" }),
+		[command],
+	);
 	const removeChannel = useCallback(
 		(id: string) => command({ action: "remove", id }),
 		[command],
@@ -326,6 +330,7 @@ export function useChannels(availableWindows: WindowInfo[]) {
 		setInputDevice,
 		addMicrophone,
 		addChannel,
+		ensureChannel,
 		removeChannel,
 		renameChannel,
 		setChannelTheme,
