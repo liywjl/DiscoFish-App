@@ -3,6 +3,7 @@
 - Name meaningful conditions and predicates to communicate what they assert. Prefer domain intent over repeating the comparison in words; use straightforward branches and guard clauses where they remain the clearest expression.
 - Keep prose, documentation, and comments minimal. Prefer clear names and straightforward code; comment only when a non-obvious constraint or decision needs explaining.
 - Run relevant checks locally. Do not add hosted workflows, runner matrices, or artifact uploads without an explicit request.
+- Run `pnpm check` before committing. Fix what it finds; never raise a limit or add an exception in `.fallowrc.json` to make it pass.
 - Test in proportion to the change. Use targeted local tests first; run E2E or packaging checks when the change warrants them.
 - See CONTRIBUTING.md for local commands and docs/architecture.md for how the parts fit together.
 - `pnpm demo` runs the guest page with live reload, made-up music and no audio permissions.

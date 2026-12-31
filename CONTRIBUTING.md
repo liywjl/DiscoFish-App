@@ -80,14 +80,21 @@ before you push:
 
 | You changed | Run |
 | --- | --- |
-| Anything | `pnpm lint` and `pnpm knip` |
-| `electron-app` | `pnpm check:desktop` and `pnpm --filter ./electron-app exec tsc --noEmit` |
-| `mobile-app` | `pnpm --filter ./mobile-app exec tsc --noEmit` and `pnpm --filter ./mobile-app run test:backend` |
+| Anything | `pnpm check` |
+| `electron-app` | `pnpm --filter ./electron-app test` |
+| `mobile-app` | `pnpm --filter ./mobile-app run test:backend` |
 | `packages/protocol` | `pnpm --filter ./packages/protocol test`, then the two rows above |
 | `transport/iroh` | `pnpm --filter ./transport/iroh test` |
 
-- `pnpm lint:fix` fixes most style problems.
-- `pnpm knip` finds unused code. Add new scripts, routes and configs to `knip.json`.
+- `pnpm check` takes a few seconds and covers four things:
+  - `pnpm lint` checks style. `pnpm lint:fix` fixes most of it.
+  - `pnpm knip` finds unused code. Add new scripts, routes and configs to `knip.json`.
+  - `pnpm check:structure` uses [Fallow](https://fallow.tools) to stop copied blocks, import loops,
+    functions with too many branches, and imports between parts of the app that should stay apart.
+  - `pnpm typecheck` checks types.
+- When a structure check fails, simplify the code. The exceptions in `.fallowrc.json` are
+  older code waiting for a cleanup: remove them as you go, and don't add more.
+- To run `pnpm check` before every push: `git config core.hooksPath scripts/git-hooks`
 - To run one test: `pnpm --filter ./electron-app exec vitest run src/main/lib/swiftHelper.test.ts`
 
 For changes to pages or playback, also run the end-to-end tests. They start the
