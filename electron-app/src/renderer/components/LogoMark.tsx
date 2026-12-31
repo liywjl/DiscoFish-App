@@ -1,4 +1,4 @@
-import logoUrl from "@resources/logo.png";
+import logoUrl from "@resources/logo-small.webp";
 
 type LogoMarkProps = {
 	className?: string;

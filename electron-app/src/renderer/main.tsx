@@ -1,6 +1,4 @@
 import { listenerSupportSource } from "./lib/support-report";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/manrope";
 import "@fontsource-variable/space-grotesk";
 import "@fontsource/material-symbols-outlined/400.css";
 import React from "react";
