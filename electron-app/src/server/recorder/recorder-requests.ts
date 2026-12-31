@@ -8,7 +8,7 @@ import type { JsonRecord } from "../http/json-record";
 
 const DEFAULT_TIMEOUT_MS = 8000;
 
-export class HelperRequestError extends Error {
+export class RecorderRequestError extends Error {
 	constructor(
 		public code: string,
 		message: string,
@@ -22,11 +22,11 @@ type SendRequest = (request: RecorderRequest & { requestId: string }) => void;
 type PendingRequest = {
 	request: RecorderRequest & { requestId: string };
 	resolve(answer: unknown): void;
-	reject(error: HelperRequestError): void;
+	reject(error: RecorderRequestError): void;
 	timer: ReturnType<typeof setTimeout>;
 };
 
-export class HelperRequests {
+export class RecorderRequests {
 	private send: SendRequest | null = null;
 	private readonly pending = new Map<string, PendingRequest>();
 
@@ -39,7 +39,7 @@ export class HelperRequests {
 		this.send = null;
 		for (const requestId of [...this.pending.keys()])
 			this.take(requestId)?.reject(
-				new HelperRequestError(
+				new RecorderRequestError(
 					"helper_unavailable",
 					"The audio recorder disconnected. Restart DiscoFish to reconnect.",
 				),
@@ -55,7 +55,7 @@ export class HelperRequests {
 			const timer = setTimeout(() => {
 				this.take(requestId);
 				reject(
-					new HelperRequestError(
+					new RecorderRequestError(
 						"helper_timeout",
 						"The audio recorder did not respond. Finish any permission prompt, or restart DiscoFish.",
 					),
@@ -72,7 +72,7 @@ export class HelperRequests {
 		if (!entry) return false;
 		if (typeof reply.error === "string") {
 			entry.reject(
-				new HelperRequestError(
+				new RecorderRequestError(
 					String(reply.code || "capture_failed"),
 					reply.error,
 				),
@@ -83,7 +83,7 @@ export class HelperRequests {
 		if (answer.success) entry.resolve(answer.data);
 		else
 			entry.reject(
-				new HelperRequestError(
+				new RecorderRequestError(
 					"invalid_answer",
 					"The audio recorder sent an answer DiscoFish can't read. Restart DiscoFish.",
 				),

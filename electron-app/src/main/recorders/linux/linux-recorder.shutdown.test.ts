@@ -3,14 +3,14 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LinuxHelperManager } from "./helper";
+import { LinuxRecorder } from "./linux-recorder";
 import * as pipewire from "./pipewire";
 
 afterEach(() => {
 	vi.restoreAllMocks();
 });
 
-describe("LinuxHelperManager shutdown", () => {
+describe("LinuxRecorder shutdown", () => {
 	it("does not throw when stopped during the socket handshake", async () => {
 		vi.spyOn(pipewire, "checkPipeWireTools").mockResolvedValue({
 			ok: true,
@@ -26,7 +26,7 @@ describe("LinuxHelperManager shutdown", () => {
 		const uncaught: string[] = [];
 		const recordUncaught = (error: Error) => uncaught.push(error.message);
 		process.on("uncaughtException", recordUncaught);
-		const helper = new LinuxHelperManager({
+		const helper = new LinuxRecorder({
 			serverPort: (neverUpgrades.address() as AddressInfo).port,
 			controlToken: "token",
 		});

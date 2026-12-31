@@ -156,7 +156,7 @@ describe("request errors", () => {
 		const response = await request(
 			{
 				method: "POST",
-				path: "/api/host/channels",
+				path: "/api/host/channel-command",
 				headers: { "content-type": "application/json" },
 			},
 			"{not json",
@@ -168,7 +168,7 @@ describe("request errors", () => {
 		const response = await request(
 			{
 				method: "POST",
-				path: "/api/host/channels",
+				path: "/api/host/channel-command",
 				headers: {
 					"content-type": "application/json",
 					"x-control-token": TOKEN,

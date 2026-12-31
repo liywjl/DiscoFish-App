@@ -28,7 +28,7 @@ const FRAME_LAYOUTS = new Map<number, FrameLayout>([
 	],
 ]);
 
-export type HelperFrame = {
+export type RecorderFrame = {
 	streamId: string;
 	payload: Buffer;
 };
@@ -42,7 +42,7 @@ function streamIdFor(layout: FrameLayout, data: Buffer): string {
 	return `${layout.streamPrefix}_${sourceId}_${inputSelector}`;
 }
 
-export function decodeHelperFrame(data: Buffer): HelperFrame | null {
+export function decodeRecorderFrame(data: Buffer): RecorderFrame | null {
 	if (data.length <= SOURCE_HEADER_BYTES) return null;
 	const layout = FRAME_LAYOUTS.get(data.readUInt32LE(KIND_OFFSET));
 	if (!layout || data.length <= layout.headerBytes) return null;

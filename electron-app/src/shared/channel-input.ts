@@ -20,6 +20,10 @@ export function microphoneSourceId(deviceUID: string, channel = 1): string {
 	return `microphone:${deviceUID}:${channel}`;
 }
 
+export function appStreamId(app: Pick<CapturableApp, "id">): string {
+	return `app_${app.id}`;
+}
+
 export function appSource({
 	id,
 	title,

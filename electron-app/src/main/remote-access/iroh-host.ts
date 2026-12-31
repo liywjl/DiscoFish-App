@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { IrohProcess } from "discofish-iroh-transport";
+import { writeSettingsFile } from "../../server/settings-file";
 import type { IrohNetwork, IrohStatus } from "../../shared/iroh";
 import { createSerialQueue } from "./serial-queue";
 
@@ -39,12 +40,7 @@ export class IrohHost {
 		return { ...this.status };
 	}
 	private save(enabled: boolean, network: IrohNetwork) {
-		fs.mkdirSync(this.options.configDirectory, { recursive: true });
-		const temporary = `${this.settingsPath}.tmp`;
-		fs.writeFileSync(temporary, JSON.stringify({ enabled, network }), {
-			mode: 0o600,
-		});
-		fs.renameSync(temporary, this.settingsPath);
+		writeSettingsFile(this.settingsPath, { enabled, network });
 	}
 	restore() {
 		try {

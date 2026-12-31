@@ -1,7 +1,7 @@
-export interface DebugTonePacketOptions {
+import { CHANNELS, SAMPLE_RATE } from "./audio-config";
+
+interface DebugTonePacketOptions {
 	packetFrames: number;
-	channels: number;
-	sampleRate: number;
 	frequencyHz: number;
 	gain: number;
 	emittedFrames: number;
@@ -10,15 +10,13 @@ export interface DebugTonePacketOptions {
 	phase: number;
 }
 
-export interface DebugTonePacket {
+interface DebugTonePacket {
 	samples: Float32Array;
 	nextPhase: number;
 }
 
 export function generateDebugTonePacket({
 	packetFrames,
-	channels,
-	sampleRate,
 	frequencyHz,
 	gain,
 	emittedFrames,
@@ -26,13 +24,11 @@ export function generateDebugTonePacket({
 	fadeFrames,
 	phase,
 }: DebugTonePacketOptions): DebugTonePacket {
-	const safePacketFrames = Math.max(0, Math.floor(packetFrames));
-	const safeChannels = Math.max(1, Math.floor(channels));
-	const samples = new Float32Array(safePacketFrames * safeChannels);
-	const phaseStep = (2 * Math.PI * frequencyHz) / sampleRate;
+	const samples = new Float32Array(packetFrames * CHANNELS);
+	const phaseStep = (2 * Math.PI * frequencyHz) / SAMPLE_RATE;
 	let nextPhase = phase;
 
-	for (let frame = 0; frame < safePacketFrames; frame++) {
+	for (let frame = 0; frame < packetFrames; frame++) {
 		const absoluteFrame = emittedFrames + frame;
 		const fadeIn = fadeFrames > 0 ? Math.min(1, absoluteFrame / fadeFrames) : 1;
 		const framesUntilEnd = totalFrames - absoluteFrame;
@@ -40,8 +36,8 @@ export function generateDebugTonePacket({
 			fadeFrames > 0 ? Math.min(1, framesUntilEnd / fadeFrames) : 1;
 		const envelope = Math.min(fadeIn, fadeOut);
 		const sample = Math.sin(nextPhase) * gain * envelope;
-		for (let ch = 0; ch < safeChannels; ch++) {
-			samples[frame * safeChannels + ch] = sample;
+		for (let channel = 0; channel < CHANNELS; channel++) {
+			samples[frame * CHANNELS + channel] = sample;
 		}
 		nextPhase += phaseStep;
 		if (nextPhase >= Math.PI * 2) nextPhase -= Math.PI * 2;

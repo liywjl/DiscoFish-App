@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import { createAudioServer } from "../audio-server";
+import { testChannel } from "../testing/channel";
 
 const token = "p".repeat(64);
 let server: ReturnType<typeof createAudioServer>;
@@ -93,13 +94,7 @@ describe("macOS permission host API", () => {
 			"list_microphones",
 		]);
 		for (const id of ["one", "two"])
-			server.state.channels.set(id, {
-				id,
-				name: id,
-				inputs: [],
-				streamIds: [],
-				clients: new Set(),
-			});
+			server.state.channels.set(id, testChannel(id));
 		const microphone = { kind: "microphone", deviceUID: "usb", channel: 1 };
 		const start = { channelId: "one", source: microphone };
 		expect(
@@ -111,7 +106,7 @@ describe("macOS permission host API", () => {
 			).status,
 		).toBe(400);
 		expect((await call("start-capture", start)).status).toBe(403);
-		expect(server.state.channels.get("one")?.streamIds).toEqual([]);
+		expect(server.state.channels.get("one")?.inputs).toEqual([]);
 		granted = true;
 		expect(await (await call("start-capture", start)).json()).toEqual({
 			streamId: "microphone_7_1",
@@ -121,9 +116,9 @@ describe("macOS permission host API", () => {
 			source: { ...microphone, channel: 2 },
 		});
 		await call("start-capture", { ...start, channelId: "two" });
-		expect(server.state.channels.get("one")?.streamIds).toEqual([
-			"microphone_7_1",
-			"microphone_7_2",
+		expect(server.state.channels.get("one")?.inputs).toMatchObject([
+			{ streamId: "microphone_7_1" },
+			{ streamId: "microphone_7_2" },
 		]);
 		const input = {
 			name: "Mic",
@@ -132,15 +127,8 @@ describe("macOS permission host API", () => {
 			sourceId: "microphone:usb:1",
 			source: microphone,
 		};
-		await call("channels", {
-			channels: ["one", "two"].map((id) => ({
-				id,
-				name: id,
-				inputs: ["Mic"],
-				streamIds: [input.streamId],
-				inputDetails: [input],
-			})),
-		});
+		for (const id of ["one", "two"])
+			server.state.channels.set(id, { ...testChannel(id), inputs: [input] });
 		expect(
 			(await (await call("channels")).json()).channels[0].inputDetails,
 		).toEqual([input]);
@@ -199,13 +187,7 @@ describe("macOS permission host API", () => {
 			recording: "missing",
 		});
 		expect(commands).toEqual(["permission_status"]);
-		server.state.channels.set("ch", {
-			id: "ch",
-			name: "Music",
-			inputs: [],
-			streamIds: [],
-			clients: new Set(),
-		});
+		server.state.channels.set("ch", testChannel("ch"));
 		const body = {
 			channelId: "ch",
 			source: {
@@ -217,7 +199,7 @@ describe("macOS permission host API", () => {
 			},
 		};
 		expect((await call("start-capture", body)).status).toBe(403);
-		expect(server.state.channels.get("ch")?.streamIds).toEqual([]);
+		expect(server.state.channels.get("ch")?.inputs).toEqual([]);
 		await call("permissions/request", {});
 		expect(
 			commands.filter((type) => type === "request_permission"),
@@ -228,7 +210,9 @@ describe("macOS permission host API", () => {
 			"granted",
 		);
 		expect((await call("start-capture", body)).status).toBe(200);
-		expect(server.state.channels.get("ch")?.streamIds).toEqual(["app_7"]);
+		expect(server.state.channels.get("ch")?.inputs).toMatchObject([
+			{ streamId: "app_7" },
+		]);
 	});
 
 	it("rejects unauthenticated permission requests and skips macOS setup elsewhere", async () => {

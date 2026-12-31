@@ -20,8 +20,12 @@ function api(path: string, body: unknown) {
 }
 
 it("wakes the helper and starts the capture once it connects", async () => {
-	const onNeedHelper = vi.fn();
-	server = createAudioServer({ port: 0, controlToken: TOKEN, onNeedHelper });
+	const onRecorderNeeded = vi.fn();
+	server = createAudioServer({
+		port: 0,
+		controlToken: TOKEN,
+		onRecorderNeeded,
+	});
 	await server.ready;
 	await api("channel-command", { action: "create", id: "red", name: "Red" });
 
@@ -35,8 +39,8 @@ it("wakes the helper and starts the capture once it connects", async () => {
 			appName: "Player",
 		},
 	});
-	await vi.waitFor(() => expect(onNeedHelper).toHaveBeenCalled());
-	expect(server.state.channels.get("red")?.streamIds).toEqual([]);
+	await vi.waitFor(() => expect(onRecorderNeeded).toHaveBeenCalled());
+	expect(server.state.channels.get("red")?.inputs).toEqual([]);
 	const helper = new WebSocket(
 		`ws://127.0.0.1:${server.state.port}/api/audio-input?token=${TOKEN}`,
 	);
@@ -48,6 +52,8 @@ it("wakes the helper and starts the capture once it connects", async () => {
 	});
 
 	expect((await starting).status).toBe(200);
-	expect(server.state.channels.get("red")?.streamIds).toEqual(["app_5"]);
+	expect(server.state.channels.get("red")?.inputs).toMatchObject([
+		{ streamId: "app_5" },
+	]);
 	helper.terminate();
 });

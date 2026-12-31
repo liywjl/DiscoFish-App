@@ -8,12 +8,12 @@ import { CHANNELS, SAMPLE_RATE } from "./audio-frames";
 const STAY_ON_TARGET =
 	"{ node.dont-fallback = true node.dont-reconnect = true node.linger = true }";
 
-export type Recorder = {
+export type StreamRecording = {
 	readonly hasReceivedAudio: boolean;
 	stop(): void;
 };
 
-export type RecorderOptions = {
+export type PwRecordOptions = {
 	serial: number;
 	outputArgs: string[];
 	onAudio(audio: Buffer): void;
@@ -25,13 +25,13 @@ export type RecorderOptions = {
  * Records one stream by its serial with pw-record, which links to the stream
  * without rerouting it, so the app keeps playing to the speakers.
  */
-export function startRecorder({
+export function startPwRecord({
 	serial,
 	outputArgs,
 	onAudio,
 	onFailedToStart,
 	onExit,
-}: RecorderOptions): Recorder {
+}: PwRecordOptions): StreamRecording {
 	const child = spawn(
 		"pw-record",
 		[

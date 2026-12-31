@@ -3,7 +3,7 @@ import { SAMPLE_RATE } from "./audio-config";
 // More silence than this beyond an input's normal pace is a gap: the music
 // paused, or the host stalled and its audio is still waiting.
 const GAP_MS = 50;
-// The capture helper hands audio to the server over a local socket, so a packet
+// The recorder hands audio to the server over a local socket, so a packet
 // it sent just before the host stalled arrives on its own, a few milliseconds
 // ahead of the audio that waited. Short enough that a player resuming at
 // real-time pace delivers too little in the meantime to look like a backlog, and

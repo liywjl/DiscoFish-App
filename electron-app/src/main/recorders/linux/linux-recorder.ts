@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { WebSocket } from "ws";
-import { HELPER_REPLACED_CLOSE_CODE } from "../../../server/recorder/helper-connection";
+import { RECORDER_REPLACED_CLOSE_CODE } from "../../../server/recorder/recorder-connection";
 import { audioInputUrl } from "../../../shared/loopback";
 import {
 	type RecorderInstruction,
@@ -8,6 +8,7 @@ import {
 	recorderInstruction,
 	recorderRequest,
 } from "../../../shared/recorder-messages";
+import type { Recorder, RecorderEvents } from "../recorder";
 import { LinuxCaptures } from "./captures";
 import {
 	checkPipeWireTools,
@@ -16,12 +17,6 @@ import {
 } from "./pipewire";
 
 const RECONNECT_DELAY_MS = 2_000;
-
-export interface LinuxHelperEvents {
-	started: [];
-	stopped: [];
-	error: [message: string];
-}
 
 function parseMessage(raw: string): Record<string, unknown> | null {
 	try {
@@ -32,11 +27,19 @@ function parseMessage(raw: string): Record<string, unknown> | null {
 }
 
 /**
- * Linux counterpart to SwiftHelperManager. Rather than a separate binary, this
- * runs in-process and connects to the audio server as a WebSocket client,
- * speaking the same protocol the Swift helper does, so server.ts is unchanged.
+ * Linux counterpart to MacRecorder. Rather than a separate binary, this runs
+ * in-process and connects to the audio server as a WebSocket client, speaking
+ * the same protocol the Swift recorder does, so the server is unchanged.
  */
-export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
+export class LinuxRecorder
+	extends EventEmitter<RecorderEvents>
+	implements Recorder
+{
+	readonly capabilities = {
+		sourceKinds: ["apps"],
+		macosPermissions: false,
+		headless: true,
+	} as const;
 	private readonly serverPort: number;
 	private readonly controlToken: string;
 	private readonly captures = new LinuxCaptures({
@@ -101,7 +104,6 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 			this.ws.close();
 			this.ws = null;
 		}
-		this.emit("stopped");
 	}
 
 	private openConnection(): void {
@@ -123,7 +125,6 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 
 		ws.on("open", () => {
 			console.log("[linux] connected to audio server");
-			this.emit("started");
 		});
 
 		ws.on("message", (data) => {
@@ -141,7 +142,7 @@ export class LinuxHelperManager extends EventEmitter<LinuxHelperEvents> {
 			this.captures.stopAll();
 			// Reconnecting would displace the helper that replaced this one, and each
 			// would keep replacing the other.
-			if (code === HELPER_REPLACED_CLOSE_CODE) {
+			if (code === RECORDER_REPLACED_CLOSE_CODE) {
 				console.log("[linux] replaced by a newer helper");
 				this.wasReplaced = true;
 				return;

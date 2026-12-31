@@ -2,10 +2,10 @@ import type http from "node:http";
 import type { Diagnostics } from "@discofish/protocol";
 import type WebSocket from "ws";
 import type { ChannelInput } from "../shared/channel-input";
+import type { ChannelTheme } from "../shared/channel-themes";
 import type { P2PHostStatus } from "../shared/host-payloads";
 import type { IrohNetwork, IrohStatus } from "../shared/iroh";
 import type { AudioProcessing } from "./audio/audio-processing";
-import type { ChannelMap } from "./channels/channel-map";
 
 export type StreamState = {
 	id: string;
@@ -16,19 +16,16 @@ export type StreamState = {
 export type ChannelState = {
 	id: string;
 	name: string;
-	color?: string;
-	theme?: string | null;
-	inputs: string[]; // app names
-	inputDetails?: ChannelInput[];
-	streamIds: string[]; // active stream IDs
+	theme: ChannelTheme["id"];
+	inputs: ChannelInput[];
 	clients: Set<WebSocket>; // listeners subscribed to this channel
 };
 
 export type ServerState = {
 	port: number;
-	helperConnected: boolean;
+	recorderConnected: boolean;
 	streams: Map<string, StreamState>;
-	channels: ChannelMap;
+	channels: Map<string, ChannelState>;
 };
 
 export type ServerApi = {
@@ -71,11 +68,11 @@ export type CreateAudioServerOptions = {
 	deviceCapture?: boolean;
 	platform?: NodeJS.Platform;
 	port: number;
-	onNeedHelper?: () => void;
-	onHelperDisconnected?: () => void;
+	onRecorderNeeded?: () => void;
+	onRecorderDisconnected?: () => void;
 	p2p?: P2PControl;
 	iroh?: IrohControl;
-	/** Per-launch secret gating the host control API and capture-helper endpoint. */
+	/** Per-launch secret gating the host control API and recorder endpoint. */
 	controlToken: string;
 	/**
 	 * Extra origins allowed to open the listener WebSocket, on top of same-origin.

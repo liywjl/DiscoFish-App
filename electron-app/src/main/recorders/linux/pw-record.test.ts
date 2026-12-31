@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startRecorder } from "./recorder";
+import { startPwRecord } from "./pw-record";
 
 const originalPath = process.env.PATH;
 
@@ -28,7 +28,7 @@ function recordStream(serial: number) {
 		onFailedToStart: vi.fn(),
 		onExit: vi.fn(),
 	};
-	const recorder = startRecorder({
+	const recorder = startPwRecord({
 		serial,
 		outputArgs: ["--raw", "-"],
 		...events,

@@ -2,10 +2,10 @@ import crypto from "node:crypto";
 import type { RequestHandler } from "express";
 
 // Shared secret that proves a request comes from the genuine desktop host UI
-// (or the local capture helper), not from a LAN device or a P2P peer tunnelled
+// (or the local recorder), not from a LAN device or a P2P peer tunnelled
 // into 127.0.0.1. Generated fresh per app launch; never persisted, never sent
 // to listeners. The desktop renderer receives it through the preload bridge and
-// the capture helper through its connect URL.
+// the recorder through its connect URL.
 const CONTROL_TOKEN_BYTES = 32;
 export const CONTROL_TOKEN_HEADER = "x-control-token";
 
@@ -31,7 +31,7 @@ export function controlTokensMatch(
  * Loopback covers the desktop UI (served from localhost) AND P2P peers, since
  * the host pipes each incoming peer into 127.0.0.1. So this check alone can't
  * distinguish a friend from the local machine — the token does that. It exists
- * as defence-in-depth on the capture-helper endpoint, which is only ever dialled
+ * as defence-in-depth on the recorder endpoint, which is only ever dialled
  * locally.
  */
 export function isLoopbackAddress(address: string | undefined): boolean {
@@ -45,8 +45,8 @@ export function isLoopbackAddress(address: string | undefined): boolean {
 }
 
 /**
- * Strip `token=…` out of anything on its way to a log. The capture helper is
- * handed its connect URL with the token in the query string, and helpers print
+ * Strip `token=…` out of anything on its way to a log. The recorder is
+ * handed its connect URL with the token in the query string, and recorders print
  * that URL on connect — which would otherwise put full host credentials into
  * app logs and into every bug report a user pastes them into.
  */

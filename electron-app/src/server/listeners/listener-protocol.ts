@@ -6,7 +6,7 @@ import { getTimelineKey } from "../audio/timeline/timeline";
 import { parseJsonRecord } from "../http/json-record";
 import type { ChannelState } from "../server-state";
 import { sendSnapshot, sendStateChange } from "./backpressure";
-import { offersOpus, pickSubscriptionCodec } from "./codec-negotiation";
+import { pickSubscriptionCodec } from "./codec-negotiation";
 import type { ListenerSession, ListenerSessions } from "./listener-sessions";
 
 const looseNumber = z
@@ -34,19 +34,11 @@ const listenerMessageSchema = z.discriminatedUnion("type", [
 ]);
 
 export type ListenerMessage = z.infer<typeof listenerMessageSchema>;
-type ListenerMessageOf<Type extends ListenerMessage["type"]> = Extract<
+type SubscribeMessage = Extract<ListenerMessage, { type: "subscribe" }>;
+type DebugToneMessage = Extract<
 	ListenerMessage,
-	{ type: Type }
+	{ type: "subscribe_debug_tone" }
 >;
-type SubscribeMessage = ListenerMessageOf<"subscribe">;
-
-type ListenerContext = { ws: WebSocket; session: ListenerSession };
-type ListenerHandlers = {
-	[Type in ListenerMessage["type"]]: (
-		context: ListenerContext,
-		message: ListenerMessageOf<Type>,
-	) => void;
-};
 
 type ListenerProtocolDeps = {
 	sessions: Pick<ListenerSessions, "attach" | "detach">;
@@ -81,18 +73,6 @@ export function parseListenerMessage(
 	}
 }
 
-function dispatch(
-	handlers: ListenerHandlers,
-	context: ListenerContext,
-	message: ListenerMessage,
-) {
-	const handle = handlers[message.type] as (
-		context: ListenerContext,
-		message: ListenerMessage,
-	) => void;
-	handle(context, message);
-}
-
 function replyToClockSync(ws: WebSocket, clientTimeMs: number) {
 	sendSnapshot(
 		ws,
@@ -111,18 +91,8 @@ export function createListenerProtocol({
 	isOpusReady,
 	scheduleListenerCountBroadcast,
 }: ListenerProtocolDeps) {
-	// Codec negotiation: clients may send a preference-ordered `codecs`
-	// array. Only touch the (lazily created, per-timeline) opus encoder when
-	// opus is actually offered; legacy clients without the field always get
-	// pcm v1 framing, exactly as before.
-	function negotiateCodec(codecs: unknown, channelId: string) {
-		const opusReady =
-			offersOpus(codecs) && isOpusReady(getTimelineKey("channel", channelId));
-		return pickSubscriptionCodec(codecs, opusReady);
-	}
-
 	function switchChannel(
-		{ ws }: ListenerContext,
+		ws: WebSocket,
 		{ channelId, codecs }: SubscribeMessage,
 	) {
 		debugTones.stop(ws);
@@ -133,7 +103,9 @@ export function createListenerProtocol({
 			if (wasSubscribed) scheduleListenerCountBroadcast();
 			return;
 		}
-		const codec = negotiateCodec(codecs, channelId);
+		const codec = pickSubscriptionCodec(codecs, () =>
+			isOpusReady(getTimelineKey("channel", channelId)),
+		);
 		sessions.attach(ws, channel, codec);
 		sendStateChange(
 			ws,
@@ -147,28 +119,48 @@ export function createListenerProtocol({
 		scheduleListenerCountBroadcast();
 	}
 
-	const handlers: ListenerHandlers = {
-		clock_sync_request: ({ ws }, message) =>
-			replyToClockSync(ws, message.clientTimeMs),
-		subscribe_debug_tone: ({ ws, session }, request) => {
-			sessions.detach(ws);
-			debugTones.start(ws, session, request);
-			scheduleListenerCountBroadcast();
-		},
-		subscribe: switchChannel,
-		unsubscribe: ({ ws }) => {
-			debugTones.stop(ws);
-			sessions.detach(ws);
-			scheduleListenerCountBroadcast();
-		},
-	};
+	function playDebugTone(
+		ws: WebSocket,
+		session: ListenerSession,
+		request: DebugToneMessage,
+	) {
+		sessions.detach(ws);
+		debugTones.start(ws, session, request);
+		scheduleListenerCountBroadcast();
+	}
+
+	function stopListening(ws: WebSocket) {
+		debugTones.stop(ws);
+		sessions.detach(ws);
+		scheduleListenerCountBroadcast();
+	}
+
+	function carryOut(
+		ws: WebSocket,
+		session: ListenerSession,
+		message: ListenerMessage,
+	) {
+		switch (message.type) {
+			case "clock_sync_request":
+				replyToClockSync(ws, message.clientTimeMs);
+				return;
+			case "subscribe":
+				switchChannel(ws, message);
+				return;
+			case "subscribe_debug_tone":
+				playDebugTone(ws, session, message);
+				return;
+			case "unsubscribe":
+				stopListening(ws);
+		}
+	}
 
 	return {
 		handle(ws: WebSocket, session: ListenerSession, data: WebSocket.RawData) {
 			const message = parseListenerMessage(data);
 			if (!message) return;
 			try {
-				dispatch(handlers, { ws, session }, message);
+				carryOut(ws, session, message);
 			} catch (error) {
 				console.warn("[server] listener message failed:", error);
 			}

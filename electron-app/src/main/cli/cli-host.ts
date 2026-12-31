@@ -2,20 +2,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { resolveIrohBinary } from "discofish-iroh-transport";
 import { generateControlToken } from "../../server/http/control-auth";
-import { appSource } from "../../shared/channel-input";
+import { appSource, appStreamId } from "../../shared/channel-input";
 import type { CapturableApp } from "../../shared/recorder-messages";
 import { createHostApiClient } from "../automation/host-api-client";
 import { createHostRuntime } from "../host-runtime";
 import {
-	type CaptureBackend,
-	type CaptureBackendOptions,
-	createCaptureBackend,
+	createRecorder,
+	type Recorder,
+	type RecorderOptions,
 } from "../recorders";
-import { resolveSwiftHelperPath } from "../recorders/swift-recorder";
+import { resolveMacRecorderPath } from "../recorders/mac-recorder";
 import type { CliOptions } from "./cli-options";
 import { waitUntil } from "./wait-until";
 
-const HELPER_CONNECT_TIMEOUT_MS = 10_000;
+const RECORDER_CONNECT_TIMEOUT_MS = 10_000;
 const SOURCE_REGISTER_TIMEOUT_MS = 10_000;
 const CLI_CHANNEL_ID = "cli";
 
@@ -23,7 +23,7 @@ interface CliHostDependencies {
 	appDirectory: string;
 	signal?: AbortSignal;
 	onError?: (message: string) => void;
-	createCapture?: (options: CaptureBackendOptions) => CaptureBackend;
+	createRecorder?: (options: RecorderOptions) => Recorder;
 }
 
 function assertListenerBuilt(options: CliOptions, rendererDirectory: string) {
@@ -36,25 +36,25 @@ function assertListenerBuilt(options: CliOptions, rendererDirectory: string) {
 	);
 }
 
-function createHeadlessCapture(
+function createHeadlessRecorder(
 	options: CliOptions,
 	dependencies: CliHostDependencies,
 	controlToken: string,
-): CaptureBackend {
-	const createCapture = dependencies.createCapture ?? createCaptureBackend;
-	const capture = createCapture({
+): Recorder {
+	const create = dependencies.createRecorder ?? createRecorder;
+	const recorder = create({
 		serverPort: options.port,
 		controlToken,
 		helperPath: options.helperPath,
 		defaultHelperPath: () =>
-			resolveSwiftHelperPath({ appPath: dependencies.appDirectory }),
+			resolveMacRecorderPath({ appPath: dependencies.appDirectory }),
 	});
-	if (!capture.capabilities.headless) {
+	if (!recorder.capabilities.headless) {
 		throw new Error(
 			"Headless capture supports Linux and macOS. Windows capture currently requires the desktop app.",
 		);
 	}
-	return capture;
+	return recorder;
 }
 
 function findSource(apps: CapturableApp[], sourceId: number | undefined) {
@@ -80,29 +80,29 @@ export async function startCliHost(
 	);
 	assertListenerBuilt(options, rendererDirectory);
 	const controlToken = generateControlToken();
-	const capture = createHeadlessCapture(options, dependencies, controlToken);
-	let helperError: Error | undefined;
+	const recorder = createHeadlessRecorder(options, dependencies, controlToken);
+	let recorderError: Error | undefined;
 	let closeRequested = false;
 	const reportError = (message: string) => dependencies.onError?.(message);
-	const failCapture = (message: string) => {
-		helperError = new Error(message);
+	const failRecorder = (message: string) => {
+		recorderError = new Error(message);
 	};
-	capture.on("error", failCapture);
-	capture.on("crashed", failCapture);
+	recorder.on("error", failRecorder);
+	recorder.on("crashed", failRecorder);
 	// A slow step below can outlast the CLI's shutdown deadline, and recorders
 	// must not outlive this process.
-	signal?.addEventListener("abort", () => capture.stop(), { once: true });
+	signal?.addEventListener("abort", () => recorder.stop(), { once: true });
 
 	const runtime = createHostRuntime({
 		port: options.port,
 		controlToken,
 		configDirectory: options.configDirectory,
-		capture,
+		recorder,
 		p2p: options.p2p,
 		iroh: options.iroh ? { executable: resolveIrohBinary(appDirectory) } : null,
 		rendererDirectory,
 		onError: (_code, message) => reportError(message),
-		onHelperDisconnected: handleHelperDisconnect,
+		onRecorderDisconnected: handleRecorderDisconnect,
 	});
 	const hostApi = createHostApiClient({
 		port: options.port,
@@ -115,11 +115,11 @@ export async function startCliHost(
 		return runtime.close();
 	}
 
-	function handleHelperDisconnect() {
+	function handleRecorderDisconnect() {
 		if (closeRequested) return;
 		const message =
 			"Audio capture helper disconnected. Restart the host to resume capture.";
-		failCapture(message);
+		failRecorder(message);
 		reportError(message);
 		void close().catch((error: unknown) => {
 			reportError(error instanceof Error ? error.message : String(error));
@@ -127,7 +127,7 @@ export async function startCliHost(
 	}
 
 	function throwIfCaptureFailed() {
-		if (helperError) throw helperError;
+		if (recorderError) throw recorderError;
 	}
 
 	async function request<T>(endpoint: string, body?: unknown): Promise<T> {
@@ -152,7 +152,7 @@ export async function startCliHost(
 
 	async function hostSource(apps: CapturableApp[]) {
 		const source = findSource(apps, options.sourceId);
-		const streamId = `app_${source.id}`;
+		const streamId = appStreamId(source);
 		await request("channel-command", {
 			action: "create",
 			id: CLI_CHANNEL_ID,
@@ -172,11 +172,11 @@ export async function startCliHost(
 	try {
 		await runtime.server.ready;
 		signal?.throwIfAborted();
-		if (!capture.start())
-			throw helperError ?? new Error("Could not start the capture helper.");
+		if (!recorder.start())
+			throw recorderError ?? new Error("Could not start the capture helper.");
 		await waitForCapture(
-			() => runtime.server.state.helperConnected,
-			HELPER_CONNECT_TIMEOUT_MS,
+			() => runtime.server.state.recorderConnected,
+			RECORDER_CONNECT_TIMEOUT_MS,
 			"Capture helper did not connect. Check platform tools and permissions.",
 		);
 		const { apps } = await request<{ apps: CapturableApp[] }>("apps");
@@ -194,6 +194,6 @@ export async function startCliHost(
 		};
 	} catch (error) {
 		await close();
-		throw helperError ?? error;
+		throw recorderError ?? error;
 	}
 }

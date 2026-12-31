@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
-import { SwiftHelperManager } from "./swift-recorder";
+import { MacRecorder } from "./mac-recorder";
 
 function isAlive(pid: number) {
 	try {
@@ -22,7 +22,7 @@ afterEach(() => {
 		process.kill(pid, "SIGKILL");
 });
 
-describe("SwiftHelperManager restart backoff", () => {
+describe("MacRecorder restart backoff", () => {
 	it("leaves one helper, and none after stop, when woken during backoff", async () => {
 		const directory = fs.mkdtempSync(path.join(os.tmpdir(), "swift-helper-"));
 		const pidFile = path.join(directory, "pids");
@@ -32,7 +32,7 @@ describe("SwiftHelperManager restart backoff", () => {
 			`#!/bin/sh\necho $$ >>"${pidFile}"\n[ "$(wc -l <"${pidFile}")" -eq 1 ] && exit 1\nexec sleep 30\n`,
 			{ mode: 0o755 },
 		);
-		const manager = new SwiftHelperManager({
+		const manager = new MacRecorder({
 			serverPort: 1,
 			controlToken: "token",
 			helperPath,

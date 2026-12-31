@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { redactControlToken } from "../../server/http/control-auth";
 import { audioInputUrl } from "../../shared/loopback";
+import type { Recorder, RecorderEvents } from "./recorder";
 
 const MAX_RESTART_ATTEMPTS = 5;
 const BASE_RESTART_DELAY_MS = 500;
@@ -11,15 +12,15 @@ const MAX_RESTART_DELAY_MS = 15_000;
 /** If the helper runs longer than this, reset the restart counter. */
 const HEALTHY_UPTIME_MS = 30_000;
 
-export interface SwiftHelperEvents {
-	started: [];
-	exited: [code: number | null, signal: string | null];
-	restarting: [attempt: number, delayMs: number];
-	"restart-failed": [reason: string];
-	error: [message: string];
-}
-
-export class SwiftHelperManager extends EventEmitter<SwiftHelperEvents> {
+export class MacRecorder
+	extends EventEmitter<RecorderEvents>
+	implements Recorder
+{
+	readonly capabilities = {
+		sourceKinds: ["apps", "microphones", "devices"],
+		macosPermissions: true,
+		headless: true,
+	} as const;
 	private child: ChildProcess | null = null;
 	private serverPort: number;
 	private controlToken: string;
@@ -42,10 +43,6 @@ export class SwiftHelperManager extends EventEmitter<SwiftHelperEvents> {
 		this.serverPort = serverPort;
 		this.controlToken = controlToken;
 		this.helperPath = helperPath;
-	}
-
-	get process(): ChildProcess | null {
-		return this.child;
 	}
 
 	get isRunning(): boolean {
@@ -109,7 +106,6 @@ export class SwiftHelperManager extends EventEmitter<SwiftHelperEvents> {
 			if (this.child !== child || this.stopped) return;
 			spawned = true;
 			this.lastStartedAt = Date.now();
-			this.emit("started");
 		});
 		child.on("error", (error: NodeJS.ErrnoException) => {
 			if (this.child !== child || this.stopped) return;
@@ -133,7 +129,6 @@ export class SwiftHelperManager extends EventEmitter<SwiftHelperEvents> {
 			if (this.child !== child) return;
 			console.log("[swift] exited", code, signal);
 			this.child = null;
-			this.emit("exited", code, signal);
 
 			if (this.stopped) return;
 
@@ -145,7 +140,7 @@ export class SwiftHelperManager extends EventEmitter<SwiftHelperEvents> {
 			if (this.restartAttempts >= MAX_RESTART_ATTEMPTS) {
 				const msg = `Swift helper crashed ${MAX_RESTART_ATTEMPTS} times, giving up`;
 				console.error(`[swift] ${msg}`);
-				this.emit("restart-failed", msg);
+				this.emit("crashed", msg);
 				return;
 			}
 
@@ -178,7 +173,7 @@ function describeHelperError(error: unknown, action: "start" | "run"): string {
 	return `Audio capture helper could not ${action} (${code ?? "unknown"}): ${detail}. Check that DiscoFish matches your Mac's processor and that macOS is 13 or later.`;
 }
 
-export function resolveSwiftHelperPath({
+export function resolveMacRecorderPath({
 	appPath,
 	resourcesPath = "",
 	isPackaged = false,

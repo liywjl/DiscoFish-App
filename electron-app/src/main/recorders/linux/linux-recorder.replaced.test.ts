@@ -4,14 +4,14 @@ import type { AddressInfo } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
-import { HELPER_REPLACED_CLOSE_CODE } from "../../../server/recorder/helper-connection";
-import { LinuxHelperManager } from "./helper";
+import { RECORDER_REPLACED_CLOSE_CODE } from "../../../server/recorder/recorder-connection";
+import { LinuxRecorder } from "./linux-recorder";
 import * as pipewire from "./pipewire";
 
 const RECONNECT_WAIT_MS = 2300;
 
 let server: WebSocketServer | undefined;
-let manager: LinuxHelperManager | undefined;
+let manager: LinuxRecorder | undefined;
 
 afterEach(async () => {
 	manager?.stop();
@@ -32,7 +32,7 @@ async function connectionsAfterClose(closeCode: number) {
 		connections++;
 		if (connections === 1) socket.close(closeCode, "test");
 	});
-	manager = new LinuxHelperManager({
+	manager = new LinuxRecorder({
 		serverPort: (server.address() as AddressInfo).port,
 		controlToken: "token",
 	});
@@ -44,13 +44,13 @@ async function connectionsAfterClose(closeCode: number) {
 // Reconnecting would displace whatever replaced it, and each would keep replacing
 // the other: it's what stopped the packaged smoke test's helper getting any audio.
 it("stays away once a newer helper has replaced it", async () => {
-	await expect(connectionsAfterClose(HELPER_REPLACED_CLOSE_CODE)).resolves.toBe(
-		1,
-	);
+	await expect(
+		connectionsAfterClose(RECORDER_REPLACED_CLOSE_CODE),
+	).resolves.toBe(1);
 });
 
 it("stays away when asked to start again, as the host's polling does", async () => {
-	await connectionsAfterClose(HELPER_REPLACED_CLOSE_CODE);
+	await connectionsAfterClose(RECORDER_REPLACED_CLOSE_CODE);
 	const connectionsBefore = server?.clients.size;
 
 	manager?.start();
@@ -60,7 +60,7 @@ it("stays away when asked to start again, as the host's polling does", async () 
 });
 
 it("connects again after being stopped and started on purpose", async () => {
-	const connections = await connectionsAfterClose(HELPER_REPLACED_CLOSE_CODE);
+	const connections = await connectionsAfterClose(RECORDER_REPLACED_CLOSE_CODE);
 	expect(connections).toBe(1);
 
 	manager?.stop();

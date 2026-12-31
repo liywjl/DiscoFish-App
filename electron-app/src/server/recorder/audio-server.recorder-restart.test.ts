@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import WebSocket from "ws";
 import { createAudioServer } from "../audio-server";
 import type { ServerApi } from "../server-state";
+import { testChannel } from "../testing/channel";
 
 const TOKEN = "h".repeat(64);
 type Command = Record<string, unknown>;
@@ -54,9 +55,7 @@ async function connectHelper() {
 async function hostChannelWithAppInput() {
 	server = createAudioServer({ port: 0, controlToken: TOKEN });
 	await server.ready;
-	await api("channels", {
-		channels: [{ id: "red", name: "Red", inputs: [], streamIds: [] }],
-	});
+	server.state.channels.set("red", testChannel("red"));
 	const helper = await connectHelper();
 	await api("start-capture", { channelId: "red", source: playerApp });
 	return helper;
@@ -64,7 +63,7 @@ async function hostChannelWithAppInput() {
 
 function waitForHelperGone(helper: { socket: WebSocket }) {
 	helper.socket.terminate();
-	return vi.waitFor(() => expect(server.state.helperConnected).toBe(false));
+	return vi.waitFor(() => expect(server.state.recorderConnected).toBe(false));
 }
 
 describe("capture helper restart", () => {

@@ -55,15 +55,11 @@ const headless = {
 function fakeCapture(controls: { start: () => boolean; stop: () => void }) {
 	return Object.assign(new EventEmitter(), controls, {
 		capabilities: headless,
-		isRunning: false,
-		prepareDesktopSession: () => {},
 	});
 }
 
 class ProtocolHelper extends EventEmitter {
 	readonly capabilities = headless;
-	readonly isRunning = false;
-	readonly prepareDesktopSession = () => {};
 	private socket: WebSocket | undefined;
 	readonly commands: Array<Record<string, unknown>> = [];
 	readonly stop = vi.fn(() => this.socket?.terminate());
@@ -137,7 +133,7 @@ describe("terminal host runtime", () => {
 			{
 				appDirectory: appDirectory(),
 				onError,
-				createCapture: (connection) => {
+				createRecorder: (connection) => {
 					helper = new ProtocolHelper(connection);
 					return helper;
 				},
@@ -166,7 +162,7 @@ describe("terminal host runtime", () => {
 			startCliHost(parseCliOptions(["--list-inputs", "--port", String(port)]), {
 				appDirectory: appDirectory(),
 				onError,
-				createCapture: (connection) => {
+				createRecorder: (connection) => {
 					helper = new ProtocolHelper(connection, true);
 					return helper;
 				},
@@ -192,7 +188,7 @@ describe("terminal host runtime", () => {
 		]);
 		const dependencies = {
 			appDirectory: appDirectory(),
-			createCapture: (connection: {
+			createRecorder: (connection: {
 				serverPort: number;
 				controlToken: string;
 			}) => new ProtocolHelper(connection),
@@ -226,7 +222,7 @@ describe("terminal host runtime", () => {
 		const session = await startCliHost(options, {
 			appDirectory: appDirectory(),
 			onError,
-			createCapture: (connection) => {
+			createRecorder: (connection) => {
 				helper = new ProtocolHelper(connection);
 				return helper;
 			},
@@ -242,7 +238,7 @@ describe("terminal host runtime", () => {
 			).toBe(403);
 			expect(session.server.state.channels.get("cli")).toMatchObject({
 				name: "Dance floor",
-				streamIds: ["app_123"],
+				inputs: [{ streamId: "app_123" }],
 			});
 			await vi.waitFor(() =>
 				expect(
@@ -267,7 +263,7 @@ describe("terminal host runtime", () => {
 		const helpers: ProtocolHelper[] = [];
 		const dependencies = {
 			appDirectory: directory,
-			createCapture: (connection: {
+			createRecorder: (connection: {
 				serverPort: number;
 				controlToken: string;
 			}) => {
@@ -306,7 +302,7 @@ describe("terminal host runtime", () => {
 			await expect(
 				startCliHost(
 					parseCliOptions(["--list-inputs", "--port", String(port)]),
-					{ appDirectory: appDirectory(), createCapture: () => helper },
+					{ appDirectory: appDirectory(), createRecorder: () => helper },
 				),
 			).rejects.toMatchObject({ code: "EADDRINUSE" });
 			expect(start).not.toHaveBeenCalled();
@@ -328,7 +324,7 @@ describe("terminal host runtime", () => {
 			{
 				appDirectory: appDirectory(),
 				signal: controller.signal,
-				createCapture: (connection) => {
+				createRecorder: (connection) => {
 					helper = new ProtocolHelper(connection);
 					return helper;
 				},
@@ -361,7 +357,7 @@ describe("terminal host runtime", () => {
 		const options = parseCliOptions(["--list-inputs", "--port", String(port)]);
 		const dependencies = {
 			appDirectory: appDirectory(),
-			createCapture: () => helper,
+			createRecorder: () => helper,
 		};
 		await expect(startCliHost(options, dependencies)).rejects.toThrow(
 			"capture helper",

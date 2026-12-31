@@ -130,12 +130,12 @@ describe("parseUpdateResponse", () => {
 	});
 
 	it("refuses non-https download URLs", () => {
-		expect(
+		expect(() =>
 			parseUpdateResponse({ ...valid, downloadUrl: "http://evil.example/x" }),
-		).toBeNull();
-		expect(
+		).toThrow();
+		expect(() =>
 			parseUpdateResponse({ ...valid, downloadUrl: "file:///etc/passwd" }),
-		).toBeNull();
+		).toThrow();
 	});
 
 	// The URL goes to shell.openExternal, so https alone is not enough: it has
@@ -146,7 +146,7 @@ describe("parseUpdateResponse", () => {
 			"https://discofishapp.com.evil.example/x.dmg",
 			"https://notdiscofishapp.com/x.dmg",
 		]) {
-			expect(parseUpdateResponse({ ...valid, downloadUrl })).toBeNull();
+			expect(() => parseUpdateResponse({ ...valid, downloadUrl })).toThrow();
 		}
 	});
 
@@ -161,9 +161,9 @@ describe("parseUpdateResponse", () => {
 		}
 	});
 
-	it("returns null for malformed bodies", () => {
-		expect(parseUpdateResponse(null)).toBeNull();
-		expect(parseUpdateResponse("nope")).toBeNull();
-		expect(parseUpdateResponse({ updateAvailable: true })).toBeNull();
+	it("refuses malformed bodies", () => {
+		expect(() => parseUpdateResponse(null)).toThrow();
+		expect(() => parseUpdateResponse("nope")).toThrow();
+		expect(() => parseUpdateResponse({ updateAvailable: true })).toThrow();
 	});
 });

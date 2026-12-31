@@ -187,6 +187,7 @@ export function createTimelineFanout({
 			timelineKind,
 			timelineId,
 			...claim,
+			codec: "pcm",
 			frameCount: frameCountOf(payload),
 			sampleRate: SAMPLE_RATE,
 			channels: CHANNELS,

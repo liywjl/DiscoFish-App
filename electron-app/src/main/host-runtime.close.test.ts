@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import net from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHostRuntime } from "./host-runtime";
-import type { CaptureBackend } from "./recorders";
+import type { Recorder } from "./recorders";
 
 const p2pDestroyed = vi.hoisted(() => {
 	let finish = () => {};
@@ -20,12 +20,12 @@ vi.mock("./remote-access/p2p", () => ({
 	},
 }));
 
-function fakeCapture() {
+function fakeRecorder() {
 	return Object.assign(new EventEmitter(), {
 		capabilities: { macosPermissions: false, sourceKinds: [] },
 		start: () => {},
 		stop: () => {},
-	}) as unknown as CaptureBackend;
+	}) as unknown as Recorder;
 }
 
 function isPortFree(port: number) {
@@ -57,7 +57,7 @@ describe("closing the host runtime", () => {
 			port,
 			controlToken: "token",
 			configDirectory: "/nonexistent",
-			capture: fakeCapture(),
+			recorder: fakeRecorder(),
 			p2p: true,
 			iroh: null,
 			onError: () => {},

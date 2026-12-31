@@ -7,49 +7,38 @@ import {
 	type RecorderRequest,
 	recorderEvent,
 } from "../../shared/recorder-messages";
-import { type JsonRecord, parseJsonRecord } from "../http/json-record";
+import { parseJsonRecord } from "../http/json-record";
 import { absorbSocketErrors } from "../http/socket-errors";
 import type { ServerState } from "../server-state";
-import { createCaptureStops } from "./capture-stops";
-import { HelperRequests } from "./helper-requests";
+import { RecorderRequests } from "./recorder-requests";
 import type { StreamRegistry } from "./stream-registry";
 
-export const HELPER_REPLACED_CLOSE_CODE = 4001;
+export const RECORDER_REPLACED_CLOSE_CODE = 4001;
 
-export type HelperLink = {
-	send(instruction: RecorderInstruction): void;
-	request<Request extends RecorderRequest>(
-		message: Request,
-		timeoutMs?: number,
-	): Promise<RecorderAnswer<Request["type"]>>;
-	stopCaptureIfUnused(streamId: string): void;
-	holdCaptures(covers: (streamId: string) => boolean): () => void;
-};
-
-type HelperConnectionDeps = {
-	state: Pick<ServerState, "helperConnected">;
+type RecorderConnectionDeps = {
+	state: Pick<ServerState, "recorderConnected">;
 	streams: StreamRegistry;
 	routeAudio(frame: Buffer): void;
-	isCaptureInUse(streamId: string): boolean;
 	broadcastError(code: string, message: string): void;
 	diagnostics: Diagnostics;
-	onNeedHelper?: () => void;
-	onHelperDisconnected?: () => void;
-	onHelperConnected?: () => void;
+	onNeeded?: () => void;
+	onConnected(): void;
+	onDisconnected?: () => void;
+	onLateCapture(streamId: string): void;
 };
 
-export function createHelperConnection({
+export function createRecorderConnection({
 	state,
 	streams,
 	routeAudio,
-	isCaptureInUse,
 	broadcastError,
 	diagnostics,
-	onNeedHelper,
-	onHelperDisconnected,
-	onHelperConnected,
-}: HelperConnectionDeps) {
-	const requests = new HelperRequests();
+	onNeeded,
+	onConnected,
+	onDisconnected,
+	onLateCapture,
+}: RecorderConnectionDeps) {
+	const requests = new RecorderRequests();
 	let socket: WebSocket | null = null;
 
 	function send(instruction: RecorderInstruction) {
@@ -57,28 +46,12 @@ export function createHelperConnection({
 			socket.send(JSON.stringify(instruction));
 	}
 
-	const captureStops = createCaptureStops({
-		isCaptureInUse,
-		sendStop: (streamId) => send({ type: "stop_capture", streamId }),
-	});
-
-	const link: HelperLink = {
-		send,
-		request(message, timeoutMs) {
-			onNeedHelper?.();
-			return requests.request(message, timeoutMs);
-		},
-		stopCaptureIfUnused: captureStops.stopIfUnused,
-		holdCaptures: captureStops.holdDuringStart,
-	};
-
-	function stopLateCapture({ streamId }: JsonRecord) {
-		if (typeof streamId === "string") captureStops.stopIfUnused(streamId);
-	}
-
-	function receiveAnswer(answer: JsonRecord) {
-		const wasExpected = requests.receive(answer);
-		if (!wasExpected) stopLateCapture(answer);
+	function request<Request extends RecorderRequest>(
+		message: Request,
+		timeoutMs?: number,
+	): Promise<RecorderAnswer<Request["type"]>> {
+		onNeeded?.();
+		return requests.request(message, timeoutMs);
 	}
 
 	function receiveEvent(event: RecorderEvent) {
@@ -97,12 +70,14 @@ export function createHelperConnection({
 	function receiveControl(data: WebSocket.RawData) {
 		const message = parseJsonRecord(data);
 		if (message?.requestId) {
-			receiveAnswer(message);
+			const wasExpected = requests.receive(message);
+			if (!wasExpected && typeof message.streamId === "string")
+				onLateCapture(message.streamId);
 			return;
 		}
 		const event = recorderEvent.safeParse(message);
 		if (event.success) receiveEvent(event.data);
-		else console.warn("[helper] ignoring malformed control message");
+		else console.warn("[recorder] ignoring malformed control message");
 	}
 
 	function receiveAudio(data: WebSocket.RawData) {
@@ -114,13 +89,13 @@ export function createHelperConnection({
 		}
 	}
 
-	function retirePreviousHelper() {
+	function retirePreviousRecorder() {
 		const previous = socket;
 		if (!previous) return;
 		socket = null;
 		previous.close(
-			HELPER_REPLACED_CLOSE_CODE,
-			"Replaced by a newer helper connection",
+			RECORDER_REPLACED_CLOSE_CODE,
+			"Replaced by a newer recorder connection",
 		);
 		diagnostics.record("helper.disconnected");
 		streams.endAll();
@@ -129,20 +104,20 @@ export function createHelperConnection({
 	function disconnect() {
 		socket = null;
 		requests.disconnect();
-		state.helperConnected = false;
+		state.recorderConnected = false;
 		diagnostics.record("helper.disconnected");
 		streams.endAll();
-		onHelperDisconnected?.();
+		onDisconnected?.();
 	}
 
 	function accept(ws: WebSocket) {
 		absorbSocketErrors(ws);
-		retirePreviousHelper();
+		retirePreviousRecorder();
 		socket = ws;
-		state.helperConnected = true;
+		state.recorderConnected = true;
 		diagnostics.record("helper.connected");
 		requests.connect((request) => ws.send(JSON.stringify(request)));
-		onHelperConnected?.();
+		onConnected();
 
 		ws.on("message", (data, isBinary) => {
 			if (socket !== ws) return;
@@ -154,5 +129,5 @@ export function createHelperConnection({
 		});
 	}
 
-	return { link, accept, shutdown: () => requests.disconnect() };
+	return { accept, send, request, shutdown: () => requests.disconnect() };
 }

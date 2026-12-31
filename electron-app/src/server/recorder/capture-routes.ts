@@ -1,6 +1,7 @@
 import express from "express";
 import { z } from "zod";
 import {
+	appStreamId,
 	type ChannelInput,
 	microphoneSourceId,
 	type StartCaptureBody,
@@ -10,18 +11,14 @@ import {
 	type CaptureSource,
 	captureSourceSchema,
 } from "../../shared/recorder-messages";
-import {
-	addChannelInput,
-	MAX_INPUT_NAME_LENGTH,
-	rememberInput,
-	removeChannelInput,
-} from "../channels/channel-store";
+import { removeInput, saveInput } from "../channels/channel-inputs";
 import type { JsonRecord } from "../http/json-record";
 import { errorMessage } from "../http/request-errors";
 import type { ChannelState, ServerState } from "../server-state";
-import type { CaptureGateway } from "./capture-gateway";
-import type { HelperLink } from "./helper-connection";
-import { HelperRequestError } from "./helper-requests";
+import type { Recorder } from "./recorder";
+import { RecorderRequestError } from "./recorder-requests";
+
+const MAX_INPUT_NAME_LENGTH = 200;
 
 const startCaptureBody: z.ZodType<StartCaptureBody> = z.object({
 	channelId: z.string().min(1),
@@ -31,15 +28,14 @@ const startCaptureBody: z.ZodType<StartCaptureBody> = z.object({
 });
 
 type CaptureRouteDeps = {
-	gateway: CaptureGateway;
-	helper: HelperLink;
+	recorder: Recorder;
 	state: Pick<ServerState, "channels">;
 	broadcastChannelList(): void;
 };
 
 function capturesOf(source: CaptureSource): (streamId: string) => boolean {
 	if (source.kind === "app")
-		return (streamId) => streamId === `app_${source.id}`;
+		return (streamId) => streamId === appStreamId(source);
 	return (streamId) => streamId.startsWith(`${source.kind}_`);
 }
 
@@ -47,9 +43,9 @@ function optionalChannelId(body: JsonRecord | undefined): string | undefined {
 	return body?.channelId ? String(body.channelId) : undefined;
 }
 
-function helperFailure(res: express.Response, error: unknown) {
+function recorderFailure(res: express.Response, error: unknown) {
 	const code =
-		error instanceof HelperRequestError ? error.code : "capture_failed";
+		error instanceof RecorderRequestError ? error.code : "capture_failed";
 	res.status(code.endsWith("permission_missing") ? 403 : 503).json({
 		code,
 		error: errorMessage(error, "Audio capture failed. Try again."),
@@ -60,7 +56,7 @@ async function sendList(res: express.Response, list: () => Promise<object>) {
 	try {
 		res.json(await list());
 	} catch (error) {
-		helperFailure(res, error);
+		recorderFailure(res, error);
 	}
 }
 
@@ -86,8 +82,7 @@ function refuseRemovedChannel(res: express.Response) {
 }
 
 export function captureRoutes({
-	gateway,
-	helper,
+	recorder,
 	state,
 	broadcastChannelList,
 }: CaptureRouteDeps): express.Router {
@@ -95,8 +90,7 @@ export function captureRoutes({
 	let listedApps: CapturableApp[] = [];
 
 	function connectInput(channel: ChannelState, input: ChannelInput) {
-		addChannelInput(state.channels, channel, input.streamId);
-		rememberInput(channel, input);
+		saveInput(channel, input);
 		broadcastChannelList();
 	}
 
@@ -134,34 +128,33 @@ export function captureRoutes({
 			? [state.channels.get(channelId)]
 			: [...state.channels.values()];
 		for (const channel of targets) {
-			if (!channel?.streamIds.includes(streamId)) continue;
-			removeChannelInput(state.channels, channel, streamId);
+			if (channel) removeInput(channel, streamId);
 		}
 		broadcastChannelList();
 	}
 
 	router.get("/permissions", (_req, res) =>
-		sendPermissionReport(res, () => gateway.permissions()),
+		sendPermissionReport(res, () => recorder.permissions()),
 	);
 
 	router.post("/permissions/request", (_req, res) =>
-		sendPermissionReport(res, () => gateway.requestPermission()),
+		sendPermissionReport(res, () => recorder.requestPermission()),
 	);
 
 	router.get("/apps", (_req, res) =>
 		sendList(res, async () => {
-			const list = await gateway.listApps();
+			const list = await recorder.listApps();
 			listedApps = list.apps;
 			return list;
 		}),
 	);
 
 	router.get("/microphones", (_req, res) =>
-		sendList(res, () => gateway.listMicrophones()),
+		sendList(res, () => recorder.listMicrophones()),
 	);
 
 	router.get("/audio-devices", (_req, res) =>
-		sendList(res, () => gateway.listAudioDevices()),
+		sendList(res, () => recorder.listAudioDevices()),
 	);
 
 	router.post("/start-capture", async (req, res) => {
@@ -175,19 +168,19 @@ export function captureRoutes({
 			refuseRemovedChannel(res);
 			return;
 		}
-		const releaseHold = helper.holdCaptures(capturesOf(source));
+		const releaseHold = recorder.holdCaptures(capturesOf(source));
 		try {
-			const streamId = await gateway.startCapture(source);
+			const streamId = await recorder.startCapture(source);
 			const channel = state.channels.get(channelId);
 			if (!channel) {
-				helper.stopCaptureIfUnused(streamId);
+				recorder.stopCaptureIfUnused(streamId);
 				refuseRemovedChannel(res);
 				return;
 			}
 			connectInput(channel, describeInput(body.data, streamId));
 			res.json({ streamId });
 		} catch (error) {
-			helperFailure(res, error);
+			recorderFailure(res, error);
 		} finally {
 			releaseHold();
 		}
@@ -200,7 +193,7 @@ export function captureRoutes({
 			return;
 		}
 		removeCaptureFromChannels(streamId, optionalChannelId(req.body));
-		helper.stopCaptureIfUnused(streamId);
+		recorder.stopCaptureIfUnused(streamId);
 		res.json({ ok: true });
 	});
 

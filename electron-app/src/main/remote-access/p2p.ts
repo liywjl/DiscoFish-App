@@ -6,6 +6,7 @@ import path from "node:path";
 import type { Duplex } from "node:stream";
 import type { Diagnostics } from "@discofish/protocol";
 import z32 from "z32";
+import { writeSettingsFile } from "../../server/settings-file";
 import type { P2PHostStatus } from "../../shared/host-payloads";
 import { createSerialQueue } from "./serial-queue";
 
@@ -146,20 +147,6 @@ function tunnel(peer: Duplex, local: Duplex) {
 	});
 	local.on("drain", () => peer.resume());
 	peer.on("end", () => local.end());
-}
-
-// The file holds the seed behind the pairing code. Rewriting it in place would
-// lose the code to a full disk or a crash at the wrong moment.
-function writeFileAtomically(file: string, contents: string) {
-	const temporary = `${file}.tmp`;
-	const descriptor = fs.openSync(temporary, "w", 0o600);
-	try {
-		fs.writeFileSync(descriptor, contents);
-		fs.fsyncSync(descriptor);
-	} finally {
-		fs.closeSync(descriptor);
-	}
-	fs.renameSync(temporary, file);
 }
 
 export class P2PManager extends EventEmitter {
@@ -357,9 +344,7 @@ export class P2PManager extends EventEmitter {
 		// fires for every terminated peer, including ones killed by teardown.
 		peer.once("close", () => {
 			this.activePeers.delete(peer);
-			this.emit("peers-changed", this.activePeers.size);
 		});
-		this.emit("peers-changed", this.activePeers.size);
 		tunnel(peer, local);
 	}
 
@@ -461,11 +446,7 @@ export class P2PManager extends EventEmitter {
 		// from the one behind the code on screen.
 		this.config = merged;
 		try {
-			fs.mkdirSync(this.configDir, { recursive: true });
-			writeFileAtomically(
-				this.configPath(),
-				`${JSON.stringify(merged, null, "\t")}\n`,
-			);
+			writeSettingsFile(this.configPath(), merged);
 		} catch (err) {
 			this.emit(
 				"error",

@@ -87,7 +87,7 @@ export class Timeline {
 		);
 	}
 
-	// A packet the helper sent just before the stall arrives ahead of the rest,
+	// A packet the recorder sent just before the stall arrives ahead of the rest,
 	// but it belongs to the same backlog.
 	private continueWith(packets: TimelinePacket[]) {
 		const backlogArrivedAtMs = packets[packets.length - 1].arrivedAtMs;

@@ -5,8 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocketServer } from "ws";
-import { LinuxHelperManager } from "./helper";
 import { SYSTEM_AUDIO_ID } from "./input-ids";
+import { LinuxRecorder } from "./linux-recorder";
 
 const originalPath = process.env.PATH;
 
@@ -88,7 +88,7 @@ async function captureSystemAudio() {
 			}),
 		);
 	});
-	const helper = new LinuxHelperManager({
+	const helper = new LinuxRecorder({
 		serverPort: (server.address() as AddressInfo).port,
 		controlToken: "token",
 	});

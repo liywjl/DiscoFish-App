@@ -1,13 +1,7 @@
-import { HelperFrameKind } from "@discofish/protocol";
 import { afterEach, expect, it, vi } from "vitest";
-import { ChannelMap, StreamChannelIndex } from "../channels/channel-map";
-import { removeChannelInput } from "../channels/channel-store";
-import type { ChannelState, StreamState } from "../server-state";
-import { createAudioRouter } from "./audio-router";
-import { mixSamples } from "./mix/mix-samples";
+import { removeInput } from "../channels/channel-inputs";
+import { createTestRouter } from "../testing/audio-router";
 
-const HEADER = 8;
-const FRAMES = 960;
 const PACKET_MS = 20;
 const STEADY_LEVEL = 0.1;
 const OTHER_LEVEL = 0.2;
@@ -18,44 +12,11 @@ afterEach(() => {
 });
 
 function createMixedChannel() {
-	const channels = new ChannelMap();
-	const channel = {
-		id: "c",
-		name: "c",
-		inputs: [],
-		streamIds: ["app_1", "app_2"],
-		clients: new Set([{}]),
-	} as unknown as ChannelState;
-	channels.set("c", channel);
-	const streams = new Map([
-		["app_1", { clients: new Set() }],
-		["app_2", { clients: new Set() }],
-	]) as unknown as Map<string, StreamState>;
 	const sent: number[] = [];
-	const router = createAudioRouter({
-		streams,
-		channelIndex: new StreamChannelIndex(() => channels),
-		fanout: {
-			send: (_kind, _id, payload) => sent.push(payload.readFloatLE(0)),
-		},
-		metrics: {
-			audio: {
-				inputSamplesClipped: 0,
-				inputSamplesInvalid: 0,
-				encodeErrors: 0,
-			},
-		} as never,
-		diagnostics: { record() {} } as never,
-		mix: mixSamples,
-	});
-	const frame = (id: number, level: number) => {
-		const b = Buffer.alloc(HEADER + FRAMES * 8);
-		b.writeUInt32LE(HelperFrameKind.app, 0);
-		b.writeUInt32LE(id, 4);
-		for (let i = 0; i < FRAMES * 2; i++) b.writeFloatLE(level, HEADER + i * 4);
-		router.route(b);
-	};
-	return { sent, frame, channels, channel };
+	const { frame, channel } = createTestRouter(["app_1", "app_2"], (level) =>
+		sent.push(level),
+	);
+	return { sent, frame, channel };
 }
 
 it("keeps every input in a mix when the host itself stalls", () => {
@@ -124,7 +85,7 @@ it("plays an input resuming alone at once when the other stopped earlier", () =>
 
 it("plays the other input's waiting audio when an input is removed during a stall", () => {
 	vi.useFakeTimers();
-	const { sent, frame, channels, channel } = createMixedChannel();
+	const { sent, frame, channel } = createMixedChannel();
 	playSteadily(frame, 50);
 
 	// The host is busy for 300ms while someone removes the second input. Its
@@ -133,7 +94,7 @@ it("plays the other input's waiting audio when an input is removed during a stal
 	sent.length = 0;
 	for (let i = 0; i < 15; i++) frame(2, OTHER_LEVEL);
 	for (let i = 0; i < 15; i++) frame(1, STEADY_LEVEL);
-	removeChannelInput(channels, channel, "app_2");
+	removeInput(channel, "app_2");
 	vi.advanceTimersByTime(0);
 	for (let i = 0; i < 50; i++) {
 		frame(1, STEADY_LEVEL);
@@ -148,7 +109,7 @@ it("plays the other input's waiting audio when an input is removed during a stal
 
 it("plays an input's waiting audio before its next packet when the other input is removed during a stall", () => {
 	vi.useFakeTimers();
-	const { sent, frame, channels, channel } = createMixedChannel();
+	const { sent, frame, channel } = createMixedChannel();
 	playSteadily(frame, 50);
 
 	// This time the first input's waiting audio is read first, and its next
@@ -157,7 +118,7 @@ it("plays an input's waiting audio before its next packet when the other input i
 	vi.advanceTimersByTime(300);
 	sent.length = 0;
 	for (let i = 0; i < 15; i++) frame(1, STEADY_LEVEL);
-	removeChannelInput(channels, channel, "app_2");
+	removeInput(channel, "app_2");
 	for (let i = 0; i < 15; i++) frame(2, OTHER_LEVEL);
 	for (let i = 0; i < 50; i++) {
 		frame(1, NEXT_LEVEL);
@@ -173,7 +134,7 @@ it("plays an input's waiting audio before its next packet when the other input i
 
 it("plays an input's waiting audio when the other input is removed after the mix waited for it", () => {
 	vi.useFakeTimers();
-	const { sent, frame, channels, channel } = createMixedChannel();
+	const { sent, frame, channel } = createMixedChannel();
 	playSteadily(frame, 50);
 
 	// The second input's waiting audio is read first, so a mix that waits to
@@ -185,7 +146,7 @@ it("plays an input's waiting audio when the other input is removed after the mix
 	for (let i = 0; i < 15; i++) frame(2, OTHER_LEVEL);
 	for (let i = 0; i < 15; i++) frame(1, STEADY_LEVEL);
 	vi.advanceTimersByTime(0);
-	removeChannelInput(channels, channel, "app_2");
+	removeInput(channel, "app_2");
 	for (let i = 0; i < 50; i++) {
 		vi.advanceTimersByTime(PACKET_MS);
 		frame(1, NEXT_LEVEL);
@@ -199,7 +160,7 @@ it("plays an input's waiting audio when the other input is removed after the mix
 
 it("drops what an input held before a pause when the other input is removed meanwhile", () => {
 	vi.useFakeTimers();
-	const { sent, frame, channels, channel } = createMixedChannel();
+	const { sent, frame, channel } = createMixedChannel();
 	playSteadily(frame, 50);
 
 	// The second input's player pauses, and the first's 100ms later, so the mix
@@ -210,7 +171,7 @@ it("drops what an input held before a pause when the other input is removed mean
 		vi.advanceTimersByTime(PACKET_MS);
 	}
 	vi.advanceTimersByTime(3000);
-	removeChannelInput(channels, channel, "app_2");
+	removeInput(channel, "app_2");
 	sent.length = 0;
 
 	const NEXT_LEVEL = 0.3;

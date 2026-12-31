@@ -7,8 +7,7 @@ import type {
 export type ChannelInfo = {
 	id: string;
 	name: string;
-	color?: string;
-	theme?: string | null;
+	theme: string;
 	inputs: string[];
 	streamIds: string[];
 	listenerCount: number;

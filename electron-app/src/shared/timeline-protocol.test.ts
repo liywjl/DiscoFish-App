@@ -3,10 +3,6 @@ import { packOpusFrames, unpackOpusFrames } from "./opus-frames";
 import {
 	decodeTimelineAudioPacket,
 	encodeTimelineAudioPacket,
-	isTimelineAudioPacket,
-	TIMELINE_AUDIO_CODEC_PCM_F32,
-	TIMELINE_AUDIO_VERSION,
-	TIMELINE_AUDIO_VERSION_2,
 	type TimelineAudioMetadata,
 } from "./timeline-protocol";
 
@@ -19,6 +15,7 @@ describe("timeline audio protocol", () => {
 		sampleRate: 48000,
 		channels: 2,
 		serverTimeMs: 123456.5,
+		codec: "pcm",
 	};
 
 	it("encodes and decodes framed audio packets", () => {
@@ -33,18 +30,17 @@ describe("timeline audio protocol", () => {
 		);
 	});
 
-	it("detects legacy raw Float32 packets", () => {
-		const legacy = new Float32Array([0.1, 0.2, 0.3, 0.4]);
+	it("tells timeline packets from any other bytes", () => {
+		const samples = new Float32Array([0.1, 0.2, 0.3, 0.4]);
 
-		expect(isTimelineAudioPacket(legacy.buffer)).toBe(false);
-		expect(decodeTimelineAudioPacket(legacy.buffer)).toBe(null);
+		expect(decodeTimelineAudioPacket(samples.buffer)).toBe(null);
 	});
 
 	it("rejects unsupported versions", () => {
 		const audio = new Float32Array([0, 0]);
 		const encoded = encodeTimelineAudioPacket(metadata, audio);
 		const view = new DataView(encoded);
-		view.setUint16(4, TIMELINE_AUDIO_VERSION_2 + 1, true);
+		view.setUint16(4, 99, true);
 
 		expect(() => decodeTimelineAudioPacket(encoded)).toThrow(
 			"Unsupported timeline audio version",
@@ -71,27 +67,7 @@ describe("timeline audio protocol", () => {
 		expect(decodedSamples[123]).toBeCloseTo(audio[123]);
 	});
 
-	it("emits version 1 for pcm metadata so legacy clients stay compatible", () => {
-		const audio = new Float32Array([0.1, -0.1]);
-		const implicitPcm = encodeTimelineAudioPacket(metadata, audio);
-		const explicitPcm = encodeTimelineAudioPacket(
-			{ ...metadata, codec: "pcm" },
-			audio,
-		);
-
-		expect(new DataView(implicitPcm).getUint16(4, true)).toBe(
-			TIMELINE_AUDIO_VERSION,
-		);
-		expect(new DataView(explicitPcm).getUint16(4, true)).toBe(
-			TIMELINE_AUDIO_VERSION,
-		);
-		// v1 packets never carry a codec field on decode.
-		expect(decodeTimelineAudioPacket(explicitPcm)?.metadata.codec).toBe(
-			undefined,
-		);
-	});
-
-	it("emits version 2 for opus metadata and round-trips frame sequences", () => {
+	it("round-trips sequences of opus frames", () => {
 		const opusAudio = packOpusFrames([
 			new Uint8Array([1, 2, 3]),
 			new Uint8Array([4, 5]),
@@ -102,10 +78,6 @@ describe("timeline audio protocol", () => {
 		const encoded = encodeTimelineAudioPacket(
 			{ ...metadata, codec: "opus" },
 			opusAudio,
-		);
-
-		expect(new DataView(encoded).getUint16(4, true)).toBe(
-			TIMELINE_AUDIO_VERSION_2,
 		);
 
 		const decoded = decodeTimelineAudioPacket(encoded);
@@ -123,22 +95,7 @@ describe("timeline audio protocol", () => {
 		]);
 	});
 
-	it("decodes v2 packets with an explicit pcm codec byte", () => {
-		const encoded = encodeTimelineAudioPacket(
-			{ ...metadata, codec: "opus" },
-			new Float32Array([0.5, -0.5]),
-		);
-		new DataView(encoded).setUint8(34, TIMELINE_AUDIO_CODEC_PCM_F32);
-
-		const decoded = decodeTimelineAudioPacket(encoded);
-		assert(decoded, "Expected a timeline audio packet");
-		expect(decoded.metadata.codec).toBe("pcm");
-		expect(Array.from(new Float32Array(decoded.audioData))).toEqual([
-			0.5, -0.5,
-		]);
-	});
-
-	it("rejects unknown codec bytes in v2 packets", () => {
+	it("rejects unknown codecs", () => {
 		const encoded = encodeTimelineAudioPacket(
 			{ ...metadata, codec: "opus" },
 			new Uint8Array([0, 0]),

@@ -2,7 +2,7 @@ import { AudioFrameAssembler, frameHasSound } from "./audio-frames";
 import { SYSTEM_AUDIO_ID } from "./input-ids";
 import type { CaptureTarget } from "./inputs";
 import type { AudioGraph, AudioTarget } from "./pipewire";
-import { type Recorder, startRecorder } from "./recorder";
+import { type StreamRecording, startPwRecord } from "./pw-record";
 import type { RunningApp } from "./running-apps";
 import { StreamFollower } from "./stream-follower";
 
@@ -35,7 +35,7 @@ export class Capture {
 	readonly boundSerial: number | null;
 	app: RunningApp | null;
 	private readonly follower = new StreamFollower();
-	private recorder: Recorder | null = null;
+	private recorder: StreamRecording | null = null;
 	private lastRecordedAtMs = Date.now();
 	/** Recorders that failed in a row without producing any audio. */
 	private failedRecorders = 0;
@@ -131,7 +131,7 @@ export class Capture {
 		const frames = new AudioFrameAssembler(this.id, (frame) =>
 			this.handleFrame(frame),
 		);
-		this.recorder = startRecorder({
+		this.recorder = startPwRecord({
 			serial,
 			outputArgs: this.recorderOutputArgs,
 			onAudio: (audio) => {

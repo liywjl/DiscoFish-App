@@ -3,8 +3,8 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
-import { LinuxHelperManager } from "./helper";
 import { SYSTEM_AUDIO_ID } from "./input-ids";
+import { LinuxRecorder } from "./linux-recorder";
 import * as pipewire from "./pipewire";
 import { fakeAudioGraph } from "./testing/captures";
 
@@ -17,7 +17,7 @@ describe("PipeWire tools check", () => {
 		const check = vi
 			.spyOn(pipewire, "checkPipeWireTools")
 			.mockResolvedValue({ ok: false, missing: ["pw-record"] });
-		const helper = new LinuxHelperManager({
+		const helper = new LinuxRecorder({
 			serverPort: 3456,
 			controlToken: "test",
 		});
@@ -65,7 +65,7 @@ describe("server reconnect", () => {
 				}),
 			);
 		});
-		const helper = new LinuxHelperManager({
+		const helper = new LinuxRecorder({
 			serverPort: (server.address() as AddressInfo).port,
 			controlToken: "test",
 		});

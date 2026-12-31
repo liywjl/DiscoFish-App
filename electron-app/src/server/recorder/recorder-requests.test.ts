@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HelperRequests } from "./helper-requests";
+import { RecorderRequests } from "./recorder-requests";
 
 afterEach(() => vi.useRealTimers());
 
 describe("helper requests", () => {
 	it("queues until connected and correlates out-of-order replies", async () => {
-		const requests = new HelperRequests();
+		const requests = new RecorderRequests();
 		const send = vi.fn();
 		const first = requests.request({ type: "permission_status" });
 		const second = requests.request({ type: "list_apps" });
@@ -19,7 +19,7 @@ describe("helper requests", () => {
 
 	it("expires queued requests so reconnect cannot trigger a stale prompt", async () => {
 		vi.useFakeTimers();
-		const requests = new HelperRequests();
+		const requests = new RecorderRequests();
 		const result = expect(
 			requests.request({ type: "request_permission" }, 50),
 		).rejects.toHaveProperty("code", "helper_timeout");
@@ -31,7 +31,7 @@ describe("helper requests", () => {
 	});
 
 	it("propagates native denial and fails pending requests on disconnect", async () => {
-		const requests = new HelperRequests();
+		const requests = new RecorderRequests();
 		const send = vi.fn();
 		requests.connect(send);
 		const denied = requests.request({
@@ -53,7 +53,7 @@ describe("helper requests", () => {
 	});
 
 	it("rejects an answer that isn't what was asked for", async () => {
-		const requests = new HelperRequests();
+		const requests = new RecorderRequests();
 		const send = vi.fn();
 		requests.connect(send);
 		const listing = requests.request({ type: "list_apps" });

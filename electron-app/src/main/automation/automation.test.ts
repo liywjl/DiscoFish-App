@@ -281,7 +281,7 @@ it("discovers sources, starts capture with server metadata and preserves capture
 			}),
 		).toMatchObject({ ok: true, data: { state: "requested" } });
 	}
-	expect(host.state.channels.get("first")?.inputDetails).toMatchObject([
+	expect(host.state.channels.get("first")?.inputs).toMatchObject([
 		{ name: "Fixture - Music", streamId: "app_123" },
 	]);
 	await call({ command: "channels.remove", args: { id: "first" } });
@@ -294,7 +294,7 @@ it("discovers sources, starts capture with server metadata and preserves capture
 		type: "stop_capture",
 		streamId: "app_123",
 	});
-	expect(host.state.channels.get("second")?.inputDetails).toEqual([]);
+	expect(host.state.channels.get("second")?.inputs).toEqual([]);
 });
 
 describe("a bare discofish launcher", () => {

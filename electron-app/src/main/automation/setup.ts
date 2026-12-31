@@ -1,9 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { app } from "electron";
+import { writeSettingsFile } from "../../server/settings-file";
 import type { AutomationAction } from "../../shared/automation";
 import { AUTOMATION_CHANNEL } from "../../shared/ipc-channels";
-import type { SourceKind } from "../recorders/backend";
+import type { SourceKind } from "../recorders/recorder";
 import { createSerialQueue } from "../remote-access/serial-queue";
 import type { HostIpc } from "../window/host-ipc";
 import { createCommandService } from "./commands";
@@ -45,9 +46,7 @@ export function registerAutomation({
 	}
 	async function persistPreference(enabled: boolean) {
 		await fs.mkdir(directory, { recursive: true, mode: 0o700 });
-		const temporary = `${preferencePath}.tmp`;
-		await fs.writeFile(temporary, JSON.stringify(enabled), { mode: 0o600 });
-		await fs.rename(temporary, preferencePath);
+		writeSettingsFile(preferencePath, enabled);
 	}
 	async function setEnabled(enabled: boolean) {
 		await persistPreference(enabled);

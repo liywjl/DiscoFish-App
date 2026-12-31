@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-	getChannelAppearance,
-	getChannelColour,
-	isChannelColour,
-	PLAIN_COLOURS,
-} from "./channel-colours";
+import { getChannelAppearance, PLAIN_COLOURS } from "./channel-colours";
 import {
 	CHANNEL_THEMES,
 	colourContrast,
@@ -28,22 +23,12 @@ describe("channel theme palettes", () => {
 				colourContrast(appearance.value, "#171c22"),
 				theme.name,
 			).toBeGreaterThanOrEqual(4.5);
-			expect(isChannelColour(theme.ink)).toBe(true);
-			expect(getChannelColour(theme.ink).value).toBe(theme.ink);
 		}
 	});
-	it("renders illustrated fallbacks for legacy colours and unknown themes", () => {
-		expect(
-			getChannelAppearance({ color: "#3b82f6", theme: "unknown" }),
-		).toMatchObject({
-			name: CHANNEL_THEMES[0].name,
-			background: CHANNEL_THEMES[0].background,
-			theme: CHANNEL_THEMES[0],
-		});
-		expect(getChannelAppearance({ theme: null })).toMatchObject({
-			name: CHANNEL_THEMES[0].name,
-			theme: CHANNEL_THEMES[0],
-		});
+	it("falls back to the first theme for one it doesn't know", () => {
+		expect(getChannelAppearance({ theme: "unknown" }).theme).toBe(
+			CHANNEL_THEMES[0],
+		);
 		expect(getChannelTheme("url(https://invalid)")).toBeUndefined();
 	});
 });
@@ -69,14 +54,15 @@ it("randomises across the selectable themes and prefers unused ones", () => {
 it("offers each plain colour once, by its colour name", () => {
 	const names = PLAIN_COLOURS.map((colour) => colour.name);
 	expect(new Set(names).size).toBe(names.length);
-	for (const { themeId, name, value } of PLAIN_COLOURS) {
+	for (const { themeId, value } of PLAIN_COLOURS) {
 		expect(getChannelTheme(themeId)?.ink).toBe(value);
-		expect(getChannelColour(value).name).toBe(name);
 	}
 });
 
 it("has a plain colour for every theme", () => {
 	const names = PLAIN_COLOURS.map((colour) => colour.name);
 	for (const theme of CHANNEL_THEMES)
-		expect(names).toContain(getChannelColour(theme.ink).name);
+		expect(names).toContain(
+			getChannelAppearance({ theme: theme.id }).colourName,
+		);
 });

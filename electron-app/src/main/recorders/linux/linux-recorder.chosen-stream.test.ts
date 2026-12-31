@@ -2,8 +2,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createAudioServer } from "../../../server/audio-server";
 import type { ServerApi } from "../../../server/server-state";
-import { LinuxHelperManager } from "./helper";
+import { testChannel } from "../../../server/testing/channel";
 import { encodeStreamId } from "./input-ids";
+import { LinuxRecorder } from "./linux-recorder";
 import * as pipewire from "./pipewire";
 import {
 	audioStream,
@@ -17,7 +18,7 @@ const TOKEN = "c".repeat(64);
 const APP_PID = 100;
 
 let server: ServerApi | null = null;
-let helper: LinuxHelperManager | null = null;
+let helper: LinuxRecorder | null = null;
 
 afterEach(async () => {
 	helper?.stop();
@@ -72,19 +73,15 @@ async function hostWithPlayer(streams: pipewire.AudioTarget[]) {
 		platform: "linux",
 	});
 	await server.ready;
-	await api("channels", {
-		channels: [
-			{ id: "friends", name: "Friends", inputs: [], streamIds: [] },
-			{ id: "booth", name: "Booth", inputs: [], streamIds: [] },
-		],
-	});
+	for (const id of ["friends", "booth"])
+		server.state.channels.set(id, testChannel(id));
 
-	helper = new LinuxHelperManager({
+	helper = new LinuxRecorder({
 		serverPort: server.state.port,
 		controlToken: TOKEN,
 	});
 	helper.start();
-	await vi.waitFor(() => expect(server?.state.helperConnected).toBe(true));
+	await vi.waitFor(() => expect(server?.state.recorderConnected).toBe(true));
 	return recorders;
 }
 

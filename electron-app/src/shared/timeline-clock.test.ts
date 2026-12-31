@@ -16,7 +16,6 @@ describe("timeline clock calibration", () => {
 		});
 
 		expect(estimate.rttMs).toBe(20);
-		expect(estimate.clientMidpointMs).toBe(1010);
 		expect(estimate.serverOffsetMs).toBe(500);
 	});
 
@@ -36,7 +35,6 @@ describe("timeline clock calibration", () => {
 			estimateServerTimeMs(1500, {
 				serverOffsetMs: 250,
 				rttMs: 10,
-				clientMidpointMs: 1000,
 			}),
 		).toBe(1750);
 		expect(estimateServerTimeMs(1500, null)).toBe(null);
@@ -50,7 +48,6 @@ describe("timeline clock calibration", () => {
 			clockEstimate: {
 				serverOffsetMs: 500,
 				rttMs: 10,
-				clientMidpointMs: 995,
 			},
 			targetDelaySeconds: 2,
 		});

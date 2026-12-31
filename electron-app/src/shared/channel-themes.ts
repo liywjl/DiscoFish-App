@@ -175,7 +175,7 @@ export function getChannelTheme(value: unknown): ChannelTheme | undefined {
 	return CHANNEL_THEMES.find((theme) => theme.id === value);
 }
 
-export function randomChannelTheme(channels: { theme?: string | null }[] = []) {
+export function randomChannelTheme(channels: { theme: string }[] = []) {
 	const used = new Set(channels.map((channel) => channel.theme));
 	const unused = CHANNEL_THEMES.filter((theme) => !used.has(theme.id));
 	const choices = unused.length > 0 ? unused : CHANNEL_THEMES;

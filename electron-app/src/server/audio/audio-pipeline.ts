@@ -1,5 +1,4 @@
 import type { Diagnostics } from "@discofish/protocol";
-import type { StreamChannelIndex } from "../channels/channel-map";
 import { ListenerSessions } from "../listeners/listener-sessions";
 import { PerfMetrics } from "../monitoring/perf-metrics";
 import { createStreamRegistry } from "../recorder/stream-registry";
@@ -12,7 +11,6 @@ import { createTimelineFanout } from "./timeline/timeline-fanout";
 
 type AudioPipelineDeps = {
 	state: ServerState;
-	channelIndex: StreamChannelIndex;
 	audioProcessing: AudioProcessing;
 	diagnostics: Diagnostics;
 	platform: NodeJS.Platform;
@@ -21,7 +19,6 @@ type AudioPipelineDeps = {
 
 export function createAudioPipeline({
 	state,
-	channelIndex,
 	audioProcessing,
 	diagnostics,
 	platform,
@@ -43,7 +40,7 @@ export function createAudioPipeline({
 	const debugTones = createDebugTones({ sessions, fanout });
 	const router = createAudioRouter({
 		streams: state.streams,
-		channelIndex,
+		channels: state.channels,
 		fanout,
 		metrics,
 		diagnostics,
