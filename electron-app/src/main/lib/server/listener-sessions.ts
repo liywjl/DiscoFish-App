@@ -2,7 +2,7 @@ import type WebSocket from "ws";
 import type { ListenerConnection } from "../../../shared/host-payloads";
 import type { TimelineAudioCodec } from "../../../shared/timeline-protocol";
 import type { ChannelState } from "./state-types";
-import { getTimelineKey } from "./timeline";
+import { getTimelineKey } from "./timeline/timeline";
 
 export type ListenerSession = {
 	id: string;

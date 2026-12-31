@@ -15,11 +15,16 @@ Paths start at [`electron-app/src`](../electron-app/src).
 | --- | --- | --- |
 | Capture | Each system has its own way to record an app or the whole computer. | `main/lib/capture/` |
 | Hand over | The recorder sends raw sound to the server over a local WebSocket. | `main/lib/server/helper-connection.ts` |
-| Mix | Inputs on the same channel become 20 ms pieces of 48 kHz stereo. | `main/lib/server/audio-router.ts`, `channelMixer.ts` |
-| Timestamp | Each piece gets its place on the channel's timeline, tied to the host's clock. | `main/lib/server/timeline.ts` |
+| Mix | Inputs on the same channel become 20 ms pieces of 48 kHz stereo. | `main/lib/server/audio-router.ts`, `mix/` |
+| Timestamp | Each piece gets its place on the channel's timeline, tied to the host's clock. | `main/lib/server/timeline/timeline.ts` |
 | Encode | Opus, once per channel however many people listen. Browsers without Opus get raw sound. | `main/lib/server/opus-encoder.ts` |
-| Send | Each guest subscribes to one channel. A phone that falls behind misses some sound rather than slowing down the others. | `main/lib/server/listener-protocol.ts`, `timeline-fanout.ts` |
+| Send | Each guest subscribes to one channel. A phone that falls behind misses some sound rather than slowing down the others. | `main/lib/server/listener-protocol.ts`, `timeline/timeline-fanout.ts` |
 | Play | The page compares its clock with the host's, keeps 1.5 seconds of sound ready and changes speed by up to 0.5% to stay on time. | `renderer/hooks/useAudioPlayer.ts`, `renderer/lib/playback-engine.ts`, `drift-controller.ts` |
+
+When sound stops and comes back, either the music paused or the computer was too
+busy to read it. Paused music starts again at the current time; delayed sound
+carries on where it stopped. [`arrival-pace.ts`](../electron-app/src/main/lib/server/arrival-pace.ts)
+defines how the mixer and the timeline tell the two apart.
 
 [`main/lib/server.ts`](../electron-app/src/main/lib/server.ts) puts the server
 together. It doesn't depend on Electron, so the terminal host, the demo and the

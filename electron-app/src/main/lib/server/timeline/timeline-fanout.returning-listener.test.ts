@@ -2,10 +2,10 @@
 import { OpusDecoder } from "opus-decoder";
 import { expect, it } from "vitest";
 import WebSocket from "ws";
-import { unpackOpusFrames } from "../../../shared/opus-frames";
-import { decodeTimelineAudioPacket } from "../../../shared/timeline-protocol";
-import { ListenerSessions } from "./listener-sessions";
-import { TimelineOpusEncoder } from "./opus-encoder";
+import { unpackOpusFrames } from "../../../../shared/opus-frames";
+import { decodeTimelineAudioPacket } from "../../../../shared/timeline-protocol";
+import { ListenerSessions } from "../listener-sessions";
+import { TimelineOpusEncoder } from "../opus-encoder";
 import { TimelineEncoders } from "./timeline-encoders";
 import { createTimelineFanout } from "./timeline-fanout";
 
@@ -44,7 +44,6 @@ it("a returning Opus listener hears only what's playing now, not what the encode
 		(timelineKey) => encoders.release(timelineKey),
 	);
 	const fanout = createTimelineFanout({
-		frameCounters: new Map(),
 		encoders,
 		sessions,
 		metrics: { audio: { encodeTimes: [] }, recordSentAudio() {} } as never,
@@ -97,7 +96,6 @@ it("forgets what the encoder held once its only listener leaves", async () => {
 		(timelineKey) => encoders.release(timelineKey),
 	);
 	const fanout = createTimelineFanout({
-		frameCounters: new Map(),
 		encoders,
 		sessions,
 		metrics: { audio: { encodeTimes: [] }, recordSentAudio() {} } as never,

@@ -37,6 +37,10 @@ export class StreamChannelIndex {
 		return this.channelsByStream.get(streamId) ?? NO_CHANNELS;
 	}
 
+	find(channelId: string): ChannelState | undefined {
+		return this.currentChannels().get(channelId);
+	}
+
 	private refresh() {
 		const channels = this.currentChannels();
 		const isCurrent =

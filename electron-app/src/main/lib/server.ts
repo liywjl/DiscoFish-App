@@ -73,7 +73,6 @@ export function createAudioServer({
 		helperConnected: false,
 		streams: new Map(),
 		channels: new ChannelMap(),
-		timelineFrameCounters: new Map(),
 	};
 	const channelIndex = new StreamChannelIndex(() => state.channels);
 	const settings = new ListenerSettings(listenerSettingsFile);
@@ -223,7 +222,7 @@ export function createAudioServer({
 			channelRoutes({
 				state,
 				sessions,
-				encoders,
+				fanout: audio.fanout,
 				router: audioRouter,
 				helper: helper.link,
 				broadcastChannelList: broadcastChannelChange,

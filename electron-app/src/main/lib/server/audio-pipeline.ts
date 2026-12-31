@@ -7,8 +7,8 @@ import { ListenerSessions } from "./listener-sessions";
 import { PerfMetrics } from "./perf-metrics";
 import type { ServerState } from "./state-types";
 import { createStreamRegistry } from "./stream-registry";
-import { TimelineEncoders } from "./timeline-encoders";
-import { createTimelineFanout } from "./timeline-fanout";
+import { TimelineEncoders } from "./timeline/timeline-encoders";
+import { createTimelineFanout } from "./timeline/timeline-fanout";
 
 type AudioPipelineDeps = {
 	state: ServerState;
@@ -27,7 +27,6 @@ export function createAudioPipeline({
 	platform,
 	broadcastChannelList,
 }: AudioPipelineDeps) {
-	const frameCounters = state.timelineFrameCounters;
 	const encoders = new TimelineEncoders(() => audioProcessing.createEncoder());
 	const sessions = new ListenerSessions(
 		(channelId) => state.channels.get(channelId),
@@ -36,13 +35,12 @@ export function createAudioPipeline({
 	);
 	const metrics = new PerfMetrics(platform);
 	const fanout = createTimelineFanout({
-		frameCounters,
 		encoders,
 		sessions,
 		metrics,
 		diagnostics,
 	});
-	const debugTones = createDebugTones({ sessions, fanout, frameCounters });
+	const debugTones = createDebugTones({ sessions, fanout });
 	const router = createAudioRouter({
 		streams: state.streams,
 		channelIndex,
@@ -62,6 +60,7 @@ export function createAudioPipeline({
 	return {
 		sessions,
 		encoders,
+		fanout,
 		metrics,
 		debugTones,
 		router,
@@ -73,7 +72,7 @@ export function createAudioPipeline({
 				channels: state.channels.size,
 				...router.resources(),
 				debugToneTimers: debugTones.activeCount,
-				timelineCounters: frameCounters.size,
+				timelineCounters: fanout.timelineCount,
 			};
 		},
 		stop() {

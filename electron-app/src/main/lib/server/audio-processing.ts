@@ -1,4 +1,5 @@
-import { mixSamples } from "./channelMixer";
+import type { MixSources } from "./mix/channel-mix";
+import { mixSamples } from "./mix/mix-samples";
 import { TimelineOpusEncoder } from "./opus-encoder";
 
 export interface AudioPacketEncoder {
@@ -9,7 +10,7 @@ export interface AudioPacketEncoder {
 
 export interface AudioProcessing {
 	createEncoder(): AudioPacketEncoder;
-	mix(sources: Float32Array[]): Float32Array;
+	mix: MixSources;
 }
 
 export const defaultAudioProcessing: AudioProcessing = {

@@ -3,7 +3,6 @@ import { isValidPcmFloat32ByteLength } from "../../../shared/audio-format";
 import type { AudioLevels } from "../../../shared/host-events";
 import { CHANNELS, SAMPLE_RATE } from "./audio-config";
 import { AudioMeter } from "./audio-meter";
-import type { AudioProcessing } from "./audio-processing";
 import {
 	analyzeSamples,
 	bufferFromSamples,
@@ -12,47 +11,24 @@ import {
 	type SampleStats,
 } from "./audio-samples";
 import type { ChannelMap, StreamChannelIndex } from "./channel-map";
-import {
-	type ChannelMixState,
-	createChannelMixState,
-	forgetStream,
-	forgetStreamsOutside,
-	hasArrivedSince,
-	inputsQuietTogether,
-	isWholeMixQuiet,
-	notePlayingElsewhere,
-	pushSamples,
-	takeBufferedChunks,
-	totalBufferedFloats,
-	tryEmitMixed,
-} from "./channelMixer";
 import { decodeHelperFrame } from "./helper-frame";
+import type { MixSources } from "./mix/channel-mix";
+import { ChannelMixer } from "./mix/channel-mixer";
 import type { PerfMetrics } from "./perf-metrics";
 import type { ChannelState, StreamState } from "./state-types";
-import type { TimelineFanout } from "./timeline-fanout";
+import type { TimelineFanout } from "./timeline/timeline-fanout";
 
 const RMS_TO_LEVEL = 510;
 const MAX_LEVEL = 255;
 const INVALID_AUDIO_DIAGNOSTIC_INTERVAL_MS = 1000;
-// The capture helper hands audio to the server over a local socket, so a packet
-// it sent just before the host stalled arrives on its own, a few milliseconds
-// ahead of the audio that waited. Short enough that a player resuming at
-// real-time pace delivers too little in the meantime to look like a backlog.
-const WAITING_AUDIO_GRACE_MS = 15;
-
-type WaitingAudio = {
-	awaitedStreamIds: string[];
-	sinceMs: number;
-	grace: NodeJS.Timeout | null;
-};
 
 type AudioRouterDeps = {
 	streams: Map<string, StreamState>;
-	channelIndex: Pick<StreamChannelIndex, "channelsFor">;
-	fanout: TimelineFanout;
+	channelIndex: Pick<StreamChannelIndex, "channelsFor" | "find">;
+	fanout: Pick<TimelineFanout, "send">;
 	metrics: Pick<PerfMetrics, "audio">;
 	diagnostics: Diagnostics;
-	mix: AudioProcessing["mix"];
+	mix: MixSources;
 };
 
 export type AudioRouter = ReturnType<typeof createAudioRouter>;
@@ -70,11 +46,9 @@ export function createAudioRouter({
 	mix,
 }: AudioRouterDeps) {
 	const meters = new Map<string, AudioMeter>();
-	// Per-channel mixer state, keyed by channelId. Only channels with more than
-	// one input need an entry; single-input channels forward the raw payload
-	// unchanged on the fast path.
-	const mixStates = new Map<string, ChannelMixState>();
-	const mixesReadingWaitingAudio = new Map<string, WaitingAudio>();
+	// Only channels with more than one input need a mixer. A single input's audio
+	// is forwarded as it came.
+	const mixers = new Map<string, ChannelMixer>();
 	const lastHeardAt = new Map<string, number>();
 
 	function recordSampleStats(stats: SampleStats) {
@@ -91,70 +65,28 @@ export function createAudioRouter({
 		meter.update(samples, level);
 	}
 
-	function mixStateFor(channelId: string): ChannelMixState {
-		let state = mixStates.get(channelId);
-		if (!state) {
-			state = createChannelMixState();
-			mixStates.set(channelId, state);
+	function play(channel: ChannelState | undefined, payload: Buffer) {
+		if (!channel || channel.clients.size === 0) return;
+		fanout.send("channel", channel.id, payload, channel.clients);
+	}
+
+	function mixerFor(channelId: string): ChannelMixer {
+		let mixer = mixers.get(channelId);
+		if (!mixer) {
+			mixer = new ChannelMixer({
+				mixSources: mix,
+				activeStreamIds: () => channelIndex.find(channelId)?.streamIds ?? [],
+				play: (samples) =>
+					play(channelIndex.find(channelId), bufferFromSamples(samples)),
+			});
+			mixers.set(channelId, mixer);
 		}
-		return state;
+		return mixer;
 	}
 
-	function emitMixed(channel: ChannelState, state: ChannelMixState) {
-		const tryEmit = () =>
-			tryEmitMixed(state, channel.streamIds, Date.now(), mix);
-		for (let mixed = tryEmit(); mixed; mixed = tryEmit()) {
-			if (channel.clients.size === 0) continue;
-			fanout.send(
-				"channel",
-				channel.id,
-				bufferFromSamples(mixed),
-				channel.clients,
-			);
-		}
-	}
-
-	// A host that stalled reads each input's waiting audio in turn once it runs
-	// again. Mixing as the first input's arrives would play it alone and leave
-	// the others' audio behind, so mix once everything already waiting is in.
-	function hasEveryAwaitedInput(state: ChannelMixState, waiting: WaitingAudio) {
-		return waiting.awaitedStreamIds.every((awaited) =>
-			hasArrivedSince(state, awaited, waiting.sinceMs),
-		);
-	}
-
-	function emitWaitingAudio(
-		channelId: string,
-		streamId: string,
-		state: ChannelMixState,
-	) {
-		const waiting = mixesReadingWaitingAudio.get(channelId);
-		if (waiting?.grace) clearTimeout(waiting.grace);
-		mixesReadingWaitingAudio.delete(channelId);
-		if (mixStates.get(channelId) !== state) return;
-		const channel = channelIndex
-			.channelsFor(streamId)
-			.find((candidate) => candidate.id === channelId);
-		if (channel) emitMixed(channel, state);
-	}
-
-	function emitOnceWaitingAudioIsIn(
-		channelId: string,
-		streamId: string,
-		state: ChannelMixState,
-		waiting: WaitingAudio,
-	) {
-		setImmediate(() => {
-			if (mixesReadingWaitingAudio.get(channelId) !== waiting) return;
-			if (hasEveryAwaitedInput(state, waiting)) {
-				emitWaitingAudio(channelId, streamId, state);
-				return;
-			}
-			waiting.grace ??= setTimeout(
-				() => emitWaitingAudio(channelId, streamId, state),
-				WAITING_AUDIO_GRACE_MS,
-			);
-		});
+	function dropMixer(channelId: string) {
+		mixers.get(channelId)?.stop();
+		mixers.delete(channelId);
 	}
 
 	// Inputs of a channel that were playing outside its mix, as alone before it
@@ -162,13 +94,13 @@ export function createAudioRouter({
 	function noteInputsPlayingElsewhere(
 		channel: ChannelState,
 		streamId: string,
-		state: ChannelMixState,
-		now: number,
+		mixer: ChannelMixer,
+		nowMs: number,
 	) {
 		for (const otherId of channel.streamIds) {
-			const heardAt = lastHeardAt.get(otherId);
-			if (otherId !== streamId && heardAt !== undefined)
-				notePlayingElsewhere(state, otherId, heardAt, now);
+			const heardAtMs = lastHeardAt.get(otherId);
+			if (otherId !== streamId && heardAtMs !== undefined)
+				mixer.notePlayingElsewhere(otherId, heardAtMs, nowMs);
 		}
 	}
 
@@ -177,51 +109,19 @@ export function createAudioRouter({
 		streamId: string,
 		samples: Float32Array,
 	) {
-		const state = mixStateFor(channel.id);
-		const arrivedAtMs = Date.now();
-		noteInputsPlayingElsewhere(channel, streamId, state, arrivedAtMs);
-		const isFirstAfterQuiet = isWholeMixQuiet(state);
-		const awaitedStreamIds = isFirstAfterQuiet
-			? inputsQuietTogether(state)
-			: [];
-		pushSamples(state, streamId, samples, arrivedAtMs);
-		const waiting = mixesReadingWaitingAudio.get(channel.id);
-		if (waiting) {
-			if (waiting.grace && hasEveryAwaitedInput(state, waiting)) {
-				clearTimeout(waiting.grace);
-				waiting.grace = null;
-				emitOnceWaitingAudioIsIn(channel.id, streamId, state, waiting);
-			}
-			return;
-		}
-		if (isFirstAfterQuiet) {
-			const started = { awaitedStreamIds, sinceMs: arrivedAtMs, grace: null };
-			mixesReadingWaitingAudio.set(channel.id, started);
-			emitOnceWaitingAudioIsIn(channel.id, streamId, state, started);
-			return;
-		}
-		emitMixed(channel, state);
+		const mixer = mixerFor(channel.id);
+		const arrivedAtMs = performance.now();
+		noteInputsPlayingElsewhere(channel, streamId, mixer, arrivedAtMs);
+		mixer.add(streamId, samples, arrivedAtMs);
 	}
 
 	// A channel that stops being a mix, as when an input is removed, can still
 	// hold audio of the input that remains, such as a host stall's backlog the
 	// mix was waiting to play. It plays ahead of what follows it.
 	function handOverFormerMix(channel: ChannelState, streamId: string) {
-		const state = mixStates.get(channel.id);
-		if (!state) return;
-		mixStates.delete(channel.id);
-		const waiting = mixesReadingWaitingAudio.get(channel.id);
-		if (waiting?.grace) clearTimeout(waiting.grace);
-		mixesReadingWaitingAudio.delete(channel.id);
-		for (const chunk of takeBufferedChunks(state, streamId)) {
-			if (channel.clients.size === 0) continue;
-			fanout.send(
-				"channel",
-				channel.id,
-				bufferFromSamples(chunk),
-				channel.clients,
-			);
-		}
+		const remaining = mixers.get(channel.id)?.takeRemaining(streamId) ?? [];
+		dropMixer(channel.id);
+		for (const chunk of remaining) play(channel, bufferFromSamples(chunk));
 	}
 
 	// Channel subscribers: single-input channels take the fast path
@@ -238,8 +138,7 @@ export function createAudioRouter({
 				continue;
 			}
 			handOverFormerMix(channel, streamId);
-			if (channel.clients.size > 0)
-				fanout.send("channel", channel.id, payload, channel.clients);
+			play(channel, payload);
 		}
 	}
 
@@ -272,7 +171,7 @@ export function createAudioRouter({
 		updateMeter(frame.streamId, playbackSamples, meterLevel(stats));
 
 		routeToChannels(frame.streamId, playbackSamples, playbackPayload);
-		lastHeardAt.set(frame.streamId, Date.now());
+		lastHeardAt.set(frame.streamId, performance.now());
 	}
 
 	function readLevels(now: number): AudioLevels {
@@ -287,7 +186,7 @@ export function createAudioRouter({
 
 	function bufferedFloatCount() {
 		let total = 0;
-		for (const state of mixStates.values()) total += totalBufferedFloats(state);
+		for (const mixer of mixers.values()) total += mixer.queuedFloats;
 		return total;
 	}
 
@@ -297,30 +196,28 @@ export function createAudioRouter({
 		forgetStream(streamId: string) {
 			meters.delete(streamId);
 			lastHeardAt.delete(streamId);
-			for (const state of mixStates.values()) forgetStream(state, streamId);
+			for (const mixer of mixers.values()) mixer.forget(streamId);
 		},
-		// Drop mixer state for channels that no longer exist, and drop per-stream
-		// buffers inside surviving channels for streams that were removed.
 		pruneMixers(channels: ChannelMap) {
-			for (const [channelId, state] of mixStates) {
+			for (const [channelId, mixer] of mixers) {
 				const channel = channels.get(channelId);
 				// A single input skips the mixer, so what it held back would otherwise
 				// play out of date when the channel next becomes a mix.
 				if (channel && channel.streamIds.length > 1) {
-					forgetStreamsOutside(state, channel.streamIds);
+					mixer.keepOnly(channel.streamIds);
 				} else {
-					mixStates.delete(channelId);
+					dropMixer(channelId);
 				}
 			}
 		},
 		reset() {
 			meters.clear();
 			lastHeardAt.clear();
-			mixStates.clear();
+			for (const channelId of [...mixers.keys()]) dropMixer(channelId);
 		},
 		resources() {
 			return {
-				channelMixers: mixStates.size,
+				channelMixers: mixers.size,
 				mixerBufferedFloats: bufferedFloatCount(),
 				audioLevelStreams: meters.size,
 			};

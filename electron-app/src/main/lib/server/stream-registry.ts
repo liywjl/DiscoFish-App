@@ -2,7 +2,7 @@ import type { Diagnostics } from "@discofish/protocol";
 import type { RecorderEvent } from "../../../shared/recorder-messages";
 import type { AudioRouter } from "./audio-router";
 import type { ServerState } from "./state-types";
-import type { TimelineEncoders } from "./timeline-encoders";
+import type { TimelineEncoders } from "./timeline/timeline-encoders";
 
 type StreamRegistryDeps = {
 	streams: ServerState["streams"];

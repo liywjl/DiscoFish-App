@@ -5,8 +5,7 @@ import { bufferFromSamples } from "./audio-samples";
 import { sendStateChange } from "./backpressure";
 import { generateDebugTonePacket } from "./debug-tone";
 import type { ListenerSession, ListenerSessions } from "./listener-sessions";
-import { resetTimelineCounter, type TimelineCounter } from "./timeline";
-import type { TimelineFanout } from "./timeline-fanout";
+import type { TimelineFanout } from "./timeline/timeline-fanout";
 
 type ToneLimit = { minimum: number; maximum: number; fallback: number };
 
@@ -41,8 +40,7 @@ type DebugToneRequest = {
 
 type DebugToneDeps = {
 	sessions: Pick<ListenerSessions, "get">;
-	fanout: TimelineFanout;
-	frameCounters: Map<string, TimelineCounter>;
+	fanout: Pick<TimelineFanout, "send" | "retire">;
 };
 
 export type DebugTones = {
@@ -64,7 +62,6 @@ function withinLimit(value: number, limit: ToneLimit): number {
 export function createDebugTones({
 	sessions,
 	fanout,
-	frameCounters,
 }: DebugToneDeps): DebugTones {
 	const timers = new Map<WebSocket, ReturnType<typeof setInterval>>();
 
@@ -74,7 +71,7 @@ export function createDebugTones({
 		const session = sessions.get(ws);
 		const debugToneId = session?.debugToneId;
 		if (!session || !debugToneId) return;
-		resetTimelineCounter(frameCounters, "tone", debugToneId);
+		fanout.retire("tone", debugToneId);
 		session.debugToneId = undefined;
 	}
 
